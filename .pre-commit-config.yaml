@@ -16,7 +16,7 @@ repos:
 
       - id: layer-style
         name: layer-style
-        entry: uv run python scripts/check_headers.py
+        entry: uv run python scripts/check_layer_style.py
         language: system
         pass_filenames: false
         types: [python]

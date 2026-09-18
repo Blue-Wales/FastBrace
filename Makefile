@@ -1,5 +1,5 @@
-PYTHON_TARGETS := api application domain entrance event_handlers infrastructure main.py tests
-DOC_TARGETS := $(shell find README.md README.en.md docs agent-docs -name '*.md' -type f 2>/dev/null) $(wildcard 模块开发指南.md 需求迭代.md)
+PYTHON_TARGETS := api application domain entrance event_handlers infrastructure main.py tests scripts/check_layer_style.py
+DOC_TARGETS := $(shell find README.md README.en.md docs agent-docs -name '*.md' -type f 2>/dev/null) $(wildcard 模块开发指南.md 需求迭代.md) skills/SKILL.md $(wildcard skills/references/*.md)
 
 # 文档站点命令需要加载 nvm（依赖 bash 环境）
 SHELL := /bin/bash
@@ -24,17 +24,15 @@ docs-preview:
 lint:
 	uv run ruff check $(PYTHON_TARGETS)
 	uv run mypy $(PYTHON_TARGETS)
-	uv run python scripts/check_headers.py
+	uv run python scripts/check_layer_style.py
 	uv run mdformat --check $(DOC_TARGETS)
 
 lint-fix:
 	uv run ruff check --fix $(PYTHON_TARGETS)
-	uv run python scripts/check_headers.py --fix
 	uv run mdformat $(DOC_TARGETS)
 
 format:
 	uv run ruff check --fix $(PYTHON_TARGETS)
-	uv run python scripts/check_headers.py --fix
 
 typecheck:
 	uv run mypy $(PYTHON_TARGETS)
@@ -43,7 +41,7 @@ test:
 	uv run pytest
 
 layer-style:
-	uv run python scripts/check_headers.py
+	uv run python scripts/check_layer_style.py
 
 pre-commit:
 	uv run pre-commit run --all-files

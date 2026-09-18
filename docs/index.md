@@ -13,9 +13,6 @@ hero:
       text: 快速开始
       link: /intro/getting-started
     - theme: alt
-      text: 架构指南
-      link: /advanced/architecture/domain-layer
-    - theme: alt
       text: GitHub
       link: https://github.com/Blue-Wales/FastBrace
 

@@ -1,84 +1,55 @@
-## modules rules
+# 业务模块契约
 
-### 主流程
+本文是分层业务规则的唯一来源。目录、文件及类命名查阅 [project.md](project.md)，机械检查与格式规则查阅 [lint.md](lint.md)。
 
-1. **定义数据模型** (`infrastructure/models/{module}.py`)
-2. **同步建表 SQL** (`db/create_{module}_table.sql`)
-3. **定义领域实体** (`domain/entity/{module}.py`)
-4. **定义值对象** (`domain/value_object/{module}_vo.py`)
-5. **注册路由** (`infrastructure/core/routers.py`)
-6. **定义API路由** (`api/{module}.py`)
-7. **定义请求/响应模型** (`api/request_body/`, `api/response_body/`,`api/response_model/`)
-8. **定义仓储接口** (`domain/repo/interfaces/{module}.py`)
-9. **实现仓储** (`domain/repo/{module}_repo.py`)
-10. **定义应用服务** (`application/{module}_app.py`)
-11. **定义领域服务接口** (`domain/service/interfaces/{module}.py`)，仅当存在跨领域服务时新增
-12. **实现领域服务** (`domain/service/{module}_service.py`)，单领域编排放在 Application 层
-13. **定义DTO** (`api/dto/{module}.py`)
+## 实现次序
 
-### 流程边界限制条件
+先确认业务模型及接口契约，再实现模型与建表 SQL、必要的实体/值对象、仓储接口与实现、必要的领域服务、应用编排、请求响应模型与 API，最后注册路由并验证。已有模块按受影响的层增量调整。
 
-1. **定义数据模型** (`infrastructure/models/{module}.py`)
+## 数据模型、SQL、实体与值对象
 
-   依据给定的业务文档以及现有model下文件代码风格，完善模型定义
+- 根据业务文档和数据模型定义实体、值对象及持久化模型；不凭示例补造业务字段。
+- 完成或修改 `infrastructure/models/{module}.py` 后，立即同步 `db/create_{module}_table.sql` 的完整最终表结构。字段、类型、默认值、可空性、字段/表注释、主键、唯一约束和索引必须一致。
+- SQL 使用 `CREATE TABLE IF NOT EXISTS`，MySQL 表使用 `ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`。初始化 SQL 不替代存量表迁移；另行判断迁移需求，不将建表语句当作更新已有表的手段。
+- 涉及资源时读取 [file-resource.md](file-resource.md)，统一上传及关联规则只在该文档维护。
 
-2. **同步建表 SQL** (`db/create_{module}_table.sql`)
+## API 路由
 
-   1. 在完成 `infrastructure/models/{module}.py` 后立即同步产出或更新 SQL 文件。
-   2. SQL 文件命名使用 `create_{module}_table.sql`，统一放在项目根目录 `db/` 下。
-   3. 建表 SQL 参考 `db/create_mini_program_card_table.sql` 的格式，使用 `CREATE TABLE IF NOT EXISTS`。
-   4. SQL 字段、类型、默认值、是否允许为空、注释、主键、唯一约束和索引必须与 SQLAlchemy model 保持一致。
-   5. 业务文档中的模型设计如果包含唯一约束、组合索引、状态字段、软删除字段或审计字段，SQL 文件必须同步体现。
-   6. 如果当前模块只修改已有表字段，也需要在对应 SQL 文件中反映最终完整表结构；无法确认历史表结构时先说明缺口，不凭空补全高风险字段。
+- 业务请求参数统一命名 `request`，禁止使用 `request_data`、`data` 等变体。请求字段集中到请求模型；查询参数使用请求模型依赖，路径参数也由依赖适配到请求模型，保留原有 HTTP 契约。
+- 除 `request` 外的参数通过 `Depends` 注入。通用依赖工具放在 `infrastructure/utils/`；不要在路由内实现鉴权、参数转换或数据库操作。
+- 函数体只保留简短 docstring、通过工厂 `get_bean` 获取所需对象、调用 application/service 取得 `result` 及统一返回。这里的 `get_bean` 指容器对象获取；文件上传/查询走文件应用服务。
+- 返回固定为 `return JSONResponse(status_code=HTTP_200_OK, content=result)`。业务异常响应由应用层统一生成；不要借此吞掉框架鉴权、参数校验的 HTTP 状态。
+- 路由函数不写行内注释。语句间和函数间的空行规则由 lint 文档及脚本维护，不在这里重复格式模板。
+- 在 `infrastructure/core/routers.py` 注册路由并声明请求、响应及 Swagger 模型。健康探针、流式下载等协议若与统一 JSON 契约冲突，应明确记录边界并单独设计，不能自动改为 HTTP 200 JSON。
 
-3. **定义领域实体** (`domain/entity/{module}.py`)
+## 请求、响应与 DTO
 
-   依据给定的业务文档以及业务model完善领域实体
+- 按业务文档定义 `api/request_body/`、`api/response_body/`；Swagger 的外层响应模型在 `api/response_model/`，必须与实际输出一致。
+- 校验和类型转换放在模型中。大整数 ID 在 HTTP 请求和响应中使用十进制字符串，内部按领域类型转换；兼容传入整数时明确校验范围，拒绝布尔值、浮点数和非法字符串，不能静默截断。前端已经丢失的精度无法由后端恢复。
+- 字段提供非空且符合类型的 `Field(..., examples=[...])`。数组字段的一个完整示例为 `examples=[[2025, 2024]]`；标量字段使用 `examples=[2025]`。枚举文档基于 `infrastructure/core/enum_var.py` 给出值及含义，示例与校验使用同一枚举定义。
+- DTO 按接口输出裁剪、补充字段，支持组合跨领域数据；不直接暴露 ORM 对象或内部敏感字段。
 
-4. **定义值对象** (`domain/value_object/{module}_vo.py`)
+## 仓储接口与实现
 
-   依据给定的业务文档以及业务model完善值对象
+- 仓储仅提供应用服务、领域服务需要的单领域 CRUD、查询和批量持久化能力；不承载跨领域判断或业务编排。
+- 接口类说明全局职责和通用约束；公开方法完整说明业务意图、参数、返回值及领域异常（无异常也明确说明）。分页、排序、幂等、空值或事务等特殊行为按需补充。接口不暴露 ORM、Session、SQL 或表结构细节。
+- 签名、类型注解、实现、调用方和测试保持一致。实现 docstring 只补充持久化策略、查询算法、数据库兼容或性能注意事项，不复制接口契约。
+- 实现优先使用 SQLAlchemy 2.x `select`、`update` 等表达式。先将查询结果转换为接口约定的数据并赋给 `result`，再 `return result`；无返回值的方法按接口契约处理，不返回 SQL 执行表达式或裸 ORM 执行结果。
+- 事务提交、回滚和数据库访问归仓储负责；涉及多个仓储的原子性时必须明确事务协调方案，不能假定多次独立提交天然原子。
 
-5. **注册路由** (`infrastructure/core/routers.py`)
+## 应用服务
 
-6. **定义API路由** (`api/{module}.py`)
+- 编排 repo、service、request、response，处理单领域业务规则，可发布异步事件和通知。
+- 成功及异常分支均通过 `generate_response` 生成统一响应，再返回 `model_dump()`；不得手工拼接状态码和错误字典。
+- 不调用 `db.commit()`、`db.rollback()` 或直接执行 SQL。
 
-7. **定义请求/响应模型** (`api/request_body/`, `api/response_body/`)
+## 领域服务
 
-   1. 请求响应模型，需要依据业务文档要求完善
-   2. 如果涉及到校验信息，直接在该部分模型中完善校验信息，诸如针对entity_id前端需要传递str类型，避免大精度丢失，如果传递其他类型需要校验转化
-   3. 需要包含swagger文档中示例信息，在字段examples=\[[2025, 2024]\]定义，以便于导入api直接可以查看请求、响应数据格式
+- 用于第三方接口调用、跨领域业务协作，或值得独立封装的复杂领域算法；普通单领域逻辑由应用服务完成，不强制新增 service。
+- 接口类说明职责与协作边界，跨领域服务明确涉及领域；公开方法说明输入、输出、失败语义及特殊约束。
+- 实现仅补充规则组合、算法或外部协议策略，避免重复接口文档；不包含 HTTP 响应拼装或容器获取。
 
-8. **定义仓储接口** (`domain/repo/interfaces/{module}.py`)
+## 配置与枚举
 
-   1. 仓储接口仅包含领域层需要的 CRUD、查询和批量持久化能力，不包含跨领域业务判断，也不暴露 ORM、Session 或 SQL 细节。
-   2. 接口类必须描述仓储的全局职责、标识规则、事务边界和通用约束。
-   3. 每个公开接口必须完整描述业务意图、参数、返回值、领域异常；分页、排序、幂等、空值或数据范围有特殊行为时补充说明。
-   4. 方法签名和类型注解属于契约，必须与实现、调用方和测试保持一致。
-
-9. **实现仓储** (`domain/repo/{module}_repo.py`)
-
-   1. 仓储实现尽量使用 SQLAlchemy `select`、`update` 等 2.x 写法
-   2. 实现文档只说明接口之外的持久化策略、查询算法、数据库兼容或性能注意事项，不重复接口契约。
-
-10. **定义应用服务** (`application/{module}_app.py`)
-
-    1. 在应用服务层，完成相应模块内容调度，诸如针对repo、service、request、response进行调度服务编排处理
-    2. 在应用服务层，可完善定义异步事件发送、通知发送等内容
-    3. 在应用服务层，针对编排信息基于业务要求进行处理
-
-11. **定义领域服务** (`domain/service/interfaces/{module}.py`, `domain/service/{module}_service.py`)
-
-    1. 领域服务为跨领域部分相关业务交互处理需要完善定义，诸如产品模块和订单模块相关有业务联动，需要定义该文件进行处理
-    2. 如果在单一领域能完成直接在app应用服务层完善即可
-    3. 领域服务接口类需要描述跨领域职责和协作边界，每个公开方法需要描述输入、输出、失败语义及特殊业务约束。
-    4. 领域服务实现只补充具体规则组合或算法策略，避免复制接口层已有文档。
-
-12. **定义DTO** (`api/dto/{module}.py`)
-
-    1. 基于接口完成的响应信息定义DTO
-
-13. **处理文件资源**
-
-    1. 涉及图片、视频、PDF、附件等资源时，读取 `references/file-resource.md`。
-    2. 按统一上传、统一 `file` 表关联、业务主表不冗余资源字段的规则实现。
+- 可配置项统一维护于 `infrastructure/config/`，通过 `infrastructure/core/settings.py` 中的配置模型加载。第三方 URL、调用参数等从配置读取，禁止硬编码在业务代码中；凭据使用已有环境变量/密钥机制，不写入仓库。
+- 所有枚举统一定义于 `infrastructure/core/enum_var.py`，禁止在业务模块重复定义。

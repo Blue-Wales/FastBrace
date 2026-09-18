@@ -7,8 +7,8 @@
 ### 工作流
 
 1. 在infrastructure/core/enum_var文件中，找到Permissions枚举类，新建相应模块权限code
-2. 在 `infrastructure/utils/permission_constants.py` 中找到 `PERMISSION_MAPPING` 配置，判断业务是新增一个新的业务模块和子模块还是在现有业务模块基础上添加子模块，并完成配置
-3. 在api/{module}.py中在相应接口中添加权限配置
+1. 在 `infrastructure/utils/permission_constants.py` 中找到 `PERMISSION_MAPPING` 配置，判断业务是新增一个新的业务模块和子模块还是在现有业务模块基础上添加子模块，并完成配置
+1. 在api/{module}.py中在相应接口中添加权限配置
 
 ### 示例
 
