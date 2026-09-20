@@ -60,6 +60,7 @@ export default defineConfig({
     'cn/advanced/engineering/cicd-pipeline.md': 'advanced/engineering/cicd-pipeline.md',
     // 项目实战
     'cn/practice/vben-admin.md': 'practice/vben-admin.md',
+    'cn/practice/框架ai能力测试.md': 'practice/ai-capability-test.md',
     // 社区与支持
     'cn/community/support.md': 'community/support.md',
     'cn/community/wechat.md': 'community/wechat.md',
@@ -182,7 +183,8 @@ export default defineConfig({
             text: '生态',
             collapsed: false,
             items: [
-              { text: '对接 vben-vue-admin', link: '/practice/vben-admin' }
+              { text: '对接 vben-vue-admin', link: '/practice/vben-admin' },
+              { text: '框架 AI 能力测试', link: '/practice/ai-capability-test' }
             ]
           },
           // 社区与支持
@@ -340,7 +342,8 @@ export default defineConfig({
             text: 'Ecosystems',
             collapsed: false,
             items: [
-              { text: 'vben-vue-admin Integration', link: '/en/practice/vben-admin' }
+              { text: 'vben-vue-admin Integration', link: '/en/practice/vben-admin' },
+              { text: 'Framework AI Capability Testing', link: '/en/practice/ai-capability-test' }
             ]
           },
           // Community
