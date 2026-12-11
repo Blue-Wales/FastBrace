@@ -8,7 +8,7 @@
 @Desc    : 权限资源模型
 """
 
-from sqlalchemy import BIGINT, Column, Integer, String, text
+from sqlalchemy import BIGINT, JSON, Boolean, Column, Integer, String, text
 from sqlalchemy.orm import relationship
 
 from infrastructure.utils.database import Base
@@ -35,6 +35,15 @@ class PermissionResources(Base):
     )
     depth = Column(Integer, nullable=False, comment="权限资源深度", server_default=text("1"))
     level = Column(Integer, nullable=False, comment="权限资源级别", server_default=text("1"))
+    route_path = Column(String(255), nullable=True, comment="前端路由路径")
+    route_name = Column(String(128), nullable=True, comment="前端路由唯一名称")
+    component = Column(String(255), nullable=True, comment="前端组件路径或布局标识")
+    redirect = Column(String(255), nullable=True, comment="前端路由重定向路径")
+    icon = Column(String(128), nullable=True, comment="菜单图标")
+    sort_order = Column(Integer, nullable=False, comment="菜单排序权重", server_default=text("0"))
+    is_hidden = Column(Boolean, nullable=False, comment="是否在菜单中隐藏", server_default=text("0"))
+    keep_alive = Column(Boolean, nullable=False, comment="是否开启页面缓存", server_default=text("1"))
+    meta = Column(JSON, nullable=True, comment="前端路由扩展元数据")
     child_permissions = relationship(
         "PermissionResources",
         primaryjoin="PermissionResources.entity_id == PermissionResources.parent_id",

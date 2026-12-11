@@ -9,6 +9,8 @@ export default defineConfig({
   description:
     '基于FastAPI的中后台高性能框架：DDD 分层架构、可靠代码生成与生产级 API',
   cleanUrls: true,
+  // 暂时下线加入群聊页面，保留源文件以便后续恢复
+  srcExclude: ['**/community/wechat.md'],
 
   // 直接复用仓库根目录 assets/ 作为静态资源目录，避免重复拷贝图片
   vite: {
@@ -59,11 +61,14 @@ export default defineConfig({
     'cn/advanced/engineering/deployment-guide.md': 'advanced/engineering/deployment-guide.md',
     'cn/advanced/engineering/cicd-pipeline.md': 'advanced/engineering/cicd-pipeline.md',
     // 项目实战
+    'cn/practice/projects.md': 'practice/projects.md',
     'cn/practice/vben-admin.md': 'practice/vben-admin.md',
+    'cn/practice/pure-admin.md': 'practice/pure-admin.md',
+    'cn/practice/arco-admin.md': 'practice/arco-admin.md',
+    'cn/practice/shadcn-admin.md': 'practice/shadcn-admin.md',
     'cn/practice/框架ai能力测试.md': 'practice/ai-capability-test.md',
     // 社区与支持
     'cn/community/support.md': 'community/support.md',
-    'cn/community/wechat.md': 'community/wechat.md',
     'cn/community/sponsor.md': 'community/sponsor.md'
   },
 
@@ -92,7 +97,7 @@ export default defineConfig({
           { text: '项目介绍', link: '/intro/about', activeMatch: '^/intro/' },
           { text: '基础', link: '/basics/tech-stack', activeMatch: '^/basics/' },
           { text: '进阶', link: '/advanced/permission', activeMatch: '^/advanced/' },
-          { text: '项目实战', link: '/practice/vben-admin', activeMatch: '^/practice/' },
+          { text: '项目实战', link: '/practice/projects', activeMatch: '^/practice/' },
           { text: '社区与支持', link: '/community/support', activeMatch: '^/community/' },
           { text: '更新日志', link: '/changelog/' }
         ],
@@ -183,7 +188,11 @@ export default defineConfig({
             text: '生态',
             collapsed: false,
             items: [
-              { text: '对接 vben-vue-admin', link: '/practice/vben-admin' },
+              { text: '项目实战', link: '/practice/projects' },
+              { text: '对接 Vben Admin', link: '/practice/vben-admin' },
+              { text: '对接 Pure Admin', link: '/practice/pure-admin' },
+              { text: '对接 Arco Design Pro', link: '/practice/arco-admin' },
+              { text: '对接 shadcn-admin', link: '/practice/shadcn-admin' },
               { text: '框架 AI 能力测试', link: '/practice/ai-capability-test' }
             ]
           },
@@ -193,7 +202,6 @@ export default defineConfig({
             collapsed: true,
             items: [
               { text: '技术支持', link: '/community/support' },
-              { text: '加入群聊', link: '/community/wechat' },
               { text: '赞助', link: '/community/sponsor' }
             ]
           },
@@ -252,7 +260,7 @@ export default defineConfig({
           { text: 'Introduction', link: '/en/intro/about', activeMatch: '^/en/intro/' },
           { text: 'Basics', link: '/en/basics/tech-stack', activeMatch: '^/en/basics/' },
           { text: 'Advanced', link: '/en/advanced/permission', activeMatch: '^/en/advanced/' },
-          { text: 'Practice', link: '/en/practice/vben-admin', activeMatch: '^/en/practice/' },
+          { text: 'Practice', link: '/en/practice/projects', activeMatch: '^/en/practice/' },
           { text: 'Community', link: '/en/community/support', activeMatch: '^/en/community/' },
           { text: 'Changelog', link: '/en/changelog/' }
         ],
@@ -342,7 +350,11 @@ export default defineConfig({
             text: 'Ecosystems',
             collapsed: false,
             items: [
-              { text: 'vben-vue-admin Integration', link: '/en/practice/vben-admin' },
+              { text: 'Showcase Projects', link: '/en/practice/projects' },
+              { text: 'Vben Admin Integration', link: '/en/practice/vben-admin' },
+              { text: 'Pure Admin Integration', link: '/en/practice/pure-admin' },
+              { text: 'Arco Design Pro Integration', link: '/en/practice/arco-admin' },
+              { text: 'shadcn-admin Integration', link: '/en/practice/shadcn-admin' },
               { text: 'Framework AI Capability Testing', link: '/en/practice/ai-capability-test' }
             ]
           },
@@ -352,7 +364,6 @@ export default defineConfig({
             collapsed: true,
             items: [
               { text: 'Support', link: '/en/community/support' },
-              { text: 'Join Group', link: '/en/community/wechat' },
               { text: 'Sponsor', link: '/en/community/sponsor' }
             ]
           },

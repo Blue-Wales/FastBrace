@@ -8,7 +8,7 @@
 @Desc    : 权限资源实体类
 """
 
-from typing import Optional
+from typing import Any, Optional
 
 from pydantic import Field
 
@@ -25,6 +25,15 @@ class PermissionResourceEntity(Entity):
     parent_id: int | None = Field(title="父权限资源id", default=None)
     depth: int = Field(title="权限资源深度", default=1)
     level: int = Field(title="权限资源级别", default=1)
+    route_path: str | None = Field(title="前端路由路径", default=None)
+    route_name: str | None = Field(title="前端路由唯一名称", default=None)
+    component: str | None = Field(title="前端组件路径或布局标识", default=None)
+    redirect: str | None = Field(title="前端路由重定向路径", default=None)
+    icon: str | None = Field(title="菜单图标", default=None)
+    sort_order: int = Field(title="菜单排序权重", default=0)
+    is_hidden: bool = Field(title="是否在菜单中隐藏", default=False)
+    keep_alive: bool = Field(title="是否开启页面缓存", default=True)
+    meta: dict[str, Any] | None = Field(title="前端路由扩展元数据", default=None)
 
     # 关联属性
     children: list["PermissionResourceEntity"] | None = Field(
@@ -46,6 +55,15 @@ class PermissionTreeNode(Entity):
     parent_id: int | None = Field(title="父节点ID", default=None)
     depth: int = Field(title="深度", default=1)
     level: int = Field(title="级别", default=1)
+    route_path: str | None = Field(title="前端路由路径", default=None)
+    route_name: str | None = Field(title="前端路由唯一名称", default=None)
+    component: str | None = Field(title="前端组件路径或布局标识", default=None)
+    redirect: str | None = Field(title="前端路由重定向路径", default=None)
+    icon: str | None = Field(title="菜单图标", default=None)
+    sort_order: int = Field(title="菜单排序权重", default=0)
+    is_hidden: bool = Field(title="是否在菜单中隐藏", default=False)
+    keep_alive: bool = Field(title="是否开启页面缓存", default=True)
+    meta: dict[str, Any] | None = Field(title="前端路由扩展元数据", default=None)
 
     # 权限相关
     available_levels: list[int] = Field(title="可用的权限级别", default_factory=list)
@@ -68,6 +86,15 @@ class DetailedPermissionNode(Entity):
     parent_id: int | None = Field(title="父节点ID", default=None)
     depth: int = Field(title="深度", default=1)
     level: int = Field(title="级别", default=1)
+    route_path: str | None = Field(title="前端路由路径", default=None)
+    route_name: str | None = Field(title="前端路由唯一名称", default=None)
+    component: str | None = Field(title="前端组件路径或布局标识", default=None)
+    redirect: str | None = Field(title="前端路由重定向路径", default=None)
+    icon: str | None = Field(title="菜单图标", default=None)
+    sort_order: int = Field(title="菜单排序权重", default=0)
+    is_hidden: bool = Field(title="是否在菜单中隐藏", default=False)
+    keep_alive: bool = Field(title="是否开启页面缓存", default=True)
+    meta: dict[str, Any] | None = Field(title="前端路由扩展元数据", default=None)
 
     # 权限状态
     permission_level: int = Field(title="权限级别", default=0)

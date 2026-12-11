@@ -94,6 +94,15 @@ class PermissionResourceInitializer:
                     "parent_id": parent_id,
                     "depth": depth,
                     "level": 1,
+                    "route_path": module.get("route_path"),
+                    "route_name": module.get("route_name"),
+                    "component": module.get("component"),
+                    "redirect": module.get("redirect"),
+                    "icon": module.get("icon"),
+                    "sort_order": module.get("sort_order", 0),
+                    "is_hidden": module.get("is_hidden", False),
+                    "keep_alive": module.get("keep_alive", True),
+                    "meta": module.get("meta"),
                 }
             )
 
@@ -111,6 +120,15 @@ class PermissionResourceInitializer:
                             "parent_id": module_entity_id,
                             "depth": depth + 1,
                             "level": level,
+                            "route_path": None,
+                            "route_name": None,
+                            "component": None,
+                            "redirect": None,
+                            "icon": None,
+                            "sort_order": 0,
+                            "is_hidden": False,
+                            "keep_alive": True,
+                            "meta": None,
                         }
                     )
 

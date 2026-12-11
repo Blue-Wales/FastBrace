@@ -1,43 +1,86 @@
 <script setup lang="ts">
-// 媒体分发平台：后续迭代完善
-const channels = [
-  {
-    name: 'Bilibili',
-    logo: '/media/bilibili.svg',
-    href: '#',
-    desc: '敬请期待！'
-  },
-  {
-    name: '小红书',
-    logo: '/media/xiaohongshu.svg',
-    href: '#',
-    desc: '敬请期待！'
-  },
-  {
-    name: '抖音',
-    logo: '/media/douyin.svg',
-    href: '#',
-    desc: '敬请期待！'
-  },
-  {
-    name: '微信公众号',
-    logo: '/media/wechat-mp.svg',
-    href: '#',
-    desc: '敬请期待！'
-  }
-]
+import { computed } from 'vue'
+import { useData } from 'vitepress'
+
+const { lang } = useData()
+const isEn = computed(() => lang.value.toLowerCase().startsWith('en'))
+
+const copy = computed(() =>
+  isEn.value
+    ? {
+        title: 'Follow Us',
+        subtitle:
+          'Follow our official channels for the latest FastBrace tutorials, hands-on videos, and release updates',
+        channels: [
+          {
+            name: 'Bilibili',
+            logo: '/media/bilibili.svg',
+            href: '#',
+            desc: 'Coming soon!'
+          },
+          {
+            name: 'Xiaohongshu',
+            logo: '/media/xiaohongshu.svg',
+            href: '#',
+            desc: 'Coming soon!'
+          },
+          {
+            name: 'Douyin',
+            logo: '/media/douyin.svg',
+            href: '#',
+            desc: 'Coming soon!'
+          },
+          {
+            name: 'WeChat Official Account',
+            logo: '/media/wechat-mp.svg',
+            href: '#',
+            desc: 'Coming soon!'
+          }
+        ]
+      }
+    : {
+        title: '关注我们',
+        subtitle: '关注官方账号，获取 FastBrace 最新教程、实战视频与版本动态',
+        channels: [
+          {
+            name: 'Bilibili',
+            logo: '/media/bilibili.svg',
+            href: '#',
+            desc: '敬请期待！'
+          },
+          {
+            name: '小红书',
+            logo: '/media/xiaohongshu.svg',
+            href: '#',
+            desc: '敬请期待！'
+          },
+          {
+            name: '抖音',
+            logo: '/media/douyin.svg',
+            href: '#',
+            desc: '敬请期待！'
+          },
+          {
+            name: '微信公众号',
+            logo: '/media/wechat-mp.svg',
+            href: '#',
+            desc: '敬请期待！'
+          }
+        ]
+      }
+)
 </script>
 
 <template>
   <section class="media-channels">
     <div class="media-channels-container">
-      <h2 class="media-channels-title">关注我们</h2>
+      <h2 class="media-channels-title">{{ copy.title }}</h2>
       <p class="media-channels-subtitle">
-        关注官方账号，获取 FastBrace 最新教程、实战视频与版本动态
+        {{ copy.subtitle }}
       </p>
       <div class="media-channels-grid">
         <a
-          v-for="channel in channels"
+          v-for="channel in copy.channels"
           :key="channel.name"
           class="media-channel-card"
           :href="channel.href"

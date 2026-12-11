@@ -85,6 +85,15 @@ class PermissionResourceRepository(BaseRepository):
                 parent_id=module.parent_id,
                 depth=module.depth,
                 level=module.level,
+                route_path=module.route_path,
+                route_name=module.route_name,
+                component=module.component,
+                redirect=module.redirect,
+                icon=module.icon,
+                sort_order=module.sort_order,
+                is_hidden=module.is_hidden,
+                keep_alive=module.keep_alive,
+                meta=module.meta,
                 available_levels=self._get_available_levels(module.depth),
                 selected_levels=[],
                 children=[],
@@ -95,13 +104,18 @@ class PermissionResourceRepository(BaseRepository):
             if module.parent_id:
                 children_map[module.parent_id].append(node)
 
-        # 构建树结构
+        # 构建树结构并按菜单权重排序
         for parent_id, children in children_map.items():
             if parent_id in node_map:
-                node_map[parent_id].children = children
+                node_map[parent_id].children = sorted(
+                    children, key=lambda item: (item.sort_order, item.entity_id)
+                )
 
         # 返回根节点
-        return [node for node in node_map.values() if node.parent_id is None]
+        return sorted(
+            [node for node in node_map.values() if node.parent_id is None],
+            key=lambda item: (item.sort_order, item.entity_id),
+        )
 
     def _get_available_levels(self, depth: int) -> list[int]:
         """根据深度获取可用的权限级别"""
@@ -161,6 +175,15 @@ class PermissionResourceRepository(BaseRepository):
                 parent_id=resource.parent_id,
                 depth=resource.depth,
                 level=resource.level,
+                route_path=resource.route_path,
+                route_name=resource.route_name,
+                component=resource.component,
+                redirect=resource.redirect,
+                icon=resource.icon,
+                sort_order=resource.sort_order,
+                is_hidden=resource.is_hidden,
+                keep_alive=resource.keep_alive,
+                meta=resource.meta,
                 permission_level=permission_level,
                 children=[],
                 action=[],
@@ -186,14 +209,23 @@ class PermissionResourceRepository(BaseRepository):
                 parent_node = node_map[parent_id]
 
                 # 分类子节点：模块类型的放入children，动作类型的放入action
-                child_modules = [child for child in children if child.resource_type == "module"]
-                child_actions = [child for child in children if child.resource_type == "action"]
+                child_modules = sorted(
+                    [child for child in children if child.resource_type == "module"],
+                    key=lambda item: (item.sort_order, item.entity_id),
+                )
+                child_actions = sorted(
+                    [child for child in children if child.resource_type == "action"],
+                    key=lambda item: (item.sort_order, item.entity_id),
+                )
 
                 parent_node.children = child_modules
                 parent_node.action = child_actions
 
         # 返回根节点
-        return [node for node in node_map.values() if node.parent_id is None]
+        return sorted(
+            [node for node in node_map.values() if node.parent_id is None],
+            key=lambda item: (item.sort_order, item.entity_id),
+        )
 
     def _ensure_parent_nodes_exist(
         self,
@@ -243,6 +275,15 @@ class PermissionResourceRepository(BaseRepository):
                 parent_id=resource.parent_id,
                 depth=resource.depth,
                 level=resource.level,
+                route_path=resource.route_path,
+                route_name=resource.route_name,
+                component=resource.component,
+                redirect=resource.redirect,
+                icon=resource.icon,
+                sort_order=resource.sort_order,
+                is_hidden=resource.is_hidden,
+                keep_alive=resource.keep_alive,
+                meta=resource.meta,
                 permission_level=permission_level,
                 children=[],
                 action=[],

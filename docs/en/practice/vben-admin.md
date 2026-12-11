@@ -1,154 +1,254 @@
-# Integrating vben-vue-admin
+# Vben Admin Integration
 
-FastBrace is positioned as a **backend service framework that can integrate with any frontend**. This article uses the open source frontend solution [vben-vue-admin](https://github.com/vbenjs/vue-vben-admin) (Vue 3 + Ant Design Vue + Vite) as an example to walk through the complete frontend–backend integration: login authentication, RSA password encryption, permission integration, and deployment.
+FastBrace is designed as a **frontend-agnostic** backend framework. This guide walks through integrating it with [Vben Admin v5](https://doc.vben.pro/guide/in-depth/access.html) (Vue 3 + TypeScript + Vite), covering response protocol adaptation, JWT login, optional RSA password encryption, backend-driven dynamic menus, button-level permissions, and production deployment.
 
-## Overall Architecture
 
-```text
-Browser
-  └── vben-vue-admin (frontend, Vite DevServer / Nginx)
-        └── HTTP API (REST + JSON, Bearer Token)
-              └── FastBrace (backend, Uvicorn)
-                    ├── MySQL (business data)
-                    └── Redis (cache / login state)
-```
 
-The frontend and backend are fully decoupled: during development, API calls are forwarded through the Vite proxy; in production, Nginx provides unified reverse proxying, avoiding cross-origin issues.
+Frontend and backend are completely decoupled: use the Vite dev proxy during local development and Nginx reverse proxy in production to avoid CORS issues.
 
 ## Prerequisites
 
-| Dependency | Version | Notes |
-| -------- | ------------------------ | ----------------------------- |
-| Node.js  | 18+ (20+ recommended)    | Frontend build environment    |
-| pnpm     | 8+                       | Package manager recommended by vben |
-| Backend environment | See [Quick Start](/en/intro/getting-started) | MySQL / Redis / uv |
+| Dependency | Version                                          | Notes                               |
+| ---------- | ------------------------------------------------ | ----------------------------------- |
+| Node.js    | 20+                                              | Build environment for Vben Admin v5 |
+| pnpm       | 9+                                               | Recommended package manager         |
+| Backend    | See [Getting Started](/en/intro/getting-started) | MySQL / Redis / uv                  |
 
 ## Step 1: Start FastBrace
 
 ```bash
-# 1. Initialize the database (run the table-creation SQL under the db/ directory)
-# 2. Start the backend service
-python main.py server api
+# 1. Initialize database tables and default super-admin user
+uv run python scripts/init_database.py
+
+# 2. Initialize permission resources and frontend route metadata
+uv run python scripts/permission_init.py
+
+# 3. Start the API server
+uv run python main.py server api
 ```
 
-After startup, visit `http://127.0.0.1:8000/docs` to confirm the Swagger documentation is available.
+Open `http://127.0.0.1:8000/docs` to verify Swagger UI is reachable.
 
-> The backend CORS middleware defaults to `allow_origins=["*"]`, so local integration won't be blocked by cross-origin policies; in production, tighten it to specific domains or serve everything behind a same-domain Nginx reverse proxy (see Deployment below).
+> By default FastBrace enables `allow_origins=["*"]` for smooth local development. Restrict allowed origins or route through same-origin Nginx in production.
 
-## Step 2: Configure the Frontend API Address
+## Step 2: Configure Vite Proxy & Response Adapter
 
-Clone and start vben-vue-admin:
+Clone and start Vben Admin v5:
 
 ```bash
 git clone https://github.com/vbenjs/vue-vben-admin.git
 cd vue-vben-admin
 pnpm install
-pnpm serve
+pnpm dev:antd
 ```
 
-Edit `.env.development` to point the API address at FastBrace (using the vben 2.x directory layout as an example):
+Configure the proxy in your target app directory (e.g. `apps/web-antd/`):
 
 ```ini
-# .env.development
+# apps/web-antd/.env.development
 VITE_GLOB_API_URL=/api
 ```
 
-Then configure the proxy in `vite.config.ts` (or `build/vite/proxy.ts`) to forward `/api` to the backend and strip the prefix:
-
 ```ts
-proxy: {
-  '/api': {
-    target: 'http://127.0.0.1:8000',
-    changeOrigin: true,
-    rewrite: (path) => path.replace(/^\/api/, ''),
-    ws: false,
+// vite.config.mts
+server: {
+  proxy: {
+    '/api': {
+      target: 'http://127.0.0.1:8000',
+      changeOrigin: true,
+      rewrite: (path) => path.replace(/^\/api/, ''),
+    },
   },
-},
-```
-
-> The configuration file location varies slightly across vben versions (2.x uses `build/vite/proxy.ts`; 5.x is a monorepo layout), so refer to the official docs; the core idea is always the same: "frontend requests `/api/**` → the proxy forwards them to the FastBrace root path".
-
-## Step 3: Integrate Login Authentication
-
-FastBrace issues JWTs using the **standard OAuth2 password flow**:
-
-```text
-POST /login        Content-Type: multipart/form-data
-  username=xxx
-  password=xxx     # Optional: RSA-encrypted ciphertext
-  role_id=1        # Optional: role selection for multi-role users
-
-Response:
-{
-  "access_token": "...",
-  "refresh_token": "...",
-  "code": 200
 }
 ```
 
-Frontend adaptation points:
+### Response Protocol Adaptation
 
-1. **Login request**: vben's login API sends a JSON body by default, so change it to `form-data` submission in `src/api/sys/user.ts`, or use axios with `URLSearchParams` directly;
-2. **Token handling**: subsequent requests add `Authorization: Bearer <access_token>` to the request header (vben already uses the Bearer scheme by default);
-3. **Token refresh**: after `access_token` expires, call `POST /refresh-token` (passing `refresh_token` as `form-data`) to obtain a new token and update local storage;
-4. **Multi-role switching**: FastBrace provides a `/switch-role` endpoint; you can add a "switch role" entry on the vben home page so that one account can switch among multiple roles.
+Vben Admin expects `{ code: 0, data, message }` by default, whereas FastBrace returns:
 
-After a successful login, the frontend calls `GET /users/me` to fetch the current user's profile and role information and populate vben's user state; on logout it calls `POST /logout` to revoke the token.
+| Endpoint Type                                               | FastBrace Response Shape                                                  | Adaptation                                                                 |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Standard business APIs (`/permissions/**`, `/users/**`)     | `{"code": 200, "message": "success", "data": ...}`                        | Treat `code === 200` as success and unwrap `data`                          |
+| Auth endpoints (`/login`, `/refresh-token`, `/switch-role`) | Flat JSON: `{"code": 200, "access_token": "...", "refresh_token": "..."}` | No outer `data` wrapper; return payload directly when `data === undefined` |
 
-### Optional: Enable RSA Password Encryption
+Update `src/api/request.ts` in Vben:
 
-If RSA is configured on the backend (see [Encrypted Communication](/en/advanced/encryption)), the login flow is:
-
-```text
-1. GET /security/public-key   →  Fetch the public_key and fingerprint
-2. The frontend encrypts the password with jsencrypt using the public key (RSA-OAEP-SHA256)
-3. POST /login submits the ciphertext
+```ts
+client.addResponseInterceptor({
+  fulfilled: (response) => {
+    const payload = response.data;
+    if (payload && payload.code === 200) {
+      return payload.data !== undefined ? payload.data : payload;
+    }
+    throw Object.assign(new Error(payload?.message || 'Request failed'), { response });
+  },
+});
 ```
 
-FastBrace provides an out-of-the-box frontend encryption integration (see [Encrypted Communication](/en/advanced/encryption#step-3-frontend-integration)). You can use jsencrypt to encrypt the password directly in vben's login module; when the encryption switch is off, it automatically falls back to plaintext submission.
+## Step 3: Integrate Login & Auth
 
-## Step 4: Integrate Permissions and Menus
+FastBrace authentication endpoints accept **JSON request bodies**:
 
-vben supports two menu modes; choose based on your team's preference:
+```text
+POST /login        Content-Type: application/json
+{
+  "username": "admin",
+  "password": "admin123456",   // Plaintext or RSA-encrypted ciphertext
+  "role_id": null              // Optional: choose role for multi-role users
+}
 
-| Mode         | Menu source                    | Best for                       |
-| ------------ | ------------------------------ | ------------------------------ |
-| Frontend mode | vben's local route table       | Quick start, fixed menus       |
-| Backend mode | Fetch the menu tree from the API after login | Menus that change dynamically with roles (recommended) |
+Response:
+{
+  "code": 200,
+  "access_token": "...",
+  "refresh_token": "..."
+}
+```
 
-When using the backend mode, simply map FastBrace's permission endpoints to vben's expected menu endpoint:
+Key integration points:
 
-- FastBrace: `GET /permissions/tree` (permission tree), `GET /permissions/role/{role_id}` (role permission tree), `GET /permissions/user/detailed` (current user's fine-grained permissions);
-- Have the backend return menu JSON compatible with vben's `getMenuList` structure (`meta.title`, `path`, `icon`, etc.), or do a one-time field conversion on the vben side.
+1. **Login**: Send JSON to `POST /login` and store `access_token` and `refresh_token` in Vben's Auth Store;
+1. **Bearer Token**: Attach `Authorization: Bearer <access_token>` to subsequent requests;
+1. **Token Refresh**: Call `POST /refresh-token` with `{"refresh_token": "..."}` when the access token expires;
+1. **Logout**: Call `POST /logout` (with Bearer token and JSON body `{"refresh_token": "..."}`) to revoke the refresh token;
+1. **Role Switching**: Call `POST /switch-role` with `{"role_id": 2}` to support multi-role switching.
 
-See [Permission System](/en/advanced/permission) for API-level permission control — the backend validates via permission decorators, while the frontend uses vben's `RoleEnum` / button permission directives to control button visibility, with both ends sharing the same set of permission codes.
+### Optional: RSA Password Encryption
 
-## Step 5: Business Module Integration
+When `rsa.enabled` is turned on in the backend (see [Encryption](/en/advanced/encryption)):
 
-Once login works, build business modules following a "one backend module + one frontend page" approach:
+```text
+1. GET /security/public-key   →  Fetch public_key and fingerprint
+2. Encrypt password on the client with RSA-OAEP-SHA256
+3. POST /login with the ciphertext
+```
 
-1. Backend: generate module APIs following the [Architecture Guide](/en/advanced/architecture/api-layer) or [Skill](/en/advanced/engineering/skill);
-2. Frontend: wrap requests per module under vben's `src/api/`, and reuse its table and form components in pages;
-3. Integration: verify in parallel via Swagger (`/docs`) and the frontend pages, or let the AI verify automatically through MCP (see [MCP](/en/advanced/engineering/mcp)).
+## Step 4: Dynamic Menus & Permissions
 
-Common capabilities such as file upload and Excel import/export are already built into the backend; the frontend can integrate them as ordinary form flows.
+Per the [Vben Admin Access Control Guide](https://doc.vben.pro/guide/in-depth/access.html), Vben v5 supports `frontend`, `backend`, and `mixed` access modes. We recommend **`backend` mode** so FastBrace serves both dynamic menus and button-level access codes.
 
-## Step 6: Deployment
+### 1. Enable Backend Access Mode
 
-For production, a same-domain Nginx reverse proxy is recommended to avoid cross-origin and Cookie issues:
+In `src/preferences.ts`:
+
+```ts
+import { defineOverridesPreferences } from '@vben/preferences';
+
+export const overridesPreferences = defineOverridesPreferences({
+  app: {
+    accessMode: 'backend',
+  },
+});
+```
+
+### 2. Field Mapping
+
+`GET /permissions/user/detailed` returns the permission tree filtered for the current user, complete with frontend route and menu metadata:
+
+| FastBrace Field | Vben Admin v5 Field | Description                                                              |
+| --------------- | ------------------- | ------------------------------------------------------------------------ |
+| `route_path`    | `path`              | Route path (e.g. `/system/account`)                                      |
+| `route_name`    | `name`              | Globally unique route name (used by Tabs & KeepAlive)                    |
+| `component`     | `component`         | Map `LAYOUT` to `BasicLayout`; business pages map to view paths          |
+| `redirect`      | `redirect`          | Default redirect path for directory routes                               |
+| `name`          | `meta.title`        | Menu title (or use `meta.locale` for i18n)                               |
+| `icon`          | `meta.icon`         | Iconify icon name (e.g. `lucide:users`)                                  |
+| `sort_order`    | `meta.order`        | Menu sort order (ascending)                                              |
+| `is_hidden`     | `meta.hideInMenu`   | Hide item in sidebar menu                                                |
+| `keep_alive`    | `meta.keepAlive`    | Enable page caching                                                      |
+| `meta`          | Extra `meta` fields | Pass through `activeMenu`, `iframeSrc`, `menuVisibleWithForbidden`, etc. |
+| `children`      | `children`          | Nested submenu modules                                                   |
+| `action[].code` | `accessCodes`       | Button-level permission codes, e.g. `UserManage.Account:Add`             |
+
+### 3. Adapter Example
+
+In `src/router/access.ts`, transform FastBrace's tree into Vben routes and collect button-level access codes:
+
+```ts
+import type { RouteRecordStringComponent } from '@vben/types';
+
+interface FastBracePermissionNode {
+  code: string;
+  name: string;
+  route_path?: string | null;
+  route_name?: string | null;
+  component?: string | null;
+  redirect?: string | null;
+  icon?: string | null;
+  sort_order?: number;
+  is_hidden?: boolean;
+  keep_alive?: boolean;
+  meta?: Record<string, any> | null;
+  children?: FastBracePermissionNode[];
+  action?: FastBracePermissionNode[];
+}
+
+export function transformToVbenMenus(
+  nodes: FastBracePermissionNode[],
+): RouteRecordStringComponent[] {
+  return nodes.map((node) => ({
+    path: node.route_path || `/${node.code.toLowerCase()}`,
+    name: node.route_name || node.code,
+    component: node.component === 'LAYOUT' ? 'BasicLayout' : node.component || '',
+    redirect: node.redirect || undefined,
+    meta: {
+      ...(node.meta || {}),
+      title: node.name,
+      icon: node.icon || undefined,
+      order: node.sort_order ?? 0,
+      hideInMenu: node.is_hidden ?? false,
+      keepAlive: node.keep_alive ?? true,
+    },
+    children: node.children?.length ? transformToVbenMenus(node.children) : undefined,
+  }));
+}
+
+export function extractVbenAccessCodes(nodes: FastBracePermissionNode[]): string[] {
+  const codes: string[] = [];
+  const walk = (list: FastBracePermissionNode[]) => {
+    for (const item of list) {
+      codes.push(item.code);
+      item.action?.forEach((act) => codes.push(act.code));
+      if (item.children?.length) walk(item.children);
+    }
+  };
+  walk(nodes);
+  return codes;
+}
+```
+
+### 4. Button-Level Permissions
+
+Store the extracted codes via `accessStore.setAccessCodes(codes)` and use Vben's built-in directive or component:
+
+```vue
+<template>
+  <!-- Directive -->
+  <Button v-access:code="'UserManage.Account:Add'">Create Account</Button>
+
+  <!-- Component -->
+  <AccessControl :codes="['UserManage.Account:Delete']" type="code">
+    <Button danger>Delete Account</Button>
+  </AccessControl>
+</template>
+```
+
+## Step 5: Feature Integration & Deployment
+
+1. Add backend modules following the [API Layer Guide](/en/advanced/architecture/api-layer) or [Skill](/en/advanced/engineering/skill), register `route_path` / `component` in `infrastructure/utils/permission_constants.py`, and run `uv run python scripts/permission_init.py --force-recreate`;
+1. Create matching views under Vben's `src/views/` directory;
+1. In production, serve static assets and proxy `/api/` to FastBrace via Nginx:
 
 ```nginx
 server {
     listen 80;
     server_name admin.example.com;
 
-    # Frontend static assets (vben build output)
     location / {
         root /var/www/vben-dist;
         try_files $uri $uri/ /index.html;
     }
 
-    # Backend API reverse proxy
     location /api/ {
         proxy_pass http://127.0.0.1:8000/;
         proxy_set_header Host $host;
@@ -158,27 +258,24 @@ server {
 }
 ```
 
-For containerized backend deployment, see the [Deployment Guide](/en/advanced/engineering/deployment-guide); for the automated release flow, see the [CI/CD Pipeline Guide](/en/advanced/engineering/cicd-pipeline).
+See [Deployment Guide](/en/advanced/engineering/deployment-guide) and [CI/CD Pipeline](/en/advanced/engineering/cicd-pipeline) for containerized backend delivery.
 
-## FAQ
+## Troubleshooting
 
-### 1. Login returns 422
+### 1. Login succeeds but `access_token` is `undefined`
 
-The FastBrace login endpoint expects `form-data` (per the OAuth2 spec); submitting JSON will fail parameter validation. Make sure the request header is `multipart/form-data`.
+`/login` returns a flat JSON object (`{"code": 200, "access_token": "...", "refresh_token": "..."}`) without a `data` wrapper. Ensure your response interceptor falls back to the raw payload when `payload.data === undefined`.
 
-### 2. APIs return 401
+### 2. Requests return 401
 
-Check that requests carry `Authorization: Bearer <access_token>`; refresh the token first if it has expired. During development, requests also often hit the frontend's own port because the Vite proxy isn't taking effect.
+Verify the `Authorization: Bearer <access_token>` header is attached, refresh expired tokens via `POST /refresh-token`, and confirm the Vite `/api` proxy is active.
 
-### 3. RSA decryption fails
+### 3. Dynamic route loads as a blank page
 
-A backend error saying "RSA decryption failed" means the submitted value isn't valid ciphertext: make sure `/security/public-key` was called first and that the public key of the **current backend instance** is being used (after restarting the backend and rotating the key pair, cached old public keys become invalid).
-
-### 4. Permission buttons not showing
-
-Permission codes in the backend permission tree must exactly match the role/button codes configured in vben on the frontend — pay attention to case and underscores.
+Ensure `component` paths in `permission_constants.py` match files in Vben's `src/views/` and that top-level `LAYOUT` nodes are mapped to `BasicLayout`.
 
 ## Next Steps
 
-- Details of the backend permission model: [Permission System](/en/advanced/permission)
-- Speed up frontend–backend integration with AI: [Skill](/en/advanced/engineering/skill), [MCP](/en/advanced/engineering/mcp)
+- Backend permission design: [Permission System](/en/advanced/permission)
+- Other frontend integrations: [Pure Admin](/en/practice/pure-admin), [Arco Design Pro](/en/practice/arco-admin), [shadcn-admin](/en/practice/shadcn-admin)
+- AI-assisted development: [Skill](/en/advanced/engineering/skill), [MCP](/en/advanced/engineering/mcp)
