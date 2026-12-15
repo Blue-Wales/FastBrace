@@ -216,9 +216,6 @@ class UserRepository(BaseRepository):
             User.name,
             User.gender,
             User.nick_name,
-            User.personal_profile,
-            User.personal_advantage,
-            User.wecom_number,
         ).where(and_(User.mobile == mobile, User.status != 2))
         result = self.db.execute(query)
         row = result.first()

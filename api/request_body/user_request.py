@@ -28,12 +28,9 @@ class EditUserRequest(BaseModel):
     roles: list[int] | None = Field(title="角色id列表", default=None)
     dept_ids: list[int] | None = Field(title="部门id列表", default=None)
     gender: int | None = Field(title="性别", default=None, ge=1, le=2)
-    personal_profile: str | None = Field(title="个人简介", default=None)
-    personal_advantage: str | None = Field(title="个人优势", default=None)
     personal_avatar: list[FileRequest] | None = Field(title="个人头像", default_factory=list)
     personal_photo: list[FileRequest] | None = Field(title="个人形象", default_factory=list)
     personal_qr_code: list[FileRequest] | None = Field(title="个人二维码", default_factory=list)
-    wecom_number: str | None = Field(title="企业微信号", default=None)
     status: bool | None = Field(title="状态(启用/停用)", default=None)
 
     @computed_field
@@ -53,12 +50,9 @@ class CreateUserRequest(BaseModel):
     roles: list[int] = Field(title="角色id列表", default_factory=list)
     dept_ids: list[int] = Field(title="部门id列表", default_factory=list)
     gender: int = Field(title="性别", ge=1, le=2)
-    personal_profile: str | None = Field(title="个人简介", default=None)
-    personal_advantage: str | None = Field(title="个人优势", default=None)
     personal_avatar: list[FileRequest] | None = Field(title="个人头像", default_factory=list)
     personal_photo: list[FileRequest] | None = Field(title="个人形象", default_factory=list)
     personal_qr_code: list[FileRequest] | None = Field(title="个人二维码", default_factory=list)
-    wecom_number: str | None = Field(title="企业微信号", default=None)
     status: bool | None = Field(title="状态(启用/停用)", default=None)
 
     @field_validator("password")

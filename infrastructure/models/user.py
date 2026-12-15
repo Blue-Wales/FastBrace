@@ -35,9 +35,6 @@ class User(Base):
         comment="Column(修改时间",
     )
     nick_name = Column(String(64), nullable=True, comment="昵称")
-    personal_profile = Column(String(255), nullable=True, comment="个人简介")
-    personal_advantage = Column(String(255), nullable=True, comment="个人优势")
-    wecom_number = Column(String(64), comment="企业微信号")
     last_operator = Column(String(64), comment="最后操作人")
 
     __table_args__ = (UniqueConstraint("mobile", "status", name="uix_mobile_status"),)
