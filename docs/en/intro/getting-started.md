@@ -177,6 +177,6 @@ Delete `.venv` and run `uv sync --all-extras` to rebuild cleanly.
 ## Next Steps
 
 - Integrate with open-source admin frontends: [Vben Admin](/en/practice/vben-admin), [Pure Admin](/en/practice/pure-admin), [Arco Design Pro](/en/practice/arco-admin), [shadcn-admin](/en/practice/shadcn-admin)
-- Explore real-world demos: [Showcase Projects](/en/practice/projects)
+- Learn about FastBrace's positioning and core capabilities: [About FastBrace](/en/intro/about)
 - Learn the DDD architecture: [Architecture Guide](/en/advanced/architecture/domain-layer)
 - Build modules faster with AI: [Skill Guide](/en/advanced/engineering/skill)

@@ -1,9 +1,29 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted } from 'vue'
-import { useRouter } from 'vitepress'
+import { computed, onMounted, onUnmounted } from 'vue'
+import { useData, useRouter } from 'vitepress'
 import { GITHUB_URL, close, quickStartHref, visible } from '../star-modal-store'
 
 const router = useRouter()
+const { lang } = useData()
+const isEn = computed(() => lang.value.toLowerCase().startsWith('en'))
+
+const copy = computed(() =>
+  isEn.value
+    ? {
+        closeAria: 'Close',
+        title: 'Support FastBrace with a Star',
+        desc: 'Open source takes dedication. If FastBrace helps you, a GitHub Star is the best encouragement.',
+        starBtn: 'Star on GitHub',
+        continueBtn: 'Starred, Get Started'
+      }
+    : {
+        closeAria: '关闭',
+        title: '开源不易，给个 Star 支持一下',
+        desc: '如果 FastBrace 对你有帮助，点亮一颗 Star 就是对项目最大的鼓励。',
+        starBtn: '立刻 Star',
+        continueBtn: '已 Star，进入快速开始'
+      }
+)
 
 function onKeydown(e: KeyboardEvent) {
   if (e.key === 'Escape') close()
@@ -27,7 +47,11 @@ onUnmounted(() => {
     <Transition name="star-modal">
       <div v-if="visible" class="star-modal-mask" @click.self="close">
         <div class="star-modal-card" role="dialog" aria-modal="true">
-          <button class="star-modal-close" aria-label="关闭" @click="close">
+          <button
+            class="star-modal-close"
+            :aria-label="copy.closeAria"
+            @click="close"
+          >
             ×
           </button>
 
@@ -39,9 +63,9 @@ onUnmounted(() => {
             <div class="star-main">⭐</div>
           </div>
 
-          <h2 class="star-modal-title">开源不易，给个 Star 支持一下</h2>
+          <h2 class="star-modal-title">{{ copy.title }}</h2>
           <p class="star-modal-desc">
-            如果 FastBrace 对你有帮助，点亮一颗 Star 就是对项目最大的鼓励。
+            {{ copy.desc }}
           </p>
 
           <div class="star-modal-actions">
@@ -51,10 +75,10 @@ onUnmounted(() => {
               target="_blank"
               rel="noopener"
             >
-              ⭐ 立刻 Star
+              ⭐ {{ copy.starBtn }}
             </a>
             <button class="star-btn star-btn-ghost" @click="goQuickStart">
-              已 Star，进入快速开始
+              {{ copy.continueBtn }}
             </button>
           </div>
         </div>
@@ -193,11 +217,25 @@ onUnmounted(() => {
 }
 
 .star-btn-ghost {
-  color: var(--vp-c-text-1);
-  background: var(--vp-c-bg-mute, #f1f1f1);
+  color: var(--vp-button-alt-text, var(--vp-c-text-1));
+  background: var(--vp-button-alt-bg, var(--vp-c-default-soft));
+  border-color: var(--vp-c-border, var(--vp-c-divider));
 }
 .star-btn-ghost:hover {
-  background: var(--vp-c-bg-alt, #e7e7e7);
+  color: var(--vp-button-alt-hover-text, var(--vp-c-text-1));
+  background: var(--vp-button-alt-hover-bg, var(--vp-c-default-3));
+  border-color: var(--vp-c-brand-1);
+}
+
+:global(.dark) .star-btn-ghost {
+  color: #f3f4f6;
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+:global(.dark) .star-btn-ghost:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.35);
 }
 
 /* ========== 过渡与关键帧动画 ========== */

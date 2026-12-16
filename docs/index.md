@@ -17,25 +17,60 @@ hero:
       link: https://github.com/Blue-Wales/FastBrace
 
 features:
-  - icon: 🏗️
-    title: 架构清晰
-    details: 采用 DDD 领域驱动架构设计 边界清晰，内置层间依赖规范检查。
-  - icon: 📦
-    title: 开箱即用的后台能力
-    details: 内置用户、角色、权限、文件上传、登录认证等基础功能，可对接任意前端框架，快速生成企业级项目。
-  - icon: 🤖
-    title: ai编程
-    details: 内置 Skill 编码指南，描述业务场景交给 AI 工具，即可生成规范统一、易于维护的业务代码。
-  - icon: ⚡
+  - icon:
+      src: /icons/architecture.png
+      alt: DDD 清晰架构
+      width: 32
+      height: 32
+      wrap: true
+    title: DDD 清晰架构
+    details: 基于领域驱动设计，职责边界清晰，内置层间依赖规范检查。
+  - icon:
+      src: /icons/out-of-box.png
+      alt: 开箱即用
+      width: 32
+      height: 32
+      wrap: true
+    title: 开箱即用
+    details: 内置用户、角色、权限、认证与文件管理，轻松对接任意前端框架。
+  - icon:
+      src: /icons/ai-coding.png
+      alt: AI 原生编程
+      width: 32
+      height: 32
+      wrap: true
+    title: AI 原生编程
+    details: 内置 Skill 编码规范，描述业务场景即可由 AI 生成规范可维护代码。
+  - icon:
+      src: /icons/one-click.png
+      alt: 一键脚本
+      width: 32
+      height: 32
+      wrap: true
     title: 一键脚本
-    details: 常用命令由 Makefile 统一管理，make 一键执行，告别手动拼写终端指令。
-  - icon: 🧰
+    details: Makefile 统一封装常用命令，一键启动、迁移与检查，告别繁琐指令。
+  - icon:
+      src: /icons/uv-toolchain.png
+      alt: uv 统一管理
+      width: 32
+      height: 32
+      wrap: true
     title: uv 统一管理
-    details: 一个 uv 替代 pip / poetry / pyenv / virtualenv 传统工具链，依赖安装与环境管理一步到位。
-  - icon: ✅
+    details: 统一替代 pip、poetry 与 pyenv，依赖安装与虚拟环境一步到位。
+  - icon:
+      src: /icons/code-quality.png
+      alt: 工程质量可靠
+      width: 32
+      height: 32
+      wrap: true
     title: 工程质量可靠
-    details: pytest + pytest-asyncio 异步测试，集成 Ruff lint 与分层风格检查，保证团队代码规范质量。
-  - icon: 🚀
-    title: 集成 CI/CD 流水线
-    details: 完整的流水线配置文件，只需在 GitHub 配置环境变量，即可快速发布部署。
+    details: 集成 pytest 异步测试与 Ruff 静态检查，持续守护团队代码规范。
+  - icon:
+      src: /icons/cicd.png
+      alt: CI/CD 自动部署
+      width: 32
+      height: 32
+      wrap: true
+    title: CI/CD 自动部署
+    details: 内置完整 GitHub Actions 流水线，配置环境变量即可自动构建发布。
 ---

@@ -27,6 +27,40 @@
   filter: drop-shadow(0 16px 40px rgba(0, 200, 255, 0.6));
 }
 
+/* ========== 首页特性卡片与现代化图标样式 ========== */
+.VPFeature {
+  border: 1px solid var(--vp-c-divider) !important;
+  transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease !important;
+}
+
+.VPFeature:hover {
+  border-color: var(--vp-c-brand-1) !important;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.08);
+}
+
+.dark .VPFeature:hover {
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+}
+
+.VPFeature .icon {
+  border-radius: 12px !important;
+  background-color: var(--vp-c-default-soft) !important;
+  border: 1px solid var(--vp-c-divider);
+}
+
+.VPFeature .icon img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.14));
+  transition: transform 0.25s ease;
+}
+
+.VPFeature:hover .icon img {
+  transform: scale(1.1);
+}
+
 /* ========== 响应式适配 ========== */
 @media (max-width: 768px) {
   .VPHero .image-src {

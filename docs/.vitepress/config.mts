@@ -9,8 +9,8 @@ export default defineConfig({
   description:
     '基于FastAPI的中后台高性能框架：DDD 分层架构、可靠代码生成与生产级 API',
   cleanUrls: true,
-  // 暂时下线加入群聊页面，保留源文件以便后续恢复
-  srcExclude: ['**/community/wechat.md'],
+  // 暂时下线加入群聊页面与生态中的项目实战页，保留源文件以便后续恢复
+  srcExclude: ['**/community/wechat.md', '**/practice/projects.md'],
 
   // 直接复用仓库根目录 assets/ 作为静态资源目录，避免重复拷贝图片
   vite: {
@@ -60,8 +60,8 @@ export default defineConfig({
     'cn/advanced/engineering/lint-and-style.md': 'advanced/engineering/lint-and-style.md',
     'cn/advanced/engineering/deployment-guide.md': 'advanced/engineering/deployment-guide.md',
     'cn/advanced/engineering/cicd-pipeline.md': 'advanced/engineering/cicd-pipeline.md',
-    // 项目实战
-    'cn/practice/projects.md': 'practice/projects.md',
+    // 生态（项目实战页暂时隐藏，保留源文件以便后续恢复）
+    // 'cn/practice/projects.md': 'practice/projects.md',
     'cn/practice/vben-admin.md': 'practice/vben-admin.md',
     'cn/practice/pure-admin.md': 'practice/pure-admin.md',
     'cn/practice/arco-admin.md': 'practice/arco-admin.md',
@@ -97,7 +97,7 @@ export default defineConfig({
           { text: '项目介绍', link: '/intro/about', activeMatch: '^/intro/' },
           { text: '基础', link: '/basics/tech-stack', activeMatch: '^/basics/' },
           { text: '进阶', link: '/advanced/permission', activeMatch: '^/advanced/' },
-          { text: '项目实战', link: '/practice/projects', activeMatch: '^/practice/' },
+          { text: '生态', link: '/practice/vben-admin', activeMatch: '^/practice/' },
           { text: '社区与支持', link: '/community/support', activeMatch: '^/community/' },
           { text: '更新日志', link: '/changelog/' }
         ],
@@ -183,12 +183,13 @@ export default defineConfig({
               }
             ]
           },
-          // 项目实战
+          // 生态
           {
             text: '生态',
             collapsed: false,
             items: [
-              { text: '项目实战', link: '/practice/projects' },
+              // 暂时隐藏项目实战页，保留源文件以便后续恢复
+              // { text: '项目实战', link: '/practice/projects' },
               { text: '对接 Vben Admin', link: '/practice/vben-admin' },
               { text: '对接 Pure Admin', link: '/practice/pure-admin' },
               { text: '对接 Arco Design Pro', link: '/practice/arco-admin' },
@@ -254,13 +255,13 @@ export default defineConfig({
       label: 'English',
       lang: 'en-US',
       description:
-        'Agent-first FastAPI backend framework: DDD layers, reliable code generation, and production-ready APIs',
+        'High-performance FastAPI admin framework: DDD layered architecture, AI-native coding, and out-of-the-box backend capabilities',
       themeConfig: {
         nav: [
           { text: 'Introduction', link: '/en/intro/about', activeMatch: '^/en/intro/' },
           { text: 'Basics', link: '/en/basics/tech-stack', activeMatch: '^/en/basics/' },
           { text: 'Advanced', link: '/en/advanced/permission', activeMatch: '^/en/advanced/' },
-          { text: 'Practice', link: '/en/practice/projects', activeMatch: '^/en/practice/' },
+          { text: 'Ecosystem', link: '/en/practice/vben-admin', activeMatch: '^/en/practice/' },
           { text: 'Community', link: '/en/community/support', activeMatch: '^/en/community/' },
           { text: 'Changelog', link: '/en/changelog/' }
         ],
@@ -345,12 +346,13 @@ export default defineConfig({
               }
             ]
           },
-          // Practice
+          // Ecosystem
           {
-            text: 'Ecosystems',
+            text: 'Ecosystem',
             collapsed: false,
             items: [
-              { text: 'Showcase Projects', link: '/en/practice/projects' },
+              // Temporarily hidden; source file preserved for future restoration
+              // { text: 'Showcase Projects', link: '/en/practice/projects' },
               { text: 'Vben Admin Integration', link: '/en/practice/vben-admin' },
               { text: 'Pure Admin Integration', link: '/en/practice/pure-admin' },
               { text: 'Arco Design Pro Integration', link: '/en/practice/arco-admin' },
