@@ -80,7 +80,7 @@ class EventBusService(metaclass=SingletonMeta):
         self.local_event_bus = self._get_event_bus(self.event_bus_settings.local_transport_type)
         self.is_initialized = True
 
-        logger.info(
+        logger.debug(
             f"事件总线初始化完成: local={self.local_event_bus.__class__.__name__}, "
             f"cross={self.cross_event_bus.__class__.__name__}"
         )
@@ -177,12 +177,12 @@ class EventBusService(metaclass=SingletonMeta):
             logger.debug("本地事件总线未初始化，跳过订阅")
             return
 
-        logger.info(f"执行本地事件处理器订阅，总计：{len(self._local_event_handlers_cls_cache)}")
+        logger.debug(f"执行本地事件处理器订阅，总计：{len(self._local_event_handlers_cls_cache)}")
         for domain, handler_cls_list in self._local_event_handlers_cls_cache.items():
             for handler_cls in handler_cls_list:
                 self.local_event_bus.subscribe(domain, handler_cls())
 
-        logger.info("执行本地事件处理器订阅完成，清空缓存")
+        logger.debug("执行本地事件处理器订阅完成，清空缓存")
         self._local_event_handlers_cls_cache.clear()
 
     def _do_cross_subscribe(self):
@@ -191,12 +191,12 @@ class EventBusService(metaclass=SingletonMeta):
             logger.debug("跨域事件总线未初始化，跳过订阅")
             return
 
-        logger.info(f"执行跨域事件处理器订阅，总计：{len(self._cross_event_handlers_cls_cache)}")
+        logger.debug(f"执行跨域事件处理器订阅，总计：{len(self._cross_event_handlers_cls_cache)}")
         for domain, handler_cls_list in self._cross_event_handlers_cls_cache.items():
             for handler_cls in handler_cls_list:
                 self.cross_event_bus.subscribe(domain, handler_cls())
 
-        logger.info("执行跨域事件处理器订阅完成，清空缓存")
+        logger.debug("执行跨域事件处理器订阅完成，清空缓存")
         self._cross_event_handlers_cls_cache.clear()
 
     def _do_subscribe(self):
@@ -211,7 +211,7 @@ class EventBusService(metaclass=SingletonMeta):
             return
 
         concurrency = self.event_bus_settings.local_event_bus_concurrency
-        logger.info(
+        logger.debug(
             f"启动本地事件总线<{self.local_event_bus.__class__.__name__}>，"
             f"并发数: {concurrency if concurrency > 0 else '默认'}"
         )
@@ -224,7 +224,7 @@ class EventBusService(metaclass=SingletonMeta):
             return
 
         concurrency = self.event_bus_settings.cross_domain_event_bus_concurrency
-        logger.info(
+        logger.debug(
             f"启动跨域事件总线<{self.cross_event_bus.__class__.__name__}>，"
             f"并发数: {concurrency if concurrency > 0 else '默认'}"
         )

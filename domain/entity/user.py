@@ -72,7 +72,7 @@ class UserEntity(Entity):
 
     @computed_field
     @property
-    def permissions(self) -> dict[str, int]:
+    def permissions(self) -> dict[str, list[int]]:
         """Compute effective permissions for the current role, or union across all roles."""
         if not self.roles:
             return {}
@@ -84,15 +84,17 @@ class UserEntity(Entity):
                     return role.permissions or {}
             return {}
         # Merge permissions across all roles
-        all_permissions: dict[str, int] = {}
+        all_permissions: dict[str, list[int]] = {}
         for role in self.roles:
             if role.permissions:
-                for perm_key, perm_level in role.permissions.items():
-                    # Keep the highest level when the same permission appears in multiple roles
+                for perm_key, perm_levels in role.permissions.items():
+                    levels = perm_levels if isinstance(perm_levels, list) else [perm_levels]
                     if perm_key in all_permissions:
-                        all_permissions[perm_key] = max(all_permissions[perm_key], perm_level)
+                        all_permissions[perm_key] = sorted(
+                            set(all_permissions[perm_key]) | set(levels)
+                        )
                     else:
-                        all_permissions[perm_key] = perm_level
+                        all_permissions[perm_key] = sorted(set(levels))
         return all_permissions
 
     @computed_field
@@ -110,8 +112,10 @@ class UserEntity(Entity):
     def has_permission(self, permission_name: str, required_level: int = 1) -> bool:
         """Check whether the user has at least the required level for a permission."""
         user_permissions = self.permissions
-        user_level = user_permissions.get(permission_name, 0)
-        return user_level >= required_level
+        user_levels = user_permissions.get(permission_name, [])
+        return required_level in user_levels or (
+            bool(user_levels) and max(user_levels) >= required_level
+        )
 
     def has_role(self, role_id: int) -> bool:
         """Check whether the user is assigned the specified role."""

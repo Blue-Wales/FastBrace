@@ -63,7 +63,7 @@ def get_templates_dir_path(
     if env_templates_dir:
         templates_path = Path(env_templates_dir)
         if templates_path.exists():
-            logger.info(f"使用环境变量指定的模板目录: {templates_path}")
+            logger.debug(f"使用环境变量指定的模板目录: {templates_path}")
             return templates_path.resolve()
         logger.warning(f"环境变量TEMPLATES_DIR指定的目录不存在: {env_templates_dir}")
 
@@ -72,7 +72,7 @@ def get_templates_dir_path(
         project_root = find_project_root()
         templates_path = project_root / template_subdir
 
-        logger.info(f"使用项目根目录下的模板目录: {templates_path}")
+        logger.debug(f"使用项目根目录下的模板目录: {templates_path}")
         return templates_path.resolve()
 
     except FileNotFoundError as e:
@@ -111,7 +111,7 @@ class TemplateRender:
         # Defer directory creation until first use to avoid permission errors for non-root containers
         self._env: Environment | None = None
 
-        logger.info(f"模板管理器初始化完成，模板目录: {self.template_dir}")
+        logger.debug(f"模板管理器初始化完成，模板目录: {self.template_dir}")
 
     def _ensure_dir_and_env(self) -> None:
         """Ensure the template directory exists and lazily initialize the Jinja2 environment."""

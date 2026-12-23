@@ -19,7 +19,6 @@ from infrastructure.events.event_bus_service import EventBusService
 
 def _start_local_event_bus():
     """Start the in-process local event bus."""
-    click.echo("启动本地事件总线")
     try:
         EventBusService.get_instance().start_local()
     except Exception as e:
@@ -32,6 +31,15 @@ def _app_maker():
     """Factory function creating the FastAPI app."""
     app = create_app(app_settings)
     _start_local_event_bus()
+    cache_backend = getattr(app_settings.redis_db, "backend", "redis")
+    event_bus = EventBusService.get_instance()
+    local_bus = (
+        event_bus.local_event_bus.__class__.__name__ if event_bus.local_event_bus else "None"
+    )
+    logger.info(
+        f"{app_settings.service_name} {app_settings.service_version} initialized "
+        f"(env={app_settings.env}, cache={cache_backend}, event_bus={local_bus})"
+    )
     return app
 
 

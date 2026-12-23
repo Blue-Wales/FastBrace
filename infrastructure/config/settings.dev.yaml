@@ -19,7 +19,7 @@ api:
 
 # JWT authentication
 jwt:
-  secret_key: "change-me-dev-secret"
+  secret_key: "change-me-dev-secret-key-at-least-32-bytes"
   expire_time: 86400
   refresh_expire_time: 604800
   algorithm: "HS256"

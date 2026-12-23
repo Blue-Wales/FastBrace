@@ -110,7 +110,7 @@ def init_cache(redis_config: RedisDB) -> aioredis.ConnectionPool | InMemoryAsync
     if getattr(redis_config, "backend", "redis") == "memory":
         redis_db = InMemoryAsyncRedis()
         sync_redis_db = None
-        logger.info("Initialized in-memory async cache backend (no external Redis required)")
+        logger.debug("Initialized in-memory async cache backend (no external Redis required)")
         return redis_db
 
     redis_db = aioredis.ConnectionPool(

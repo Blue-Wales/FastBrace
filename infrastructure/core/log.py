@@ -65,8 +65,8 @@ class LoggerManager(metaclass=SingletonMeta):
         """Initialize log handlers and OS signal listeners."""
         self.log_params = log_params
 
-        # Enable debug by default in dev, or force-enable when debug=True is passed
-        self._current_debug_enabled = self.log_params.env == "dev" or self.log_params.debug
+        # Enable debug only when explicitly requested via config (or LOG_DEBUG / --debug / SIGUSR1)
+        self._current_debug_enabled = self.log_params.debug
 
         os.makedirs(self.log_params.log_dir, exist_ok=True)
 
@@ -84,7 +84,7 @@ class LoggerManager(metaclass=SingletonMeta):
             signal.signal(signal.SIGUSR1, self._handle_log_level_signal)
             signal.signal(signal.SIGUSR2, self._handle_log_info_signal)
             self._signal_handlers_registered = True
-            logger.info(
+            logger.debug(
                 f"日志信号处理已注册: kill -USR1 {os.getpid()} (切换debug), "
                 f"kill -USR2 {os.getpid()} (查看状态)"
             )

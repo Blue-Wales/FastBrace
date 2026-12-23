@@ -200,7 +200,7 @@ class BaseEventBus(metaclass=ABCSingletonMeta):
 
         self.handler_registry.register_handler(domain, handler.__type__, handler, self.IS_LOCAL)
         self._subscribe_handler_impl(domain, handler)
-        logger.info(f"事件处理器 {domain}:{handler.__type__} 注册成功")
+        logger.debug(f"事件处理器 {domain}:{handler.__type__} 注册成功")
 
     def get_handler(self, domain: str, handler_type: str) -> BaseEventHandler:
         """Retrieve a subscribed event handler."""
