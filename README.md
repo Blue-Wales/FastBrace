@@ -27,7 +27,7 @@
 
 **English** | [简体中文](./README.zh-CN.md)
 
-[Documentation](https://docs.fastbrace.online/en/) · [Quick Start](#quick-start-30-seconds-zero-external-dependencies) · [Architecture](#architecture) · [Frontend Integrations](#frontend-ecosystem-integrations)
+[Documentation](https://docs.fastbrace.online/en/) · [Quick Start](#quick-start-30-seconds-zero-external-dependencies) · [Frontend Integrations](#frontend-ecosystem-integrations) · [Architecture](#architecture)
 
 </div>
 
@@ -42,6 +42,40 @@ Most FastAPI starters either couple you to a single frontend template or leave y
 - **Enforced 4-Layer DDD Architecture**: Strict separation across `api`, `application`, `domain`, and `infrastructure`, continuously verified by a static AST checker (`scripts/check_layer_style.py`, rules `FB001`–`FB012`).
 - **Production RBAC Out of the Box**: Closure-table role hierarchy (`RoleClosure`), module + action permission trees, dynamic frontend route/menu metadata, and zero-relogin multi-role hot switching (`POST /switch-role`).
 - **AI-Native Deterministic Coding**: Ships with structured agent instructions ([skills/SKILL.md](./skills/SKILL.md)) and `make agent-finish` so coding agents (Claude Code, Cursor, Codex, Trae) generate consistent, maintainable modules that pass all architectural checks.
+
+## Frontend Ecosystem Integrations
+
+FastBrace exposes clean REST + RBAC permission tree endpoints (`/login`, `/users/me`, `/permissions/user/detailed`, `/switch-role`) that connect directly to popular open-source admin templates:
+
+| Frontend Template                                                         | Stack                                     | Integration Guide                                                                                                   |
+| :------------------------------------------------------------------------ | :---------------------------------------- | :------------------------------------------------------------------------------------------------------------------ |
+| **[shadcn-admin](https://github.com/satnaing/shadcn-admin)**              | React + TypeScript + Tailwind + shadcn/ui | [Read Guide](./docs/en/practice/shadcn-admin.md) · [Online](https://docs.fastbrace.online/en/practice/shadcn-admin) |
+| **[vue-vben-admin](https://github.com/vbenjs/vue-vben-admin)**            | Vue 3 + TypeScript + Ant Design Vue       | [Read Guide](./docs/en/practice/vben-admin.md) · [Online](https://docs.fastbrace.online/en/practice/vben-admin)     |
+| **[vue-pure-admin](https://github.com/pure-admin/vue-pure-admin)**        | Vue 3 + TypeScript + Element Plus         | [Read Guide](./docs/en/practice/pure-admin.md) · [Online](https://docs.fastbrace.online/en/practice/pure-admin)     |
+| **[Arco Design Pro](https://github.com/arco-design/arco-design-pro-vue)** | Vue 3 + TypeScript + Arco Design          | [Read Guide](./docs/en/practice/arco-admin.md) · [Online](https://docs.fastbrace.online/en/practice/arco-admin)     |
+
+<table width="100%">
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/assets/en/shadcn-admin/02-dashboard-menu.png" alt="shadcn-admin connected to FastBrace" width="100%" />
+      <br /><sub><b>shadcn-admin (React)</b> — Dynamic sidebar & role switching</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/assets/en/vben-admin/01-dynamic-menu.png" alt="vue-vben-admin connected to FastBrace" width="100%" />
+      <br /><sub><b>vue-vben-admin (Vue 3)</b> — Closure-table RBAC & menu tree</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/assets/en/pure-admin/pure-admin.png" alt="vue-pure-admin connected to FastBrace" width="100%" />
+      <br /><sub><b>vue-pure-admin (Vue 3)</b> — User CRUD, avatar upload & button permissions</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/assets/en/arco-admin/arco-admin.png" alt="Arco Design Pro connected to FastBrace" width="100%" />
+      <br /><sub><b>Arco Design Pro (Vue 3)</b> — Dynamic route tree & fine-grained permissions</sub>
+    </td>
+  </tr>
+</table>
 
 ## Architecture
 
@@ -61,30 +95,6 @@ FastBrace/
 ├── skills/              # AI coding agent Skill specification & reference rules
 └── deploy/              # Production Dockerfile, Docker Compose stack & helper scripts
 ```
-
-## Frontend Ecosystem Integrations
-
-FastBrace exposes clean REST + RBAC permission tree endpoints (`/login`, `/users/me`, `/permissions/user/detailed`, `/switch-role`) that connect directly to popular open-source admin templates:
-
-| Frontend Template                                                         | Stack                                     | Integration Guide                                                                                                   |
-| :------------------------------------------------------------------------ | :---------------------------------------- | :------------------------------------------------------------------------------------------------------------------ |
-| **[shadcn-admin](https://github.com/satnaing/shadcn-admin)**              | React + TypeScript + Tailwind + shadcn/ui | [Read Guide](./docs/en/practice/shadcn-admin.md) · [Online](https://docs.fastbrace.online/en/practice/shadcn-admin) |
-| **[vue-vben-admin](https://github.com/vbenjs/vue-vben-admin)**            | Vue 3 + TypeScript + Ant Design Vue       | [Read Guide](./docs/en/practice/vben-admin.md) · [Online](https://docs.fastbrace.online/en/practice/vben-admin)     |
-| **[vue-pure-admin](https://github.com/pure-admin/vue-pure-admin)**        | Vue 3 + TypeScript + Element Plus         | [Read Guide](./docs/en/practice/pure-admin.md) · [Online](https://docs.fastbrace.online/en/practice/pure-admin)     |
-| **[Arco Design Pro](https://github.com/arco-design/arco-design-pro-vue)** | Vue 3 + TypeScript + Arco Design          | [Read Guide](./docs/en/practice/arco-admin.md) · [Online](https://docs.fastbrace.online/en/practice/arco-admin)     |
-
-<table>
-  <tr>
-    <td align="center">
-      <img src="docs/assets/en/shadcn-admin/02-dashboard-menu.png" alt="shadcn-admin connected to FastBrace" width="420" />
-      <br /><sub><b>shadcn-admin (React)</b> — Dynamic sidebar & role switching</sub>
-    </td>
-    <td align="center">
-      <img src="docs/assets/en/vben-admin/01-dynamic-menu.png" alt="vue-vben-admin connected to FastBrace" width="420" />
-      <br /><sub><b>vue-vben-admin (Vue 3)</b> — Closure-table RBAC & menu tree</sub>
-    </td>
-  </tr>
-</table>
 
 ## Quick Start (30 Seconds, Zero External Dependencies)
 

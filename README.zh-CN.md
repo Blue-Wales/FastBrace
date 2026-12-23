@@ -29,15 +29,7 @@
 
 FastBrace是一个基于Python**高性能异步框架Fastapi构建的轻量级脚手架**，目标是为开发企业级后台管理项目提供开箱即用的解决方案， 帮助你快速、高效的完成企业级高性能接口开发
 
-## 架构概览
-
-<p align="center">
-  <img src="assets/FastBrace-architecture-cn.jpg" alt="FastBrace DDD 分层架构图" width="780" />
-</p>
-
 ## 🌟 主流开源前端中后台生态对接
-
-
 
 | 开源中后台前端                                                            | 技术栈                                    | 实战对接文档                                                                                                     |
 | :------------------------------------------------------------------------ | :---------------------------------------- | :--------------------------------------------------------------------------------------------------------------- |
@@ -46,18 +38,34 @@ FastBrace是一个基于Python**高性能异步框架Fastapi构建的轻量级�
 | **[Arco Design Pro](https://github.com/arco-design/arco-design-pro-vue)** | Vue 3 + TypeScript + Arco Design          | [本地阅读](./docs/cn/practice/arco-admin.md) · [在线文档](https://docs.fastbrace.online/practice/arco-admin)     |
 | **[shadcn-admin](https://github.com/satnaing/shadcn-admin)**              | React + TypeScript + Tailwind + shadcn/ui | [本地阅读](./docs/cn/practice/shadcn-admin.md) · [在线文档](https://docs.fastbrace.online/practice/shadcn-admin) |
 
-<table>
+<table width="100%">
   <tr>
-    <td align="center">
-      <img src="docs/assets/cn/vben-admin/01-dynamic-menu.png" alt="vue-vben-admin 对接 FastBrace 动态菜单实景" width="420" />
+    <td align="center" width="50%">
+      <img src="docs/assets/cn/vben-admin/01-dynamic-menu.png" alt="vue-vben-admin 对接 FastBrace 动态菜单实景" width="100%" />
       <br /><sub><b>vue-vben-admin（Vue 3）</b> — 后端驱动动态菜单与层级角色权限树</sub>
     </td>
-    <td align="center">
-      <img src="docs/assets/cn/shadcn-admin/02-dashboard-menu.png" alt="shadcn-admin 对接 FastBrace 实景" width="420" />
+    <td align="center" width="50%">
+      <img src="docs/assets/cn/shadcn-admin/02-dashboard-menu.png" alt="shadcn-admin 对接 FastBrace 实景" width="100%" />
       <br /><sub><b>shadcn-admin（React）</b> — 实时权限侧边栏与多角色一键热切换</sub>
     </td>
   </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/assets/cn/pure-admin/pure-admin.png" alt="vue-pure-admin 对接 FastBrace 实景" width="100%" />
+      <br /><sub><b>vue-pure-admin（Vue 3）</b> — 完整用户增删改查、头像上传与按钮级权限</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/assets/cn/arco-admin/arco-admin.png" alt="Arco Design Pro 对接 FastBrace 实景" width="100%" />
+      <br /><sub><b>Arco Design Pro（Vue 3）</b> — 后端路由树映射与细粒度权限控制</sub>
+    </td>
+  </tr>
 </table>
+
+## 架构概览
+
+<p align="center">
+  <img src="assets/FastBrace-architecture-cn.jpg" alt="FastBrace DDD 分层架构图" width="780" />
+</p>
 
 ## 文档说明
 
