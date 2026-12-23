@@ -1,36 +1,22 @@
-# 对接 Vben Admin
+# 对接 vue-vben-admin（Vue 3 + Ant Design Vue）
 
-FastBrace 的定位是**可对接任意前端**的后台服务框架，本文以开源前端方案 [Vben Admin v5](https://doc.vben.pro/guide/in-depth/access.html)（Vue 3 + TypeScript + Vite）为例，介绍完整的前后端联调方案：响应协议适配、登录认证、RSA 密码加密、后端动态菜单与按钮权限对接以及部署上线。
+如果你熟悉用 Vue 3 开发中后台系统，那么应该了解过 [vue-vben-admin](https://github.com/vbenjs/vue-vben-admin)，一款功能完善、内置动态菜单与权限体系的中后台前端框架。
 
+这篇指南会以最核心的 **「后端动态菜单、角色树与权限配置」** 为例，带你从零跑通整套流程。
 
-## 准备工作
+## 前置准备
 
-| 依赖     | 版本                                 | 说明                   |
-| -------- | ------------------------------------ | ---------------------- |
-| Node.js  | 20+                                  | Vben Admin v5 构建环境 |
-| pnpm     | 9+                                   | Vben 推荐的包管理器    |
-| 后端环境 | 见[快速开始](/intro/getting-started) | MySQL / Redis / uv     |
+开始前，确认你手头已经准备好两样东西：
 
-## 第 1 步：启动 FastBrace
+- **FastBrace 后端已启动**：本地运行在 `http://127.0.0.1:8000`，并且跑过初始化脚本（默认超级管理员账号是 `admin`，密码 `admin123456`，具体可看 [快速开始](../intro/getting-started.md)）。
 
-```bash
-# 1. 初始化数据库与超级管理员账号
-uv run python scripts/init_database.py
+- **Node.js 20+ 与 pnpm**：Vben 采用 Monorepo 结构，需要使用 `pnpm` 安装依赖。
 
-# 2. 初始化权限资源与前端路由元数据
-uv run python scripts/permission_init.py
+---
 
-# 3. 启动后端服务
-uv run python main.py server api
-```
+## 第一步：拉取并启动 vue-vben-admin
 
-启动后访问 `http://127.0.0.1:8000/docs` 确认 Swagger 文档可用。
-
-> 后端 CORS 中间件默认 `allow_origins=["*"]`，本地联调不会被跨域拦截；生产环境建议按域名收紧，或直接走 Nginx 同域反代。
-
-## 第 2 步：配置前端代理与响应协议适配
-
-克隆并启动 Vben Admin v5：
+这里以常用的 Ant Design Vue 版本（`apps/web-antd`）为例，拉取代码并启动：
 
 ```bash
 git clone https://github.com/vbenjs/vue-vben-admin.git
@@ -39,254 +25,168 @@ pnpm install
 pnpm dev:antd
 ```
 
-在对应应用目录（如 `apps/web-antd/`）的 `.env.development` 与 `vite.config.mts` 中配置接口代理：
+浏览器打开 `http://localhost:5555`，能看到默认的登录页面就说明前端跑起来了。
 
-```ini
-# apps/web-antd/.env.development
+---
+
+## 第二步：打通前后端
+
+### 1. 修改开发环境变量
+
+打开 `apps/web-antd/.env.development`，关闭内置 Mock 服务并配置接口前缀：
+
+```dotenv
+VITE_PORT=5555
 VITE_GLOB_API_URL=/api
+VITE_NITRO_MOCK=false
 ```
 
+### 2. 配置 Vite 开发代理
+
+打开 `apps/web-antd/vite.config.ts`，加一段 `server.proxy`，把前端发往 `/api` 的请求自动转发到本机 8000 端口的 FastBrace：
+
 ```ts
-// vite.config.mts
-server: {
-  proxy: {
-    '/api': {
-      target: 'http://127.0.0.1:8000',
-      changeOrigin: true,
-      rewrite: (path) => path.replace(/^\/api/, ''),
+export default defineConfig(async () => {
+  return {
+    vite: {
+      server: {
+        proxy: {
+          '/api': {
+            changeOrigin: true,
+            rewrite: (path) => path.replace(/^\/api/, ''),
+            target: 'http://127.0.0.1:8000',
+            ws: true,
+          },
+        },
+      },
     },
-  },
-}
-```
-
-### 响应协议适配说明
-
-Vben Admin 默认期望业务接口返回 `{ code: 0, data, message }`，而 FastBrace 的实际响应协议如下：
-
-| 接口类型                                                   | FastBrace 实际响应结构                                                    | 适配方式                                                             |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| 常规业务接口（如 `/permissions/**`、`/users/**`）          | `{"code": 200, "message": "success", "data": ...}`                        | 响应拦截器中将 `code === 200` 判定为成功并解包 `data`                |
-| 登录认证接口（`/login`、`/refresh-token`、`/switch-role`） | 扁平 JSON：`{"code": 200, "access_token": "...", "refresh_token": "..."}` | 无外层 `data` 包装，拦截器判断 `data === undefined` 时直接返回原对象 |
-
-在 Vben 的请求客户端配置（`src/api/request.ts`）中按如下方式适配 `defaultResponseInterceptor`：
-
-```ts
-client.addResponseInterceptor({
-  fulfilled: (response) => {
-    const payload = response.data;
-    if (payload && payload.code === 200) {
-      return payload.data !== undefined ? payload.data : payload;
-    }
-    throw Object.assign(new Error(payload?.message || '请求失败'), { response });
-  },
+  };
 });
 ```
 
-## 第 3 步：对接登录认证
+### 3. 开启后端菜单并配置响应拦截
 
-FastBrace 的认证接口统一采用 **JSON 请求体** 签发 JWT：
-
-```text
-POST /login        Content-Type: application/json
-{
-  "username": "admin",
-  "password": "admin123456",   // 开启 RSA 时传公钥加密后的密文
-  "role_id": null              // 可选：多角色用户指定登录角色
-}
-
-响应：
-{
-  "code": 200,
-  "access_token": "...",
-  "refresh_token": "..."
-}
-```
-
-前端适配要点：
-
-1. **登录请求**：Vben 默认即为 JSON 提交，直接对接 `POST /login`，从响应中取出 `access_token` 和 `refresh_token` 存入 Auth Store；
-1. **令牌携带**：后续请求在请求头携带 `Authorization: Bearer <access_token>`；
-1. **令牌刷新**：`access_token` 过期后，调用 `POST /refresh-token`（JSON 请求体 `{"refresh_token": "..."}`）换取新令牌；
-1. **退出登录**：调用 `POST /logout`（需携带 `Bearer Token` 且 JSON 请求体传入 `{"refresh_token": "..."}`）；
-1. **多角色切换**：调用 `POST /switch-role`（JSON 请求体 `{"role_id": 2}`），可在 Vben 顶栏扩展「切换角色」入口。
-
-### 可选：开启 RSA 密码加密
-
-如果后端开启了 RSA 加密（见[加密通信](/advanced/encryption)），登录流程为：
-
-```text
-1. GET /security/public-key   →  获取 public_key 与 fingerprint
-2. 前端使用公钥加密密码（RSA-OAEP-SHA256）
-3. POST /login 提交密文
-```
-
-当后端 `rsa.enabled` 关闭时，前端可直接提交明文密码。
-
-## 第 4 步：对接动态菜单与权限
-
-根据 [Vben Admin 权限控制官方文档](https://doc.vben.pro/guide/in-depth/access.html)，Vben v5 支持前端模式（`frontend`）、后端模式（`backend`）与混合模式（`mixed`）。对接 FastBrace 推荐使用**后端模式**，由后端统一下发菜单树与按钮权限。
-
-### 1. 开启 Vben 后端权限模式
-
-在应用偏好设置 `src/preferences.ts` 中配置：
+打开 `apps/web-antd/src/preferences.ts`，开启后端动态菜单模式：
 
 ```ts
-import { defineOverridesPreferences } from '@vben/preferences';
-
 export const overridesPreferences = defineOverridesPreferences({
   app: {
     accessMode: 'backend',
+    defaultHomePath: '/dashboard',
+    enableRefreshToken: true,
   },
 });
 ```
 
-### 2. 字段映射规范
-
-FastBrace 的 `GET /permissions/user/detailed` 接口返回当前登录用户有权限的树形节点，已内置前端路由与菜单元数据，与 Vben v5 路由结构的对应关系如下：
-
-| FastBrace 字段  | Vben Admin v5 字段          | 说明                                                          |
-| --------------- | --------------------------- | ------------------------------------------------------------- |
-| `route_path`    | `path`                      | 路由路径（如 `/system/account`）                              |
-| `route_name`    | `name`                      | 全局唯一路由名（驱动 Tabs 与 KeepAlive）                      |
-| `component`     | `component`                 | `LAYOUT` 映射为 `BasicLayout`，业务页面映射为视图路径         |
-| `redirect`      | `redirect`                  | 目录默认重定向路径                                            |
-| `name`          | `meta.title`                | 菜单显示标题（若需国际化可优先读 `meta.locale`）              |
-| `icon`          | `meta.icon`                 | Iconify 图标（如 `lucide:users`）                             |
-| `sort_order`    | `meta.order`                | 菜单排序号，数字越小越靠前                                    |
-| `is_hidden`     | `meta.hideInMenu`           | 是否在左侧菜单隐藏                                            |
-| `keep_alive`    | `meta.keepAlive`            | 是否开启页面缓存                                              |
-| `meta`          | `meta` 其余属性             | 透传 `activeMenu`、`iframeSrc`、`menuVisibleWithForbidden` 等 |
-| `children`      | `children`                  | 子菜单模块                                                    |
-| `action[].code` | 权限码列表（`accessCodes`） | 按钮级权限编码，如 `UserManage.Account:Add`                   |
-
-### 3. 前端转换适配器示例
-
-在 `src/router/access.ts` 中调用 `GET /permissions/user/detailed`，将 FastBrace 节点树转换为 Vben 路由树，并提取全量按钮权限码：
+打开 `apps/web-antd/src/api/request.ts`，在响应拦截器中对齐 FastBrace 的返回结构：
 
 ```ts
-import type { RouteRecordStringComponent } from '@vben/types';
-
-interface FastBracePermissionNode {
-  code: string;
-  name: string;
-  route_path?: string | null;
-  route_name?: string | null;
-  component?: string | null;
-  redirect?: string | null;
-  icon?: string | null;
-  sort_order?: number;
-  is_hidden?: boolean;
-  keep_alive?: boolean;
-  meta?: Record<string, any> | null;
-  children?: FastBracePermissionNode[];
-  action?: FastBracePermissionNode[];
-}
-
-export function transformToVbenMenus(
-  nodes: FastBracePermissionNode[],
-): RouteRecordStringComponent[] {
-  return nodes.map((node) => ({
-    path: node.route_path || `/${node.code.toLowerCase()}`,
-    name: node.route_name || node.code,
-    component: node.component === 'LAYOUT' ? 'BasicLayout' : node.component || '',
-    redirect: node.redirect || undefined,
-    meta: {
-      ...(node.meta || {}),
-      title: node.name,
-      icon: node.icon || undefined,
-      order: node.sort_order ?? 0,
-      hideInMenu: node.is_hidden ?? false,
-      keepAlive: node.keep_alive ?? true,
-    },
-    children: node.children?.length ? transformToVbenMenus(node.children) : undefined,
-  }));
-}
-
-export function extractVbenAccessCodes(nodes: FastBracePermissionNode[]): string[] {
-  const codes: string[] = [];
-  const walk = (list: FastBracePermissionNode[]) => {
-    for (const item of list) {
-      codes.push(item.code);
-      item.action?.forEach((act) => codes.push(act.code));
-      if (item.children?.length) walk(item.children);
-    }
-  };
-  walk(nodes);
-  return codes;
-}
+client.addResponseInterceptor(
+  defaultResponseInterceptor({
+    codeField: 'code',
+    dataField: (res: any) => (res?.data !== undefined ? res.data : res),
+    successCode: 200,
+  }),
+);
 ```
 
-### 4. 按钮级权限控制
+> [!TIP]
+> 注意这里 `res?.data !== undefined ? res.data : res`，FastBrace 的普通业务接口（如 `/role/tree`）把内容放在 `data` 里，而登录接口（如 `/login`）是直接平铺返回 `access_token` 的，这样写两类接口都能顺畅兼容。
 
-将 `extractVbenAccessCodes` 提取出的权限码写入 Vben 的 `accessStore.setAccessCodes(codes)` 后，页面中即可直接使用 Vben 官方鉴权 API：
+---
 
-```vue
-<template>
-  <!-- 指令方式 -->
-  <Button v-access:code="'UserManage.Account:Add'">新增账户</Button>
+## 第三步：跑通动态菜单、角色树与权限配置
 
-  <!-- 组件方式 -->
-  <AccessControl :codes="['UserManage.Account:Delete']" type="code">
-    <Button danger>删除账户</Button>
-  </AccessControl>
-</template>
+接下来我们直接调用 FastBrace 现成的接口：
+
+| 功能清单 | FastBrace 接口 | 入参 / 返回 |
+| :--- | :--- | :--- |
+| 获取当前用户菜单 | `GET /permissions/user/detailed` | 返回带路由、图标和按钮权限码的菜单树 |
+| 查看角色层级树 | `GET /role/tree?role_id=1` | 从超级管理员根节点展开所有角色 |
+| 新增 / 编辑 / 删除角色 | `POST /role/add`、`POST /role/edit`、`DELETE /role/delete` | 维护角色基本信息与父子层级关系 |
+| 获取指定角色权限 | `GET /permissions/role/{role_id}` | 返回每个模块当前已勾选的权限等级 |
+| 保存角色权限配置 | `POST /permissions/role/save` | 传 `{ role_id, permissions }`，保存后立即生效 |
+| 角色成员管理 | `POST /role/user_list`、`POST /role/add_users`、`DELETE /role/delete_users` | 分页查看成员，支持批量添加或移除用户 |
+
+创建 `apps/web-antd/src/api/system/role.ts` 文件，完善如下代码：
+
+```ts
+import { requestClient } from '#/api/request';
+
+// 获取角色层级树
+export const getRoleTreeApi = (roleId = 1) =>
+  requestClient.get('/role/tree', { params: { role_id: roleId } });
+
+// 获取指定角色的权限配置
+export const getRolePermissionTreeApi = (roleId: number) =>
+  requestClient.get(`/permissions/role/${roleId}`);
+
+// 保存角色权限配置
+export const saveRolePermissionsApi = (data: {
+  role_id: number;
+  permissions: Record<string, number[]>;
+}) => requestClient.post('/permissions/role/save', data);
+
+// 查询角色下的用户（unregistered=true 表示查询未绑定该角色的候选人）
+export const getRoleUserListApi = (data: {
+  role_id: number;
+  page?: number;
+  page_size?: number;
+  unregistered?: boolean;
+}) => requestClient.post('/role/user_list', data);
 ```
 
-## 第 5 步：业务模块联调
+### 实际联调效果
 
-登录与动态菜单打通后，业务模块按「一后端模块 + 一前端页面」的方式推进：
+#### 1. 登录后自动渲染后端动态菜单
 
-1. 后端：按[架构指南](/advanced/architecture/api-layer)或 [Skill](/advanced/engineering/skill) 生成模块接口，并在 `infrastructure/utils/permission_constants.py` 中补充新模块的 `route_path`、`component` 等菜单配置后执行 `uv run python scripts/permission_init.py --force-recreate`；
-1. 前端：在 `src/api/` 下按模块封装请求，在 `src/views/` 下按 `component` 路径创建页面组件；
-1. 联调：打开 Swagger（`/docs`）与前端页面并行验证，或让 AI 通过 [MCP](/advanced/engineering/mcp) 自动验证接口契约。
+使用 `admin` / `admin123456` 登录进入系统后，Vben 会自动调用 `GET /permissions/user/detailed`，把 FastBrace 返回的菜单树渲染成左侧导航栏（如「仪表盘」「用户管理 → 账户 / 角色 / 部门」），并自动收集按钮级权限码。
 
-## 第 6 步：部署上线
+![vue-vben-admin 动态菜单渲染效果](../../assets/vben-admin/01-dynamic-menu.png)
 
-生产环境推荐 Nginx 同域反代，规避跨域与 Cookie 问题：
+*对应图片路径：`docs/assets/vben-admin/01-dynamic-menu.png`（直接替换同名图片即可生效）*
 
-```nginx
-server {
-    listen 80;
-    server_name admin.example.com;
+#### 2. 角色层级树浏览与新建角色
 
-    # 前端静态资源（Vben 构建产物）
-    location / {
-        root /var/www/vben-dist;
-        try_files $uri $uri/ /index.html;
-    }
+点击左侧「用户管理 → 角色」，左侧展示从 `GET /role/tree` 加载的角色层级树。点击「新增下级角色」可创建新角色（例如“运营专员”），也可以随时编辑或删除自定义角色。
 
-    # 后端 API 反代
-    location /api/ {
-        proxy_pass http://127.0.0.1:8000/;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-    }
-}
-```
+![vue-vben-admin 角色层级树页面](../../assets/vben-admin/02-role-tree.png)
 
-后端容器化部署见[部署指南](/advanced/engineering/deployment-guide)，自动化发布流程见[CI/CD 流水线说明](/advanced/engineering/cicd-pipeline)。
+*对应图片路径：`docs/assets/vben-admin/02-role-tree.png`（直接替换同名图片即可生效）*
+
+#### 3. 勾选权限并实时保存
+
+在左侧选中任意角色后，右侧「权限配置」页签会自动展示该角色在各个模块下的权限开关（查看、操作、管理）。调整勾选后点击「保存权限配置」，调用 `POST /permissions/role/save` 写入数据库，对应角色用户重新登录后菜单与按钮立刻更新。
+
+![vue-vben-admin 角色权限勾选与保存](../../assets/vben-admin/03-role-permissions.png)
+
+*对应图片路径：`docs/assets/vben-admin/03-role-permissions.png`（直接替换同名图片即可生效）*
+
+#### 4. 给角色分配或移除成员
+
+切换到「关联成员」页签，可以查看当前角色下已绑定的所有用户。点击「添加成员」弹窗，FastBrace 会自动筛选出尚未加入该角色的候选用户，勾选提交即可完成批量分配。
+
+![vue-vben-admin 角色成员管理](../../assets/vben-admin/04-role-members.png)
+
+*对应图片路径：`docs/assets/vben-admin/04-role-members.png`（直接替换同名图片即可生效）*
+
+---
 
 ## 常见问题
 
-### 1. 登录成功但取不到 `access_token`
+1. **改完接口配置后，登录还是走了假数据？**
+   检查 `apps/web-antd/.env.development` 里的 `VITE_NITRO_MOCK` 是否已改成 `false`，改完后记得重启 `pnpm dev:antd`。
 
-FastBrace 的 `/login` 接口返回扁平 JSON（`{"code": 200, "access_token": "...", "refresh_token": "..."}`），没有外层 `data` 字段。如果 Vben 的响应拦截器无条件 `return response.data.data`，会返回 `undefined`。请按本文第 2 步的拦截器写法兼容扁平结构。
+2. **后端返回了菜单，但页面点进去是空白或 404？**
+   检查菜单里配置的 `component` 路径在 `apps/web-antd/src/views/` 下是否存在对应的 `.vue` 文件（例如 `/system/role/index` 对应 `src/views/system/role/index.vue`）。
 
-### 2. 接口返回 401
-
-检查请求头是否携带 `Authorization: Bearer <access_token>`；令牌过期需调用 `POST /refresh-token`；开发期也常因 Vite 代理未生效导致请求打到前端自身端口。
-
-### 3. 动态路由注册成功但页面空白
-
-检查 `permission_constants.py` 中配置的 `component` 路径是否与 Vben 的 `src/views/` 目录文件一一对应，且顶层目录节点的 `component` 已在适配器中映射为 `BasicLayout`。
-
-### 4. 权限按钮不显示
-
-确认后端返回的 `action[].code`（如 `UserManage.Account:Add`）与前端 `v-access:code` 编码完全一致，注意大小写与冒号分隔符。
+3. **为什么超级管理员角色不能删除？**
+   这是 FastBrace 后端内置的安全保护，防止误删导致系统无法登录管理。测试增删改时，建议先新建一个普通下级角色再操作。
 
 ## 下一步
 
-- 后端权限模型详解：[权限系统](/advanced/permission)
-- 对接其他主流前端：[Pure Admin](/practice/pure-admin)、[Arco Design Pro](/practice/arco-admin)、[shadcn-admin](/practice/shadcn-admin)
-- 用 AI 加速前后端联调：[Skill](/advanced/engineering/skill)、[MCP](/advanced/engineering/mcp)
+角色与权限基础模块完成后，后续就可以认真打磨业务功能了：
+
+- 想看看 React + shadcn/ui 怎么配合 FastBrace 做**登录认证与修改密码**？接着看 [对接 shadcn-admin](./shadcn-admin.md)。
+- 想看看 Vue 3 + Element Plus 怎么配合 FastBrace 做**完整的用户增删改查**？接着看 [对接 vue-pure-admin](./pure-admin.md)。
+- 如果你习惯用 AI 辅助写代码，别忘了试试 FastBrace 内置的 AI Skill，一句话就能按同样风格帮你生成新模块接口和页面！

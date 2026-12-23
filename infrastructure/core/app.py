@@ -44,6 +44,7 @@ def create_app(app_settings: AppSettings) -> FastAPI:
     auto_load_modules(
         base_packages=[
             "application.file_app",
+            "application.permission_app",
             "application.role_app",
             "application.user_app",
             "domain.events.user_events",

@@ -8,7 +8,9 @@
 @Desc    : 用户管理接口
 """
 
-from fastapi import APIRouter, Depends
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 from starlette.responses import JSONResponse
 from starlette.status import HTTP_200_OK
@@ -42,6 +44,21 @@ from infrastructure.utils.response_model_generator import (
     generate_paged_response_model,
     generate_response_model,
 )
+
+
+def parse_users_query(
+    query: Annotated[GetUsersRequest, Query()],
+) -> GetUsersRequest:
+    """解析用户分页列表查询参数。"""
+    return query
+
+
+def parse_user_choices_query(
+    query: Annotated[GetUserNameListRequest, Query()],
+) -> GetUserNameListRequest:
+    """解析用户名称下拉查询参数。"""
+    return query
+
 
 user_router = APIRouter()
 
@@ -83,7 +100,10 @@ async def add_user(request_data: CreateUserRequest, db: Session = Depends(get_db
         )
     ],
 )
-async def users_list(request_data: GetUsersRequest, db: Session = Depends(get_db)):
+async def users_list(
+    request: Annotated[GetUsersRequest, Depends(parse_users_query)],
+    db: Session = Depends(get_db),
+):
     """获取用户列表"""
 
     user_app_service = application_factory.get_bean("user_app_service", db=db)
@@ -101,12 +121,12 @@ async def users_list(request_data: GetUsersRequest, db: Session = Depends(get_db
         role_repo=role_repo,
         user_domain_service=user_domain_service,
         role_domain_service=role_domain_service,
-        name=request_data.name,
-        mobile=request_data.mobile,
-        role_ids=request_data.role_ids,
-        status=request_data.status,
-        page=request_data.page,
-        page_size=request_data.page_size,
+        name=request.name,
+        mobile=request.mobile,
+        role_ids=request.role_ids,
+        status=request.status,
+        page=request.page,
+        page_size=request.page_size,
     )
 
     return JSONResponse(status_code=HTTP_200_OK, content=result)
@@ -154,7 +174,8 @@ async def get_current_user(db: Session = Depends(get_db)):
     ],
 )
 async def user_name_list(
-    request_data: GetUserNameListRequest, db: Session = Depends(get_db)
+    request: Annotated[GetUserNameListRequest, Depends(parse_user_choices_query)],
+    db: Session = Depends(get_db),
 ):
     """获取用户名称列表"""
 
@@ -163,7 +184,7 @@ async def user_name_list(
     user_repo = repository_factory.get_bean("user_repo", db=user_app_service.db)
 
     result = await user_app_service.get_user_name_list(
-        user_repo=user_repo, name=request_data.name
+        user_repo=user_repo, name=request.name
     )
 
     return JSONResponse(status_code=HTTP_200_OK, content=result)

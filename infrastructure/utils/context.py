@@ -20,8 +20,13 @@ _access_token_context_var: ContextVar[str | None] = ContextVar(
 )
 
 
-def load_current_user_context(request: Request) -> None:
-    """将当前请求的用户信息与访问令牌写入上下文变量，供应用服务层读取。"""
+async def load_current_user_context(request: Request) -> None:
+    """将当前请求的用户信息与访问令牌写入上下文变量，供应用服务层读取。
+
+    必须声明为异步函数：FastAPI 会将同步依赖放入线程池执行，
+    线程池内的 ContextVar 修改不会回传到请求所在的异步任务上下文，
+    会导致应用层读取不到当前用户与角色信息。
+    """
     _current_user_context_var.set(getattr(request.state, "user_info", None))
     auth_header = request.headers.get("Authorization", "")
     token = auth_header[7:] if auth_header.startswith("Bearer ") else None

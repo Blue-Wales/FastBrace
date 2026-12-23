@@ -1,34 +1,22 @@
-# Pure Admin Integration
+# Integrating vue-pure-admin (Vue 3 + Element Plus)
 
-FastBrace is designed as a **frontend-agnostic** backend framework. This guide explains how to integrate it with [vue-pure-admin](https://pure-admin.cn/pages/RBAC/) (Vue 3 + Element Plus + TypeScript + Vite), covering response protocol adaptation, JWT auth & token refresh, RBAC async routes (`getAsyncRoutes`), and button-level permissions (`meta.auths`).
+If you prefer building admin dashboards with Vue 3 + Element Plus, you are likely familiar with [vue-pure-admin](https://github.com/pure-admin/vue-pure-admin) (and its minimal starter [pure-admin-thin](https://github.com/pure-admin/pure-admin-thin)) — a lightweight, ready-to-use admin frontend template with a built-in `v-auth` directive for button permissions.
 
+This guide uses the everyday **User Account CRUD, Batch Status Toggle, and Button Permissions** flow as an example and walks you through the integration from scratch.
 
 ## Prerequisites
 
-| Dependency | Version                                          | Notes                        |
-| ---------- | ------------------------------------------------ | ---------------------------- |
-| Node.js    | 18+ (20+ recommended)                            | Pure Admin build environment |
-| pnpm       | 9+                                               | Recommended package manager  |
-| Backend    | See [Getting Started](/en/intro/getting-started) | MySQL / Redis / uv           |
+Before starting, make sure you have the following two things ready:
 
-## Step 1: Start FastBrace
+- **FastBrace backend running**: started locally at `http://127.0.0.1:8000` with the init scripts executed (default super-admin account: `admin`, password: `admin123456`; see [Getting Started](../intro/getting-started.md)).
 
-```bash
-# 1. Initialize database tables and default super-admin user
-uv run python scripts/init_database.py
+- **Node.js 20+ and pnpm**: required for the frontend project.
 
-# 2. Initialize permission resources and frontend route metadata
-uv run python scripts/permission_init.py
+---
 
-# 3. Start the API server
-uv run python main.py server api
-```
+## Step 1: Clone and Start pure-admin-thin
 
-Open `http://127.0.0.1:8000/docs` to verify Swagger UI is available.
-
-## Step 2: Configure Vite Proxy & Response Adapter
-
-Clone and run `pure-admin-thin` (or full `vue-pure-admin`):
+Start from the official minimal template `pure-admin-thin`, clone the repository, and start the dev server:
 
 ```bash
 git clone https://github.com/pure-admin/pure-admin-thin.git
@@ -37,208 +25,164 @@ pnpm install
 pnpm dev
 ```
 
-Add the `/api` proxy in `vite.config.ts`:
+Open `http://localhost:8848` in your browser. Seeing the default login page confirms the frontend is running.
+
+---
+
+## Step 2: Connect Frontend and Backend
+
+### 1. Update Development Environment Variables
+
+Open `.env.development` in the project root, disable local mock data, and set the API prefix:
+
+```dotenv
+VITE_PORT = 8848
+VITE_API_BASE_URL = /api
+VITE_MOCK_ENABLE = false
+```
+
+### 2. Configure Vite Dev Proxy
+
+Open `vite.config.ts` and add `server.proxy` to forward `/api` requests to the local FastBrace backend on port `8000`:
 
 ```ts
 server: {
+  port: VITE_PORT,
+  host: "0.0.0.0",
   proxy: {
-    '/api': {
-      target: 'http://127.0.0.1:8000',
+    "/api": {
+      target: "http://127.0.0.1:8000",
       changeOrigin: true,
-      rewrite: (path) => path.replace(/^\/api/, ''),
-    },
-  },
+      rewrite: path => path.replace(/^\/api/, "")
+    }
+  }
 }
 ```
 
-### Response Protocol Adaptation
+### 3. Configure Axios Response Interceptor
 
-Pure Admin's mock APIs return `{ success: true, data: ... }`, whereas FastBrace uses numeric `code` responses:
-
-| Endpoint Type                               | FastBrace Response Shape                                                  | Adaptation                                                   |
-| ------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Standard business APIs                      | `{"code": 200, "message": "success", "data": ...}`                        | Treat `code === 200` as success in `src/utils/http/index.ts` |
-| Auth endpoints (`/login`, `/refresh-token`) | Flat JSON: `{"code": 200, "access_token": "...", "refresh_token": "..."}` | Read `res.access_token` and `res.refresh_token` directly     |
-
-Wrap login and refresh in `src/api/user.ts` to match Pure Admin's `setToken()` contract:
+Open `src/utils/http/index.ts`, point `baseURL` to `import.meta.env.VITE_API_BASE_URL || "/api"`, and unwrap FastBrace's response format in the response interceptor:
 
 ```ts
-import { http } from '@/utils/http';
-
-export interface FastBraceLoginResult {
-  code: number;
-  access_token: string;
-  refresh_token: string;
+// Core logic inside the response interceptor
+const payload = response.data;
+if (payload?.code === 200) {
+  return payload.data !== undefined ? payload.data : payload;
 }
-
-export const getLogin = async (data: { username: string; password: string }) => {
-  const res = await http.request<FastBraceLoginResult>('post', '/api/login', { data });
-  return {
-    success: res.code === 200,
-    data: {
-      username: data.username,
-      roles: [],
-      accessToken: res.access_token,
-      refreshToken: res.refresh_token,
-      expires: new Date(Date.now() + 2 * 60 * 60 * 1000),
-    },
-  };
-};
-
-export const refreshTokenApi = async (data: { refreshToken: string }) => {
-  const res = await http.request<{ code: number; access_token: string; expires_in: number }>(
-    'post',
-    '/api/refresh-token',
-    { data: { refresh_token: data.refreshToken } },
-  );
-  return {
-    success: res.code === 200,
-    data: {
-      accessToken: res.access_token,
-      refreshToken: data.refreshToken,
-      expires: new Date(Date.now() + (res.expires_in || 7200) * 1000),
-    },
-  };
-};
+// Show backend error messages when code is not 200
+const msg = payload?.error_message || payload?.message || "Request failed";
+message(msg, { type: "error" });
+return Promise.reject(new Error(msg));
 ```
 
-## Step 3: Auth Headers & Logout
+> [!TIP]
+> When filtering users by multiple roles, FastBrace expects query parameters formatted as `?role_ids=1&role_ids=2`. Adding `paramsSerializer: params => qs.stringify(params, { arrayFormat: "repeat", skipNulls: true })` to Axios handles this cleanly.
 
-1. **Bearer Token**: Pure Admin's `formatToken(data.accessToken)` already sends `Authorization: Bearer <accessToken>`, matching FastBrace out of the box;
-1. **Profile & Role**: Call `GET /api/current-role` and `GET /api/users/me` after login to populate `userStore`;
-1. **Logout**: Call `POST /api/logout` with `{"refresh_token": "..."}` inside `userStore.logOut()`;
-1. **Optional RSA**: If backend RSA is enabled, fetch `GET /api/security/public-key` before calling `POST /api/login` (see [Encryption](/en/advanced/encryption)).
+---
 
-## Step 4: RBAC Async Routes & Button Permissions
+## Step 3: Implement User Account CRUD and Button Permissions
 
-Per the [Pure Admin RBAC Documentation](https://pure-admin.cn/pages/RBAC/), Pure Admin loads dynamic routes via `getAsyncRoutes` and controls button visibility via `meta.auths`.
+Next, call FastBrace's built-in endpoints directly:
 
-### 1. Field Mapping
+| Feature | FastBrace Endpoint | Input / Output |
+| :--- | :--- | :--- |
+| Paginated user list | `GET /users` | Filter by name, mobile, roles, and status with pagination |
+| Get user detail | `GET /users/{user_id}` | Fetch complete user record to populate the edit dialog |
+| Create user | `POST /users` | Send profile fields and role IDs to create a new account |
+| Update user | `POST /users/{user_id}` | Update name, mobile, roles, avatar, and other fields |
+| Delete user | `DELETE /users/{user_id}` | Delete a user account (super-admin is protected) |
+| Batch enable / disable | `POST /users/batch/status` | Send `{ user_id_list, status }`; disabling revokes active tokens |
+| Reset user password | `POST /users/{user_id}/password` | Update the login password for a specified user |
+| Upload user avatar | `POST /file/upload` | Upload an image and submit returned metadata with the user form |
 
-| FastBrace Field | Pure Admin Field | Description                                                                        |
-| --------------- | ---------------- | ---------------------------------------------------------------------------------- |
-| `route_path`    | `path`           | Route path (e.g. `/system/account`)                                                |
-| `route_name`    | `name`           | Unique route name (must match `defineOptions({ name })` in the `.vue` component)   |
-| `component`     | `component`      | Omit when `LAYOUT`; strip leading `/` for leaf pages (e.g. `system/account/index`) |
-| `redirect`      | `redirect`       | Directory redirect path                                                            |
-| `name`          | `meta.title`     | Menu title                                                                         |
-| `icon`          | `meta.icon`      | Iconify icon (supported natively by Pure Admin)                                    |
-| `sort_order`    | `meta.rank`      | Root menu sort weight (ascending)                                                  |
-| `is_hidden`     | `meta.showLink`  | Inverted: `!is_hidden`                                                             |
-| `keep_alive`    | `meta.keepAlive` | Enable page caching                                                                |
-| `action[].code` | `meta.auths`     | Button permission codes for that page, e.g. `["UserManage.Account:Add"]`           |
-| `children`      | `children`       | Nested child routes                                                                |
-
-### 2. `getAsyncRoutes` Adapter
-
-Update `src/api/routes.ts`:
+Create `src/api/system/user.ts` with the following code:
 
 ```ts
-import { http } from '@/utils/http';
+import { http } from "@/utils/http";
 
-interface FastBracePermissionNode {
-  code: string;
-  name: string;
-  route_path?: string | null;
-  route_name?: string | null;
-  component?: string | null;
-  redirect?: string | null;
-  icon?: string | null;
-  sort_order?: number;
-  is_hidden?: boolean;
-  keep_alive?: boolean;
-  meta?: Record<string, any> | null;
-  children?: FastBracePermissionNode[];
-  action?: FastBracePermissionNode[];
-}
+// Paginated user list
+export const getUserListApi = (params?: Record<string, any>) =>
+  http.request("get", "/users", { params });
 
-function toPureRoutes(nodes: FastBracePermissionNode[], isRoot = true): any[] {
-  return nodes.map((node) => {
-    const isLayout = node.component === 'LAYOUT';
-    const auths = (node.action || []).map((act) => act.code);
+// User detail
+export const getUserDetailApi = (userId: number | string) =>
+  http.request("get", `/users/${userId}`);
 
-    const route: Record<string, any> = {
-      path: node.route_path || `/${node.code.toLowerCase()}`,
-      name: node.route_name || node.code,
-      redirect: node.redirect || undefined,
-      meta: {
-        ...(node.meta || {}),
-        title: node.name,
-        icon: node.icon || undefined,
-        showLink: !(node.is_hidden ?? false),
-        keepAlive: node.keep_alive ?? true,
-        ...(isRoot ? { rank: node.sort_order ?? 0 } : {}),
-        ...(auths.length ? { auths } : {}),
-      },
-    };
+// Create user
+export const createUserApi = (data: Record<string, any>) =>
+  http.request("post", "/users", { data });
 
-    if (!isLayout && node.component) {
-      route.component = node.component.replace(/^\//, '');
-    }
+// Update user
+export const updateUserApi = (
+  userId: number | string,
+  data: Record<string, any>
+) => http.request("post", `/users/${userId}`, { data });
 
-    if (node.children?.length) {
-      route.children = toPureRoutes(node.children, false);
-    }
+// Delete user
+export const deleteUserApi = (userId: number | string) =>
+  http.request("delete", `/users/${userId}`);
 
-    return route;
+// Batch enable / disable
+export const batchUserStatusApi = (userIds: number[], status: boolean) =>
+  http.request("post", "/users/batch/status", {
+    data: { user_id_list: userIds, status }
   });
-}
-
-export const getAsyncRoutes = async () => {
-  const res = await http.request<{ code: number; data: FastBracePermissionNode[] }>(
-    'get',
-    '/api/permissions/user/detailed',
-  );
-  return {
-    success: res.code === 200,
-    data: toPureRoutes(res.data || []),
-  };
-};
 ```
 
-### 3. Button-Level Permissions
+### Configure Button-Level Permissions
 
-```vue
-<template>
-  <!-- 1. Directive -->
-  <el-button v-auth="'UserManage.Account:Add'">Create Account</el-button>
+After login, attach FastBrace's action permission codes (such as `UserManage.Account:Add` and `UserManage.Account:ChangeStatus`) to each route's `meta.auths`, then use `v-auth` in your Vue template to control button visibility:
 
-  <!-- 2. Component -->
-  <Auth value="UserManage.Account:Delete">
-    <el-button type="danger">Delete Account</el-button>
-  </Auth>
+```html
+<!-- Shown only when the role has Add permission -->
+<el-button
+  v-auth="'UserManage.Account:Add'"
+  type="primary"
+  @click="openCreateDialog"
+>
+  Add User
+</el-button>
 
-  <!-- 3. Helper function -->
-  <el-button v-if="hasAuth('UserManage.Account:Edit')">Edit Account</el-button>
-</template>
-
-<script setup lang="ts">
-import { hasAuth } from '@/router/utils';
-</script>
+<!-- Shown only when the role has ChangeStatus permission -->
+<el-button
+  v-auth="'UserManage.Account:ChangeStatus'"
+  @click="handleBatchStatus(false)"
+>
+  Batch Disable
+</el-button>
 ```
 
-## Step 5: Feature Integration & Deployment
+### Verification Checklist
 
-1. Add new backend modules using [Skill](/en/advanced/engineering/skill), update `infrastructure/utils/permission_constants.py`, and run `uv run python scripts/permission_init.py --force-recreate`;
-1. Create matching `.vue` views under `src/views/`;
-1. Deploy behind same-origin Nginx (frontend `dist/` + `/api/` proxied to FastBrace). See [Deployment Guide](/en/advanced/engineering/deployment-guide).
+1. **Dynamic Menus and Route Mounting**
+   After signing in with `admin` / `admin123456`, the frontend calls `GET /permissions/user/detailed`, converts the permission tree into dynamic routes, and renders **User Management → Accounts / Roles / Departments** in the sidebar.
 
-## Troubleshooting
+2. **Multi-Filter Search and Pagination**
+   Filtering by name, mobile, multiple roles, or status triggers `GET /api/users?page=1&page_size=10...` in the Network tab, and the returned `{ items, total }` payload directly updates the table and paginator.
 
-### 1. KeepAlive does not cache pages
+3. **Create Form, Detail Hydration, and Avatar Upload**
+   Selecting a local image first calls `POST /api/file/upload` to obtain `{ file_name, file_path }`, which is submitted with the form to `POST /api/users`; clicking **Edit** fetches the latest record via `GET /api/users/{user_id}` to populate the dialog.
 
-Verify `route_name` matches `defineOptions({ name: '...' })` inside your `.vue` component and `keep_alive` is `true`.
+4. **Batch Status Toggle and Button Permissions**
+   Selecting regular users and clicking **Batch Disable** calls `POST /api/users/batch/status`, updating their status and revoking active tokens immediately; signing in with a role lacking codes like `UserManage.Account:Add` automatically hides those buttons via `v-auth`.
 
-### 2. Dynamic routes disappear or 404 on page refresh
+---
 
-Confirm `getAsyncRoutes` returns `{ success: true, data: [...] }` and `initRouter()` runs cleanly without interceptor errors.
+## FAQ
 
-### 3. `v-auth` does not hide or show buttons
+1. **Avatar upload returns 422 or missing file?**
+   Do not hardcode `Content-Type: application/json` when sending `FormData`; remove that header so the browser sets `multipart/form-data` and its boundary automatically.
 
-Pure Admin reads `meta.auths` from the active leaf route. Ensure the adapter attaches `node.action[].code` to the leaf route's `meta.auths`.
+2. **Menus disappear after refreshing the page?**
+   Check that `VITE_MOCK_ENABLE = false` in `.env.development` and that `getAsyncRoutes()` calls FastBrace's `GET /permissions/user/detailed`.
+
+3. **Why can't the `admin` account be disabled or deleted?**
+   FastBrace protects the super-admin account (`user_id = 1`) from being disabled or deleted. Click **Add User** to create a test account first when trying out those actions.
 
 ## Next Steps
 
-- Backend permission design: [Permission System](/en/advanced/permission)
-- Other frontend integrations: [Vben Admin](/en/practice/vben-admin), [Arco Design Pro](/en/practice/arco-admin), [shadcn-admin](/en/practice/shadcn-admin)
-- AI-assisted development: [Skill](/en/advanced/engineering/skill), [MCP](/en/advanced/engineering/mcp)
+Once the user management and button permission modules are in place, you can focus on building your business features:
+
+- Want to see how React + shadcn/ui works with FastBrace for **login authentication and password change**? Continue with [Integrating shadcn-admin](./shadcn-admin.md).
+- Want to see how Vue 3 + Ant Design Vue works with FastBrace for **role and permission tree configuration**? Continue with [Integrating vue-vben-admin](./vben-admin.md).
+- If you like using AI-assisted coding, try FastBrace's built-in AI Skill to generate new module APIs and pages in the same style with a single prompt.

@@ -1,34 +1,30 @@
-# 对接 shadcn-admin
+# 对接 shadcn-admin（React）
 
-FastBrace 的定位是**可对接任意前端**的后台服务框架，除了 Vue 生态，也可以无缝对接现代 React 后台方案。本文以 GitHub 高星开源模板 [shadcn-admin](https://github.com/satnaing/shadcn-admin)（React + TypeScript + Tailwind CSS + shadcn/ui + TanStack Router + Zustand）为例，介绍完整的前后端联调方案：响应协议适配、认证与路由守卫、动态侧边栏菜单与按钮级权限对接。
+如果你熟悉用 React 写后台管理系统，那么应该了解过 [shadcn-admin](https://github.com/satnaing/shadcn-admin) ， 一款清爽、现代、颜值很高的中后台前端框架
+
+这篇指南会以最核心的 **「登录认证、角色切换与修改密码」** 为例，带你从零跑通整套流程。
 
 
-## 准备工作
 
-| 依赖     | 版本                                 | 说明                  |
-| -------- | ------------------------------------ | --------------------- |
-| Node.js  | 20+                                  | shadcn-admin 构建环境 |
-| pnpm     | 9+                                   | 推荐包管理器          |
-| 后端环境 | 见[快速开始](/intro/getting-started) | MySQL / Redis / uv    |
+## 前置准备
 
-## 第 1 步：启动 FastBrace
 
-```bash
-# 1. 初始化数据库与超级管理员账号
-uv run python scripts/init_database.py
 
-# 2. 初始化权限资源与前端路由元数据
-uv run python scripts/permission_init.py
+开始前，确认你手头已经准备好两样东西：
 
-# 3. 启动后端服务
-uv run python main.py server api
-```
+- **FastBrace 后端已启动**：本地运行在 `http://127.0.0.1:8000`，并且跑过初始化脚本（默认超级管理员账号是 `admin`，密码 `admin123456`，具体可看 [快速开始](../intro/getting-started.md)）。
 
-启动后访问 `http://127.0.0.1:8000/docs` 确认 Swagger 文档可用。
+  
 
-## 第 2 步：配置前端代理与请求封装
+- **Node.js 20+ 与 pnpm**：前端工程需要用到。
 
-克隆并启动 `shadcn-admin`：
+---
+
+
+
+## 第一步：拉取并启动 shadcn-admin
+
+先从 GitHub 把模板拉下来，装好依赖并启动：
 
 ```bash
 git clone https://github.com/satnaing/shadcn-admin.git
@@ -37,260 +33,205 @@ pnpm install
 pnpm dev
 ```
 
-在 `vite.config.ts` 中添加 `/api` 反向代理，转发到 FastBrace：
+浏览器打开 `http://localhost:5173`，能看到默认的登录页面就说明前端跑起来了。
+
+---
+
+## 第二步：打通前后端
+
+
+
+### 1. 新建环境变量文件
+
+在项目根目录新建 `.env.development`：
+
+```dotenv
+VITE_API_BASE_URL=/api
+VITE_API_TIMEOUT=15000
+```
+
+
+
+### 2. 配置 Vite 开发代理
+
+打开 `vite.config.ts`，加一段 `server.proxy`，把前端发往 `/api` 的请求自动转发到本机 8000 端口的 FastBrace：
 
 ```ts
-server: {
-  proxy: {
-    '/api': {
-      target: 'http://127.0.0.1:8000',
-      changeOrigin: true,
-      rewrite: (path) => path.replace(/^\/api/, ''),
+export default defineConfig({
+  // ...保留原有 plugins 与 resolve 配置
+  server: {
+    port: 5173,
+    proxy: {
+      '/api': {
+        target: 'http://127.0.0.1:8000',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api/, ''),
+      },
     },
   },
-}
+})
 ```
 
-### 响应协议适配说明
 
-`shadcn-admin` 本身不强绑定特定后端协议，通常通过 `axios` 或 `fetch` + TanStack Query 发请求。对接 FastBrace 时只需注意两类响应格式：
 
-| 接口类型                                                   | FastBrace 实际响应结构                                                    | 适配方式                                                              |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| 常规业务接口（如 `/permissions/**`、`/users/**`）          | `{"code": 200, "message": "success", "data": ...}`                        | 统一客户端校验 `code === 200` 后返回 `payload.data`                   |
-| 登录认证接口（`/login`、`/refresh-token`、`/switch-role`） | 扁平 JSON：`{"code": 200, "access_token": "...", "refresh_token": "..."}` | 无外层 `data`，拦截器判断 `payload.data !== undefined` 再决定是否解包 |
+### 3.封装Axios 请求实例
 
-创建 `src/lib/api-client.ts`：
+创建`src/lib/api-client.ts`文件，并在 `src/lib/api-client.ts` 里复制如下代码：
 
 ```ts
-import axios from 'axios';
-import { useAuthStore } from '@/stores/auth-store';
+import axios, { AxiosError } from 'axios'
+import { useAuthStore } from '@/stores/auth-store'
 
 export const apiClient = axios.create({
-  baseURL: '/api',
+  baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
   timeout: 15000,
-});
+})
 
+// 1. 每次发请求前，自动带上登录拿到的 Token
 apiClient.interceptors.request.use((config) => {
-  const token = useAuthStore.getState().auth.accessToken;
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
+  const token = useAuthStore.getState().auth.accessToken
+  if (token && !config.headers.Authorization) {
+    config.headers.Authorization = `Bearer ${token}`
   }
-  return config;
-});
+  return config
+})
 
+// 2. 收到响应后，把 FastBrace 的外层壳拆开，直接把数据交给你
 apiClient.interceptors.response.use((response) => {
-  const payload = response.data;
-  if (payload && payload.code === 200) {
-    return payload.data !== undefined ? payload.data : payload;
+  const res = response.data
+  if (res?.code === 200) {
+    return res.data !== undefined ? res.data : res
   }
-  return Promise.reject(new Error(payload?.message || '请求失败'));
-});
+  // Token 过期时自动用 refresh_token 续期（完整版可参考源码）
+  const msg = res?.error_message || res?.message || '请求失败'
+  return Promise.reject(new AxiosError(msg, String(res?.code ?? '')))
+})
 ```
 
-## 第 3 步：对接登录认证与 TanStack Router 守卫
+> [!TIP]
+> 注意这里 `res.data !== undefined ? res.data : res` ，FastBrace 的普通业务接口（如 `/users`）把内容放在 `data` 里，而登录接口（如 `/login`）是直接平铺返回 `access_token` 的，这样写两类接口都能顺畅兼容。
 
-`shadcn-admin` 使用 **Zustand** 管理认证状态（`src/stores/auth-store.ts`），并通过 **TanStack Router** 的文件路由布局 `src/routes/_authenticated/route.tsx` 中的 `beforeLoad` 保护所有登录后页面。
+---
 
-### 1. 登录接口对接
 
-在登录表单提交逻辑中调用 FastBrace 的 `POST /api/login`（JSON 请求体）：
+
+## 第三步：跑通登录、切换角色与修改密码
+
+
+
+接下来我们直接调用 FastBrace 现成的接口：
+
+| 功能清单 | FastBrace 接口 | 入参 / 返回 |
+| :--- | :--- | :--- |
+| 账号密码登录 | `POST /login` | 传 `{ username, password }`，获取 `access_token` 和 `refresh_token` |
+| 获取当前用户信息 | `GET /users/me` | 拿到昵称、头像、你拥有的所有角色列表 |
+| 获取当前激活角色 | `GET /current-role` | 拿到当前正在使用的角色名称与 ID |
+| 获取菜单与权限 | `GET /permissions/user/detailed` | 拿到当前角色能看到的菜单树和按钮权限 |
+| 一键切换角色 | `POST /switch-role` | 传 `{ role_id }`，拿到新角色的 `access_token` |
+| 修改自己的密码 | `POST /users/me/password` | 传旧密码与新密码，改完后旧登录态自动失效 |
+| 安全退出登录 | `POST /logout` | 传 `{ refresh_token }`，让后端彻底作废令牌 |
+
+### 
+
+创建 `src/lib/fastbrace-auth.ts` 文件，完善如下代码：
 
 ```ts
-interface LoginResponse {
-  code: number;
-  access_token: string;
-  refresh_token: string;
-}
+import { apiClient } from '@/lib/api-client'
+import { useAuthStore } from '@/stores/auth-store'
 
+// 登录并把两个 Token 存起来
 export async function loginWithFastBrace(username: string, password: string) {
-  const res = await apiClient.post<any, LoginResponse>('/login', {
-    username,
-    password,
-  });
-  useAuthStore.getState().auth.setAccessToken(res.access_token);
-  localStorage.setItem('fastbrace_refresh_token', res.refresh_token);
-  return res;
+  const res = await apiClient.post('/login', { username, password })
+  const { auth } = useAuthStore.getState()
+  auth.setAccessToken(res.access_token)
+  auth.setRefreshToken(res.refresh_token)
+
+  // 紧接着拉取个人信息、当前角色和菜单权限
+  const [user, currentRole, permissions] = await Promise.all([
+    apiClient.get('/users/me'),
+    apiClient.get('/current-role'),
+    apiClient.get('/permissions/user/detailed'),
+  ])
+  return { user, currentRole, permissions }
+}
+
+// 切换角色：换新 Token 后重新拉取菜单
+export async function switchUserRole(roleId: number) {
+  const res = await apiClient.post('/switch-role', { role_id: roleId })
+  useAuthStore.getState().auth.setAccessToken(res.access_token)
+}
+
+// 修改当前用户密码
+export async function changeMyPassword(
+  oldPassword: string,
+  newPassword: string,
+  confirmPassword: string
+) {
+  return apiClient.post('/users/me/password', {
+    old_password: oldPassword,
+    password: newPassword,
+    password_confirm: confirmPassword,
+  })
 }
 ```
 
-> 若后端开启了 RSA 密码加密（见[加密通信](/advanced/encryption)），提交前先请求 `GET /api/security/public-key` 对 `password` 加密。
 
-### 2. 保护路由守卫
 
-在 `src/routes/_authenticated/route.tsx` 中利用 `beforeLoad` 校验登录态：
+### 实际联调效果
 
-```tsx
-import { createFileRoute, redirect } from '@tanstack/react-router';
-import { useAuthStore } from '@/stores/auth-store';
 
-export const Route = createFileRoute('/_authenticated')({
-  beforeLoad: ({ location }) => {
-    const { accessToken } = useAuthStore.getState().auth;
-    if (!accessToken) {
-      throw redirect({
-        to: '/sign-in',
-        search: { redirect: location.href },
-      });
-    }
-  },
-});
-```
 
-## 第 4 步：对接动态侧边栏菜单与按钮权限
+#### 1. 真实账号登录
 
-与 Vue 后台动态 `addRoute` 不同，`shadcn-admin` 采用 **TanStack Router 文件路由**（`src/routes/_authenticated/**`）+ **集中式侧边栏配置**（`src/components/layout/data/sidebar-data.ts` 中的 `navGroups`）。对接 FastBrace 时，最清晰的做法是：
+访问 `/sign-in`，输入默认管理员账号 `admin` 和密码 `admin123456`。点击登录后，可以在浏览器开发者工具的 Network 面板看到 `POST /api/login` 返回 `code: 200`。
 
-1. **页面路由**：仍由 TanStack Router 文件系统定义（保持完整类型安全）；
-1. **侧边栏菜单（`navGroups`）与路由权限**：登录后拉取 `GET /api/permissions/user/detailed`，动态生成 `navGroups` 并同步过滤无权限菜单；
-1. **按钮级权限**：收集树中所有 `action[].code`，封装 `<Can code="...">` 组件或 `useHasPermission` Hook 控制按钮显隐。
+![shadcn-admin 登录页对接 FastBrace](../../assets/shadcn-admin/01-login.png)
 
-### 1. 字段映射规范
+*对应图片路径：`docs/assets/shadcn-admin/01-login.png`（直接替换同名图片即可生效）*
 
-| FastBrace 字段  | shadcn-admin 字段   | 说明                                                             |
-| --------------- | ------------------- | ---------------------------------------------------------------- |
-| `name`          | `title`             | 侧边栏菜单标题                                                   |
-| `route_path`    | `url`               | 跳转路径（对应 `src/routes/_authenticated/` 下的路由路径）       |
-| `icon`          | `icon`              | 通过图标映射表将 `lucide:users` 等标识映射为 `lucide-react` 组件 |
-| `sort_order`    | 数组顺序            | 后端已按 `(sort_order, entity_id)` 排好序                        |
-| `is_hidden`     | 过滤条件            | `is_hidden === true` 时不渲染进侧边栏                            |
-| `meta.group`    | `navGroups[].title` | 侧边栏分组名称（如「概览」、「系统管理」）                       |
-| `meta.badge`    | `badge`             | 可选徽标文本                                                     |
-| `children`      | `items`             | 折叠子菜单项                                                     |
-| `action[].code` | `permissionCodes`   | 按钮级权限编码，如 `UserManage.Account:Add`                      |
 
-### 2. 菜单转换适配器与图标映射示例
 
-创建 `src/lib/fastbrace-menu-adapter.ts`：
+#### 2. 左侧菜单随后端权限动态渲染
 
-```ts
-import {
-  Building2,
-  Folder,
-  LayoutDashboard,
-  ShieldCheck,
-  UserCog,
-  Users,
-  type LucideIcon,
-} from 'lucide-react';
-import type { NavGroup, NavItem } from '@/components/layout/types';
+登录成功后会自动跳转到首页，此时左侧侧边栏的菜单不再是写死的假数据，而是根据 FastBrace 返回的 `/permissions/user/detailed` 动态生成的，左下角也会展示当前登录人的真实昵称和角色。
 
-export interface FastBracePermissionNode {
-  code: string;
-  name: string;
-  route_path?: string | null;
-  icon?: string | null;
-  is_hidden?: boolean;
-  meta?: Record<string, any> | null;
-  children?: FastBracePermissionNode[];
-  action?: FastBracePermissionNode[];
-}
+![shadcn-admin 登录后首页与动态侧边栏](../../assets/shadcn-admin/02-dashboard-menu.png)
 
-const ICON_MAP: Record<string, LucideIcon> = {
-  'lucide:layout-dashboard': LayoutDashboard,
-  'lucide:users': Users,
-  'lucide:user-cog': UserCog,
-  'lucide:shield-check': ShieldCheck,
-  'lucide:building-2': Building2,
-};
 
-function toNavItem(node: FastBracePermissionNode): NavItem {
-  const icon = (node.icon && ICON_MAP[node.icon]) || Folder;
-  const visibleChildren = (node.children || []).filter((c) => !c.is_hidden);
 
-  if (visibleChildren.length > 0) {
-    return {
-      title: node.name,
-      icon,
-      items: visibleChildren.map((child) => ({
-        title: child.name,
-        url: (child.route_path || '/') as any,
-        icon: (child.icon && ICON_MAP[child.icon]) || undefined,
-      })),
-    };
-  }
+#### 3. 修改当前密码并自动重新登录
 
-  return {
-    title: node.name,
-    url: (node.route_path || '/') as any,
-    icon,
-    badge: node.meta?.badge,
-  };
-}
+进入「设置 → 账户安全」页面，输入旧密码与新密码并提交。FastBrace 修改成功后会自动吊销旧令牌，前端清空本地登录状态并跳回登录页，使用新密码即可重新进入系统。
 
-export function transformToShadcnNavGroups(nodes: FastBracePermissionNode[]): NavGroup[] {
-  const groupMap = new Map<string, NavItem[]>();
+![shadcn-admin 账户设置与修改密码](../../assets/shadcn-admin/04-change-password.png)
 
-  for (const node of nodes) {
-    if (node.is_hidden) continue;
-    const groupTitle = node.meta?.group || '业务功能';
-    const items = groupMap.get(groupTitle) || [];
-    items.push(toNavItem(node));
-    groupMap.set(groupTitle, items);
-  }
+---
 
-  return Array.from(groupMap.entries()).map(([title, items]) => ({
-    title,
-    items,
-  }));
-}
 
-export function extractPermissionCodes(nodes: FastBracePermissionNode[]): string[] {
-  const codes: string[] = [];
-  const walk = (list: FastBracePermissionNode[]) => {
-    for (const item of list) {
-      codes.push(item.code);
-      item.action?.forEach((act) => codes.push(act.code));
-      if (item.children?.length) walk(item.children);
-    }
-  };
-  walk(nodes);
-  return codes;
-}
-```
-
-### 3. 按钮级权限组件示例
-
-在登录后将 `extractPermissionCodes(tree)` 存入 Zustand（如 `usePermissionStore`），页面中通过轻量 `<Can>` 组件控制操作按钮：
-
-```tsx
-import type { ReactNode } from 'react';
-import { usePermissionStore } from '@/stores/permission-store';
-
-export function Can({ code, children }: { code: string; children: ReactNode }) {
-  const codes = usePermissionStore((s) => s.codes);
-  if (!codes.includes(code)) return null;
-  return <>{children}</>;
-}
-
-// 页面中使用
-// <Can code="UserManage.Account:Add">
-//   <Button>新增账户</Button>
-// </Can>
-```
-
-## 第 5 步：业务模块联调与部署
-
-1. 后端按[架构指南](/advanced/architecture/api-layer)或 [Skill](/advanced/engineering/skill) 完成新模块接口，并在 `infrastructure/utils/permission_constants.py` 中配置 `route_path`、`icon`、`meta.group` 后执行 `uv run python scripts/permission_init.py --force-recreate`；
-1. 前端在 `src/routes/_authenticated/` 下新增对应的路由文件（如 `system/account.tsx`），并在 `ICON_MAP` 补充对应 Lucide 图标即可生效；
-1. 生产环境采用 Nginx 同域反代前端 `dist` 静态产物与 `/api/` 接口，后端容器部署见[部署指南](/advanced/engineering/deployment-guide)。
 
 ## 常见问题
 
-### 1. 侧边栏点击菜单跳转到 404
 
-`shadcn-admin` 使用 TanStack Router 文件路由，需确保 `permission_constants.py` 中配置的 `route_path`（如 `/system/account`）在 `src/routes/_authenticated/` 下存在对应路由文件。
 
-### 2. 侧边栏图标显示为默认文件夹
+1. **登录接口报 404 或跨域错误？**
+   检查一下 `vite.config.ts` 的 `server.proxy` 有没有写对，以及 FastBrace 后端是不是真的运行在 `8000` 端口。改完 `vite.config.ts` 或 `.env.development` 后记得重启 `pnpm dev`。
 
-检查 `ICON_MAP` 是否注册了后端返回的 `icon` 字符串（如 `lucide:users`），新增图标时从 `lucide-react` 引入并登记即可。
+   
 
-### 3. 刷新页面后权限状态丢失
+2. **登录成功了，但左侧菜单是空的？**
+   大概率是本地数据库还没跑权限初始化脚本，回到 FastBrace 根目录执行一次 `python scripts/permission_init.py` 即可。
 
-确保在 `_authenticated/route.tsx` 或全局 `AppSidebar` 挂载时，通过 TanStack Query 自动拉取 `GET /api/permissions/user/detailed` 并回填 `navGroups` 与 `permissionCodes`。
+   
+
+3. **点击退出登录后，旧 Token 还能用吗？**
+   不能。只要退出时调用了 `POST /logout` 并传入 `refresh_token`，FastBrace 会在服务端直接吊销会话
+
+
 
 ## 下一步
 
-- 后端权限模型详解：[权限系统](/advanced/permission)
-- 对接其他主流前端：[Vben Admin](/practice/vben-admin)、[Pure Admin](/practice/pure-admin)、[Arco Design Pro](/practice/arco-admin)
-- 用 AI 加速前后端联调：[Skill](/advanced/engineering/skill)、[MCP](/advanced/engineering/mcp)
+认证和权限基础模块完成后，后续就可以认真打磨业务功能了：
+
+- 想看看 Vue 3 + Ant Design Vue 怎么配合 FastBrace 做**角色和权限树配置**？接着看 [对接 vue-vben-admin](./vben-admin.md)。
+- 想看看 Vue 3 + Element Plus 怎么配合 FastBrace 做**完整的用户增删改查**？接着看 [对接 vue-pure-admin](./pure-admin.md)。
+- 如果你习惯用 AI 辅助写代码，别忘了试试 FastBrace 内置的 AI Skill，一句话就能按同样风格帮你生成新模块接口和页面！
