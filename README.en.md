@@ -46,7 +46,7 @@ Most FastAPI starters either couple you to a single frontend template or leave y
 ## Architecture
 
 <p align="center">
-  <img src="assets/FastBrace-architecture.png" alt="FastBrace DDD Architecture" width="780" />
+  <img src="assets/FastBrace-architecture.jpg" alt="FastBrace DDD Architecture" width="780" />
 </p>
 
 ```text
