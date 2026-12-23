@@ -20,29 +20,29 @@ from infrastructure.core.settings import app_settings
 
 
 class RSAUtils:
-    """RSA加密解密工具类"""
+    """RSA encryption and decryption utility class."""
 
     @staticmethod
     def generate_key_pair(key_size: int = 2048) -> tuple[str, str]:
-        """生成RSA密钥对
+        """Generate an RSA key pair.
 
-        :param key_size: 密钥长度，默认2048位
-        :return: (私钥PEM, 公钥PEM)
+        :param key_size: Key length in bits, default 2048
+        :return: Tuple of (private_key_pem, public_key_pem)
         """
         try:
-            # 生成私钥
+            # Generate private key
             private_key = rsa.generate_private_key(
                 public_exponent=65537, key_size=key_size, backend=default_backend()
             )
 
-            # 序列化私钥
+            # Serialize private key
             private_pem = private_key.private_bytes(
                 encoding=serialization.Encoding.PEM,
                 format=serialization.PrivateFormat.PKCS8,
                 encryption_algorithm=serialization.NoEncryption(),
             ).decode("utf-8")
 
-            # 获取公钥并序列化
+            # Derive and serialize public key
             public_key = private_key.public_key()
             public_pem = public_key.public_bytes(
                 encoding=serialization.Encoding.PEM,
@@ -57,23 +57,23 @@ class RSAUtils:
 
     @staticmethod
     def encrypt_with_public_key(data: str, public_key_pem: str) -> str:
-        """使用公钥加密数据
+        """Encrypt plaintext data using an RSA public key.
 
-        :param data: 要加密的明文数据
-        :param public_key_pem: PEM格式的公钥
-        :return: Base64编码的加密数据
+        :param data: Plaintext string to encrypt
+        :param public_key_pem: PEM-encoded public key
+        :return: Base64-encoded ciphertext
         """
         try:
-            # 加载公钥
+            # Load public key
             public_key = serialization.load_pem_public_key(
                 public_key_pem.encode("utf-8"), backend=default_backend()
             )
 
-            # 确保是RSA公钥
+            # Ensure key is an RSA public key
             if not isinstance(public_key, RSAPublicKey):
                 raise ValueError("提供的公钥不是RSA类型")
 
-            # 加密数据
+            # Encrypt data
             encrypted_data = public_key.encrypt(
                 data.encode("utf-8"),
                 padding.OAEP(
@@ -83,7 +83,7 @@ class RSAUtils:
                 ),
             )
 
-            # Base64编码
+            # Base64-encode ciphertext
             return base64.b64encode(encrypted_data).decode("utf-8")
 
         except Exception as e:
@@ -92,28 +92,28 @@ class RSAUtils:
 
     @staticmethod
     def decrypt_with_private_key(encrypted_data: str, private_key_pem: str) -> str:
-        """使用私钥解密数据
+        """Decrypt Base64-encoded ciphertext using an RSA private key.
 
-        :param encrypted_data: Base64编码的加密数据
-        :param private_key_pem: PEM格式的私钥
-        :return: 解密后的明文数据
+        :param encrypted_data: Base64-encoded ciphertext
+        :param private_key_pem: PEM-encoded private key
+        :return: Decrypted plaintext string
         """
         try:
-            # 加载私钥
+            # Load private key
             private_key = serialization.load_pem_private_key(
                 private_key_pem.encode("utf-8"),
                 password=None,
                 backend=default_backend(),
             )
 
-            # 确保是RSA私钥
+            # Ensure key is an RSA private key
             if not isinstance(private_key, RSAPrivateKey):
                 raise ValueError("提供的私钥不是RSA类型")
 
-            # Base64解码
+            # Base64-decode ciphertext
             encrypted_bytes = base64.b64decode(encrypted_data.encode("utf-8"))
 
-            # 解密数据
+            # Decrypt data
             decrypted_data = private_key.decrypt(
                 encrypted_bytes,
                 padding.OAEP(
@@ -131,33 +131,33 @@ class RSAUtils:
 
     @staticmethod
     def get_public_key_fingerprint(public_key_pem: str) -> str:
-        """获取公钥指纹用于验证
+        """Compute the public key fingerprint for verification.
 
-        :param public_key_pem: PEM格式的公钥
-        :return: 公钥指纹（SHA256哈希的前16位）
+        :param public_key_pem: PEM-encoded public key
+        :return: Hex string of the first 16 bytes of the SHA-256 digest
         """
         try:
-            # 加载公钥
+            # Load public key
             public_key = serialization.load_pem_public_key(
                 public_key_pem.encode("utf-8"), backend=default_backend()
             )
 
-            # 确保是RSA公钥
+            # Ensure key is an RSA public key
             if not isinstance(public_key, RSAPublicKey):
                 raise ValueError("提供的公钥不是RSA类型")
 
-            # 获取公钥的DER编码
+            # Export DER-encoded public key
             public_key_der = public_key.public_bytes(
                 encoding=serialization.Encoding.DER,
                 format=serialization.PublicFormat.SubjectPublicKeyInfo,
             )
 
-            # 计算SHA256哈希
+            # Compute SHA-256 digest
             digest = hashes.Hash(hashes.SHA256(), backend=default_backend())
             digest.update(public_key_der)
             fingerprint = digest.finalize()
 
-            # 返回前16位的十六进制表示
+            # Return hex representation of the first 16 bytes
             return fingerprint[:16].hex()
 
         except Exception as e:
@@ -166,37 +166,37 @@ class RSAUtils:
 
 
 class RSAPasswordEncryption:
-    """RSA密码加密管理器"""
+    """RSA password encryption manager."""
 
     def __init__(self, private_key_pem: str):
-        """初始化RSA密码加密管理器
+        """Initialize the RSA password encryption manager.
 
-        :param private_key_pem: 服务端私钥PEM
+        :param private_key_pem: Server-side PEM-encoded private key
         """
         self.private_key_pem = private_key_pem
         self.rsa_utils = RSAUtils()
 
     def decrypt_password(self, encrypted_password: str) -> str:
-        """解密前端传来的加密密码
+        """Decrypt an encrypted password submitted by the frontend.
 
-        :param encrypted_password: 前端RSA加密后的密码
-        :return: 解密后的明文密码
+        :param encrypted_password: RSA-encrypted password from the frontend
+        :return: Decrypted plaintext password
         """
         return self.rsa_utils.decrypt_with_private_key(encrypted_password, self.private_key_pem)
 
     def get_public_key_for_frontend(self) -> dict[str, str]:
-        """获取前端所需的公钥信息
+        """Return public key details required by the frontend.
 
-        :return: 包含公钥和指纹的字典
+        :return: Dictionary containing public key PEM, fingerprint, and algorithm
         """
-        # 从私钥提取公钥
+        # Extract public key from private key
         private_key = serialization.load_pem_private_key(
             self.private_key_pem.encode("utf-8"),
             password=None,
             backend=default_backend(),
         )
 
-        # 确保是RSA私钥
+        # Ensure key is an RSA private key
         if not isinstance(private_key, RSAPrivateKey):
             raise ValueError("提供的私钥不是RSA类型")
 
@@ -216,16 +216,16 @@ class RSAPasswordEncryption:
 
 
 def rsa_password_validator(value: str) -> str:
-    """RSA密码验证器"""
+    """Validate and optionally RSA-decrypt a password value."""
     if not isinstance(value, str):
         raise ValueError("密码必须是字符串类型")
 
-    # 如果RSA未启用，直接返回
+    # Return directly if RSA encryption is disabled
     if not app_settings.rsa.enabled:
         return value
 
     try:
-        # 尝试RSA解密
+        # Attempt RSA decryption
         rsa_manager = RSAPasswordEncryption(app_settings.rsa.private_key)
         return rsa_manager.decrypt_password(value)
     except Exception as e:

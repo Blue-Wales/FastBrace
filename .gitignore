@@ -1,24 +1,25 @@
-# Python 编译缓存
+# Python bytecode caches
 __pycache__/
 **/__pycache__/
 *.py[cod]
 *$py.class
 
-# Python 扩展与本地版本
+# C extensions & local Python version
 *.so
 .python-version
 
-# 系统与编辑器文件
+# OS & editor files
 .DS_Store
 **/.DS_Store
 .idea/
 .vscode/
 .run/
 
-# 环境变量与虚拟环境
+# Environment variables & local override configs
 .env
 .env.*
 !.env.example
+infrastructure/config/settings.local.yaml
 .venv/
 venv/
 env/
@@ -26,10 +27,10 @@ ENV/
 env.bak/
 venv.bak/
 
-# uv 本地包缓存
+# uv local package cache
 __pypackages__/
 
-# 构建产物
+# Build artifacts
 .Python
 build/
 develop-eggs/
@@ -51,7 +52,7 @@ MANIFEST
 *.manifest
 *.spec
 
-# 日志与运行时文件
+# Logs & runtime state files
 logs/
 *.log
 pip-log.txt
@@ -60,7 +61,7 @@ celerybeat-schedule
 celerybeat.pid
 .CONTAINER_ALREADY_STARTED_PLACEHOLDER
 
-# 测试与类型检查缓存
+# Test & type-checking caches
 htmlcov/
 .tox/
 .nox/
@@ -81,7 +82,7 @@ dmypy.json
 .pyre/
 .pytype/
 
-# 数据库与框架运行目录
+# Local database & runtime directories
 local_settings.py
 db.sqlite3
 db.sqlite3-journal
@@ -89,7 +90,7 @@ instance/
 .webassets-cache/
 .scrapy/
 
-# 文档与临时产物
+# Docs & temporary artifacts
 docs/_build/
 /site/
 .pybuilder/
@@ -99,13 +100,10 @@ profile_default/
 ipython_config.py
 *.mo
 *.pot
-*.json
-!docs/package.json
-!docs/package-lock.json
 cython_debug/
-# agent-docs/ 
+# agent-docs/
 
-# Node 依赖与 VitePress 文档站点产物
+# Node dependencies & VitePress build outputs
 node_modules/
 docs/.vitepress/cache/
 docs/.vitepress/dist/

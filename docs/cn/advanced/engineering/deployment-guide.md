@@ -9,8 +9,8 @@
 FastBrace 采用「镜像仓库 + Docker Compose」的部署方式：
 
 1. GitHub Actions 把应用构建成 Docker 镜像，推送到阿里云 ACR；
-2. 部署文件（`docker-compose.yml` 等）通过 SSH 同步到服务器；
-3. 服务器拉取镜像，由 Docker Compose 编排运行。
+1. 部署文件（`docker-compose.yml` 等）通过 SSH 同步到服务器；
+1. 服务器拉取镜像，由 Docker Compose 编排运行。
 
 > [!TIP]
 >
@@ -18,14 +18,14 @@ FastBrace 采用「镜像仓库 + Docker Compose」的部署方式：
 
 服务器上运行的容器（定义在 `deploy/docker-compose.yml`）：
 
-| 容器 | 作用 | 端口 |
-| --- | --- | --- |
-| `api` | FastAPI HTTP 服务 | 宿主机 `${CONFIG_PORT}` → 容器 `8889` |
-| `event-bus` | 事件总线消费进程 | 不暴露端口 |
-| `cron_jobs` | 定时任务进程 | 不暴露端口 |
-| `dozzle` | 轻量日志查看器，浏览器打开即可搜索 / 过滤 / 实时查看容器日志 | 宿主机 `${DOZZLE_PORT:-8890}` → 容器 `8080` |
+| 容器        | 作用                                                         | 端口                                        |
+| ----------- | ------------------------------------------------------------ | ------------------------------------------- |
+| `api`       | FastAPI HTTP 服务                                            | 宿主机 `${CONFIG_PORT}` → 容器 `8888`       |
+| `event-bus` | 事件总线消费进程                                             | 不暴露端口                                  |
+| `cron_jobs` | 定时任务进程                                                 | 不暴露端口                                  |
+| `dozzle`    | 轻量日志查看器，浏览器打开即可搜索 / 过滤 / 实时查看容器日志 | 宿主机 `${DOZZLE_PORT:-8890}` → 容器 `8080` |
 
-三个业务容器使用**同一个镜像**（由 `HOUSE_IMAGE` 变量注入），仅启动命令不同；日志分别写入独立的 Docker Volume（`app_log` / `event_log` / `cron_log`，挂载到容器内 `/log/FastBrace/...`）。
+三个业务容器使用**同一个镜像**（由 `FASTBRACE_IMAGE` 变量注入），仅启动命令不同；日志分别写入独立的 Docker Volume（`app_log` / `event_log` / `cron_log`，挂载到容器内 `/log/FastBrace/...`）。
 
 服务器目录布局（`DEPLOY_PATH` 例如 `/srv/backend`）：
 
@@ -43,10 +43,10 @@ FastBrace 采用「镜像仓库 + Docker Compose」的部署方式：
 访问 [阿里云容器镜像服务](https://cr.console.aliyun.com)，选择**个人版**（免费）：
 
 1. 开通服务后，进入 `实例列表 → 个人实例`
-2. 记录镜像仓库地址，格式为 `registry.cn-<地区>.aliyuncs.com`（如 `registry.cn-hangzhou.aliyuncs.com`）
-3. 进入 `命名空间`，创建一个命名空间（如 `your-namespace`）
-4. 进入 `镜像仓库`，创建仓库，名称填 `backend`（或其他），类型选**私有**
-5. 记录或设置登录密码（`访问凭证 → 固定密码`）
+1. 记录镜像仓库地址，格式为 `registry.cn-<地区>.aliyuncs.com`（如 `registry.cn-hangzhou.aliyuncs.com`）
+1. 进入 `命名空间`，创建一个命名空间（如 `your-namespace`）
+1. 进入 `镜像仓库`，创建仓库，名称填 `backend`（或其他），类型选**私有**
+1. 记录或设置登录密码（`访问凭证 → 固定密码`）
 
 > 推荐使用 RAM 子账号并只授予 `AliyunContainerRegistryFullAccess` 权限，避免使用主账号。
 
@@ -114,7 +114,7 @@ cat ./deploy_key.pub    # 公钥 → 追加到服务器 ~/.ssh/authorized_keys
 
 ```
 ENV=prod
-HOUSE_IMAGE=
+FASTBRACE_IMAGE=
 CONFIG_PORT=8888
 JWT__SECRET_KEY=
 DB__HOST=
@@ -129,15 +129,15 @@ OBJECT_STORAGE__SECRET_KEY=your_oss_secret
 
 各变量说明：
 
-| 变量 | 说明 |
-| --- | --- |
-| `ENV` | 运行环境，生产必须设为 `prod`（影响日志写入路径等行为） |
-| `HOUSE_IMAGE` | 随机标识（必填） |
-| `CONFIG_PORT` | `api` 服务映射到宿主机的端口；流水线健康检查默认访问 `8888`，建议保持 `8888`，并与反向代理 / 防火墙规则一致 |
-| `JWT__SECRET_KEY` | JWT 签名密钥 |
-| `DB__HOST` / `DB__USERNAME` / `DB__PASSWORD` / `DB__DATABASE` | 数据库连接信息 |
-| `REDIS_DB__HOST` / `REDIS_DB__PASSWORD` | Redis 连接信息 |
-| `OBJECT_STORAGE__ACCESS_KEY` / `OBJECT_STORAGE__SECRET_KEY` | 对象存储（OSS）密钥 （如不需要配置数据，为空即可） |
+| 变量                                                          | 说明                                                                                                        |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `ENV`                                                         | 运行环境，生产必须设为 `prod`（影响日志写入路径等行为）                                                     |
+| `FASTBRACE_IMAGE`                                             | 随机标识（必填）                                                                                            |
+| `CONFIG_PORT`                                                 | `api` 服务映射到宿主机的端口；流水线健康检查默认访问 `8888`，建议保持 `8888`，并与反向代理 / 防火墙规则一致 |
+| `JWT__SECRET_KEY`                                             | JWT 签名密钥                                                                                                |
+| `DB__HOST` / `DB__USERNAME` / `DB__PASSWORD` / `DB__DATABASE` | 数据库连接信息                                                                                              |
+| `REDIS_DB__HOST` / `REDIS_DB__PASSWORD`                       | Redis 连接信息                                                                                              |
+| `OBJECT_STORAGE__ACCESS_KEY` / `OBJECT_STORAGE__SECRET_KEY`   | 对象存储（OSS）密钥 （如不需要配置数据，为空即可）                                                          |
 
 每次迭代如需修改环境变量，只需更新该 secret，重新触发 workflow 即可。
 
@@ -145,27 +145,23 @@ OBJECT_STORAGE__SECRET_KEY=your_oss_secret
 
 `deploy/docker-compose.yml` 中还引用了以下变量：
 
-| 变量 | 说明 |
-| --- | --- |
-| `HOUSE_IMAGE` | 三个业务容器（`api` / `event-bus` / `cron_jobs`）共用的镜像地址，由流水线在 `docker compose up` 时注入 |
-| `CONFIG_PORT` | `api` 服务宿主机端口，容器内固定监听 `8889` |
-| `DOZZLE_PORT` | `dozzle` 日志查看器宿主机端口，默认 `8890`，浏览器访问 `http://服务器IP:8890` |
-
-
+| 变量              | 说明                                                                                                   |
+| ----------------- | ------------------------------------------------------------------------------------------------------ |
+| `FASTBRACE_IMAGE` | 三个业务容器（`api` / `event-bus` / `cron_jobs`）共用的镜像地址，由流水线在 `docker compose up` 时注入 |
+| `CONFIG_PORT`     | `api` 服务宿主机端口，容器内固定监听 `8888`                                                            |
+| `DOZZLE_PORT`     | `dozzle` 日志查看器宿主机端口，默认 `8890`，浏览器访问 `http://服务器IP:8890`                          |
 
 ## 日志查看镜像加速（国内）
 
 参考开源项目： https://github.com/DaoCloud/public-image-mirror
 
-
-
 日志查看工具 `dozzle` 的镜像 `amir20/dozzle` 托管在 `docker.io`，国内服务器直连拉取可能超时。参考 [DaoCloud public-image-mirror](https://github.com/DaoCloud/public-image-mirror) 项目，将镜像地址替换前缀为 `docker.m.daocloud.io/xxx`，即可经国内节点加速拉取，镜像 hash 与源站完全一致。
 
 **镜像对应关系（`docker.io` → `docker.m.daocloud.io`）：**
 
-| compose 中的原始镜像        | 国内加速地址                                     |
-| --------------------------- | ------------------------------------------------ |
-| `amir20/dozzle:latest`      | `docker.m.daocloud.io/amir20/dozzle:latest`      |
+| compose 中的原始镜像   | 国内加速地址                                |
+| ---------------------- | ------------------------------------------- |
+| `amir20/dozzle:latest` | `docker.m.daocloud.io/amir20/dozzle:latest` |
 
 ### 方式一：配置 Docker 镜像加速器（推荐，无需改 compose）
 
@@ -208,8 +204,6 @@ docker tag docker.m.daocloud.io/amir20/dozzle:latest amir20/dozzle:latest
 
 1. 加速服务状态可查看 [DaoCloud 服务状态页](https://status.daocloud.io/status/docker)；拉取报 `toomanyrequests` 说明触发限流，稍后重试即可
 
-
-
 ## 部署后验证与排查命令
 
 ```bash
@@ -227,22 +221,18 @@ curl -i http://127.0.0.1:8888/health
 docker image prune -af
 ```
 
-
-
 ## 磁盘空间管理
 
 每次部署自动执行：
 
 1. `docker image prune -f`：清理悬空镜像
-2. 保留最近 2 个版本，删除更旧的
+1. 保留最近 2 个版本，删除更旧的
 
 磁盘告急时手动执行：
 
 ```bash
 docker image prune -af
 ```
-
-
 
 ## 常见问题
 
@@ -265,9 +255,9 @@ docker image prune -af
 **Q: SSH 连接失败 `Permission denied (publickey)`**
 
 1. `DEPLOY_SSH_PRIVATE_KEY` 填的是私钥（不是 `.pub` 文件）且内容完整
-2. 对应公钥已追加到服务器 `~/.ssh/authorized_keys`
-3. 服务器 `~/.ssh` 权限为 `700`，`authorized_keys` 权限为 `600`
-4. 本机验证：`ssh -i ./deploy_key -p 22 user@server "whoami"`
+1. 对应公钥已追加到服务器 `~/.ssh/authorized_keys`
+1. 服务器 `~/.ssh` 权限为 `700`，`authorized_keys` 权限为 `600`
+1. 本机验证：`ssh -i ./deploy_key -p 22 user@server "whoami"`
 
 **Q: 健康检查超时**
 

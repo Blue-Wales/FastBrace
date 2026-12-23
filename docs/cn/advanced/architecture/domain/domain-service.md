@@ -2,13 +2,9 @@
 
 本文档详细说明 `domain/service/` 的使用场景、目录结构与编写约定
 
-
-
 ## 什么情况写领域服务
 
 领域服务承载**不属于单一实体**的业务逻辑。当一个用例无法放进某个实体的方法里时，才考虑领域服务。具体分三种场景：
-
-
 
 ### 1. 跨领域协调
 
@@ -31,8 +27,6 @@ async def get_relation_users(self, role_repo: RoleRepository, role_ids: list[int
 ```
 
 **判断标准**：逻辑涉及多个对象，且无法合理地归入其中任何一个实体的职责。
-
-
 
 ### 2. 调用三方服务
 
@@ -57,8 +51,6 @@ class SMTPEmailService(BaseService):
 
 **判断标准**：逻辑是"调用外部能力并转换其入参/出参"，与具体业务实体无关。
 
-
-
 ### 3. 复杂业务计算
 
 涉及**多实体状态、跨仓储数据的计算或规则校验**时，放入领域服务。
@@ -76,25 +68,17 @@ async def validate_user_permission(
 
 **判断标准**：计算需要读取多个数据源或应用多条规则，写成实体方法会导致实体臃肿。
 
-
-
 ## 什么情况不写领域服务
 
 - **单实体简单操作**： 写在实体方法里；
 - **纯数据库读写**：属于仓储职责；
 - **用例编排与事务边界**：属于 `application/` 层，领域服务不管理 HTTP 会话与请求上下文。
 
-
-
 ## 编写约定
 
 - 每个实现类用 `@domain_service_factory.autowire("{module}_domain_service", scope=BeanScope.PROTOTYPE.value)` 注册；
 
 - 服务方法不直接返回 ORM 对象，返回实体/值对象/字典；
-
-  
-
-
 
 ## 新增领域服务的流程
 

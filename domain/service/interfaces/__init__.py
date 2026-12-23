@@ -5,5 +5,5 @@
 @File    : __init__.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 跨领域规则与业务能力的稳定服务契约
+@Desc    : Stable service contracts for cross-domain rules and business capabilities
 """

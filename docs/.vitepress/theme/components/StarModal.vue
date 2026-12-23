@@ -55,7 +55,7 @@ onUnmounted(() => {
             ×
           </button>
 
-          <!-- 动画星星区域 -->
+          <!-- Animated star showcase -->
           <div class="star-modal-stage">
             <span class="spark spark-1">✦</span>
             <span class="spark spark-2">✦</span>
@@ -128,7 +128,7 @@ onUnmounted(() => {
   color: var(--vp-c-text-1);
 }
 
-/* ========== 动画舞台 ========== */
+/* ========== Animation Stage ========== */
 .star-modal-stage {
   position: relative;
   height: 96px;
@@ -181,7 +181,7 @@ onUnmounted(() => {
   color: var(--vp-c-text-2);
 }
 
-/* ========== 按钮 ========== */
+/* ========== Action Buttons ========== */
 .star-modal-actions {
   display: flex;
   gap: 12px;
@@ -238,7 +238,7 @@ onUnmounted(() => {
   border-color: rgba(255, 255, 255, 0.35);
 }
 
-/* ========== 过渡与关键帧动画 ========== */
+/* ========== Transitions & Keyframes ========== */
 .star-modal-enter-active .star-modal-card {
   transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s ease;
 }

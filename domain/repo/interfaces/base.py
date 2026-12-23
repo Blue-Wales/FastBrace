@@ -5,38 +5,39 @@
 @File    : base.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 基础仓储接口
+@Desc    : Base repository protocol interface
 """
 
 from typing import Protocol
 
 
 class IBaseRepository(Protocol):
-    """所有仓储可复用的基础持久化契约。
+    """Base persistence contract shared by all repositories.
 
-    业务仓储可继承该 Protocol 以获得通用批量写入能力。具体数据库方言、
-    事务提交和异常转换由实现层负责。
+    Domain repositories can inherit this Protocol for common batch write
+    capabilities. Concrete database dialects, transaction commits, and
+    exception translation are handled by the implementation layer.
     """
 
     def batch_upsert(self, model, data_list: list[dict], on_duplicate_key_list: list[str]) -> int:
-        """批量插入数据，冲突时更新指定字段。
+        """Batch insert records, updating specified columns on unique key conflicts.
 
         Args:
-            model: 目标持久化模型类。
-            data_list: 待写入的字段映射列表。空列表的处理由具体实现约定。
-            on_duplicate_key_list: 唯一键冲突时需要使用新值更新的字段名列表。
+            model: Target persistence model class.
+            data_list: List of column mappings to insert. Empty list handling is defined by the implementation.
+            on_duplicate_key_list: Column names to update with new values on unique key conflict.
 
         Returns:
-            数据库报告的受影响行数。
+            Number of affected rows reported by the database.
 
         Raises:
-            SQLAlchemyError: 底层数据库执行失败且实现层未转换异常时抛出。
+            SQLAlchemyError: Raised if the underlying database execution fails and is not translated.
 
         Notes:
-            该方法只执行写入，不负责提交事务。
+            This method only executes the write and does not commit the transaction.
         """
         ...
 
     def flush(self) -> None:
-        """将当前会话中挂起的变更同步到数据库，但不提交事务。"""
+        """Flush pending changes in the current session to the database without committing."""
         ...

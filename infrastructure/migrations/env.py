@@ -30,12 +30,12 @@ if config.config_file_name is not None:
 # from myapp import mymodel
 # target_metadata = mymodel.Base.metadata
 
-# 将项目根目录添加到路径中
+# Add project root to sys.path
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 from infrastructure.utils.database import Base  # noqa: E402
 
-# 导入所有模型确保它们被Base.metadata收录
+# Import all ORM models so they are registered on Base.metadata
 auto_load_modules(["infrastructure.models"])
 
 target_metadata = Base.metadata
@@ -77,10 +77,10 @@ def run_migrations_online() -> None:
     and associate a connection with the context.
 
     """
-    # 获取配置但替换数据库URL
+    # Load Alembic ini config and override the database URL
     ini_config = config.get_section(config.config_ini_section, {})
 
-    # 使用从YAML配置中获取的URL
+    # Use database URL resolved from YAML settings
     ini_config["sqlalchemy.url"] = get_database_url()
 
     connectable = engine_from_config(

@@ -5,7 +5,7 @@
 @File    : user_request.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 用户相关请求体模型
+@Desc    : User request body models
 """
 
 import datetime
@@ -18,7 +18,7 @@ from infrastructure.utils.rsa_utils import rsa_password_validator
 
 
 class EditUserRequest(BaseModel):
-    """编辑用户请求体"""
+    """Request body for updating a user."""
 
     nick_name: str | None = Field(title="昵称", default=None)
     name: str | None = Field(title="姓名", default=None)
@@ -39,7 +39,7 @@ class EditUserRequest(BaseModel):
 
 
 class CreateUserRequest(BaseModel):
-    """新增用户请求体"""
+    """Request body for creating a user."""
 
     nick_name: str = Field(title="昵称")
     name: str = Field(title="姓名")
@@ -58,12 +58,12 @@ class CreateUserRequest(BaseModel):
     @field_validator("password")
     @classmethod
     def validate_password(cls, v: str) -> str:
-        """验证并自动解密密码"""
+        """Validate and automatically decrypt password."""
         return rsa_password_validator(v)
 
 
 class EditUserPasswordRequest(BaseModel):
-    """修改用户密码请求体"""
+    """Request body for changing a user's password."""
 
     old_password: str = Field(title="旧密码")
     password: str = Field(title="新密码")
@@ -72,12 +72,12 @@ class EditUserPasswordRequest(BaseModel):
     @field_validator("old_password", "password", "password_confirm")
     @classmethod
     def validate_passwords(cls, v: str) -> str:
-        """验证并自动解密所有密码字段"""
+        """Validate and automatically decrypt all password fields."""
         return rsa_password_validator(v)
 
 
 class LoginRequest(BaseModel):
-    """登录请求模型 - 展示RSA密码字段的使用"""
+    """Login request model demonstrating RSA password decryption."""
 
     username: str = Field(title="用户名", description="用户登录名")
     password: str = Field(title="密码", description="支持明文或RSA加密密码，系统会自动解密")
@@ -86,18 +86,18 @@ class LoginRequest(BaseModel):
     @field_validator("password")
     @classmethod
     def validate_password(cls, v: str) -> str:
-        """验证并自动解密密码"""
+        """Validate and automatically decrypt password."""
         return rsa_password_validator(v)
 
 
 class RefreshTokenRequest(BaseModel):
-    """刷新令牌请求体"""
+    """Request body for refreshing an access token."""
 
     refresh_token: str = Field(title="刷新token")
 
 
 class GetUsersRequest(PageRequest):
-    """分页获取用户列表请求体"""
+    """Request body for paginated user list query."""
 
     page: int = Field(default=1, description="页码", gt=0)
     page_size: int = Field(default=10, description="每页条数", gt=0, le=100)
@@ -108,26 +108,26 @@ class GetUsersRequest(PageRequest):
 
 
 class GetUserNameListRequest(BaseModel):
-    """获取用户名称列表请求体"""
+    """Request body for querying user name choices."""
 
     name: str | None = Field(default=None, description="用户名")
 
 
 class EditUserStatusRequest(BaseModel):
-    """修改用户状态请求体"""
+    """Request body for batch updating user status."""
 
     entity_id_list: list[int] = Field(title="用户id列表", alias="user_id_list")
     status: bool = Field(title="状态")
 
 
 class RoleLoginRequest(BaseModel):
-    """角色切换请求体"""
+    """Request body for switching the active role."""
 
     role_id: int = Field(..., title="角色ID", description="要切换到的角色ID")
 
 
 class CrmUpdateCustomerConsultantRequest(BaseModel):
-    """更新客户顾问请求体"""
+    """Request body for updating a customer's consultant."""
 
     mobile: str = Field(title="新顾问手机号")
     customer_id: int = Field(title="客户id")

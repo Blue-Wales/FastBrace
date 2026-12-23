@@ -15,17 +15,17 @@ from datetime import datetime
 
 
 class IdGenerator(ABC):
-    """ID生成策略接口"""
+    """ID generation strategy interface."""
 
     @abstractmethod
     def __call__(self) -> str:
-        """生成唯一ID"""
+        """Generate a unique ID."""
         pass
 
     @property
     @abstractmethod
     def id_type(self):
-        """返回id数据类型"""
+        """Return the generated ID data type."""
         pass
 
 
@@ -33,19 +33,19 @@ class SnowflakeIDGenerator(IdGenerator):
     _instance = None
     _lock = threading.Lock()
 
-    # 雪花算法参数配置 - 生成8-10位数字ID，8-10位数字范围: 10,000,000 ~ 9,999,999,999
-    # 使用相对时间戳(从当天开始) + 序列号 + 随机数的方式
-    _EPOCH = None  # 每天重置纪元时间
-    _WORKER_ID_BITS = 2  # 机器ID位数2位(0-3)
-    _DATACENTER_ID_BITS = 2  # 数据中心ID位数2位(0-3)
-    _SEQUENCE_BITS = 8  # 序列号位数8位(0-255)
+    # Snowflake parameters: generates 8-10 digit numeric IDs (range: 10,000,000 ~ 9,999,999,999)
+    # Uses relative timestamp (since start of day) + sequence + datacenter/worker IDs
+    _EPOCH = None  # Daily epoch reset at midnight
+    _WORKER_ID_BITS = 2  # Worker ID bits: 2 bits (0-3)
+    _DATACENTER_ID_BITS = 2  # Datacenter ID bits: 2 bits (0-3)
+    _SEQUENCE_BITS = 8  # Sequence bits: 8 bits (0-255)
 
     def __new__(cls, worker_id=0, datacenter_id=0):
-        """单例模式实现"""
+        """Singleton implementation."""
         if not cls._instance:
             with cls._lock:
                 if not cls._instance:
-                    # 校验ID范围
+                    # Validate ID ranges
                     max_worker = (1 << cls._WORKER_ID_BITS) - 1
                     max_dc = (1 << cls._DATACENTER_ID_BITS) - 1
                     if worker_id > max_worker or worker_id < 0:
@@ -58,7 +58,7 @@ class SnowflakeIDGenerator(IdGenerator):
                     cls._instance.datacenter_id = datacenter_id
                     cls._instance.sequence = 0
                     cls._instance.last_timestamp = -1
-                    # 位移计算
+                    # Bit shift offsets
                     cls._instance._timestamp_shift = (
                         cls._SEQUENCE_BITS + cls._WORKER_ID_BITS + cls._DATACENTER_ID_BITS
                     )
@@ -68,17 +68,17 @@ class SnowflakeIDGenerator(IdGenerator):
         return cls._instance
 
     def _get_daily_epoch(self):
-        """获取当天0点的时间戳"""
+        """Get the midnight timestamp for the current day."""
         now = datetime.now()
         today = now.replace(hour=0, minute=0, second=0, microsecond=0)
         return int(today.timestamp())
 
     def _current_time(self):
-        """获取当前秒级时间戳"""
+        """Get the current Unix timestamp in seconds."""
         return int(time.time())
 
     def _wait_next_second(self, last_timestamp):
-        """等待到下一秒"""
+        """Wait until the next second."""
         timestamp = self._current_time()
         while timestamp <= last_timestamp:
             time.sleep(0.01)
@@ -86,33 +86,33 @@ class SnowflakeIDGenerator(IdGenerator):
         return timestamp
 
     def __call__(self):
-        """生成全局唯一ID (8-10位数字)"""
-        with self._lock:  # 线程安全锁
+        """Generate a globally unique ID (8-10 digits)."""
+        with self._lock:  # Thread-safety lock
             timestamp = self._current_time()
             daily_epoch = self._get_daily_epoch()
 
-            # 时钟回拨检测
+            # Clock rollback check
             if timestamp < self.last_timestamp:
                 raise ValueError(
                     f"时钟回拨异常，拒绝生成ID。回拨时间：{self.last_timestamp - timestamp}s"
                 )
 
-            # 同一秒内序列递增
+            # Increment sequence within the same second
             if timestamp == self.last_timestamp:
                 self.sequence = (self.sequence + 1) & self._sequence_mask
-                if self.sequence == 0:  # 当前秒序列号耗尽
+                if self.sequence == 0:  # Sequence exhausted for the current second
                     timestamp = self._wait_next_second(self.last_timestamp)
             else:
                 self.sequence = 0
 
             self.last_timestamp = timestamp
 
-            # 计算当天经过的秒数 (0-86399，需要17位二进制)
+            # Elapsed seconds since midnight (0-86399, requires 17 bits)
             seconds_of_day = timestamp - daily_epoch
 
-            # 组合生成ID
-            # 当天秒数(17位) + 数据中心(2位) + 机器ID(2位) + 序列号(8位) = 29位
-            # 最大值为 2^29 - 1 = 536,870,911 (9位数字)
+            # Assemble ID:
+            # seconds_of_day (17 bits) + datacenter_id (2 bits) + worker_id (2 bits) + sequence (8 bits) = 29 bits
+            # Max value: 2^29 - 1 = 536,870,911 (9 digits)
             return (
                 (seconds_of_day << self._timestamp_shift)
                 | (self.datacenter_id << self._datacenter_shift)
@@ -127,10 +127,7 @@ class SnowflakeIDGenerator(IdGenerator):
 
 class FileIDGenerator(IdGenerator):
     def __call__(self):
-        """
-        随机生成文件名称
-        :return:
-        """
+        """Generate a random timestamped file ID."""
         timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
         return f"{timestamp}_{random.randint(100, 999)}"
 
@@ -139,6 +136,6 @@ class FileIDGenerator(IdGenerator):
         return str
 
 
-# 使用示例
+# Usage example
 if __name__ == "__main__":
     pass

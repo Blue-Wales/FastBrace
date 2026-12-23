@@ -5,7 +5,7 @@
 @File    : json_response.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 基础 JSON 响应体模型
+@Desc    : Base JSON response body models
 """
 
 from typing import Any
@@ -14,13 +14,13 @@ from pydantic import BaseModel, Field, field_validator
 
 
 class BaseResponseModel(BaseModel):
-    """基础返回体"""
+    """Base response body."""
 
     result: Any = Field(title="结果")
 
 
 class ResponseModel(BaseModel):
-    """标准返回体"""
+    """Standard response body."""
 
     code: int = Field(default=200, title="状态码")
     message: str = Field(default="success", title="状态信息")
@@ -28,7 +28,7 @@ class ResponseModel(BaseModel):
 
 
 class ResponseListModel(BaseModel):
-    """列表返回体"""
+    """List response body."""
 
     code: int = Field(default=200, title="状态码")
     message: str = Field(default="success", title="状态信息")
@@ -36,7 +36,7 @@ class ResponseListModel(BaseModel):
 
 
 class PagedDataModel(BaseModel):
-    """分页数据模型"""
+    """Paginated data payload model."""
 
     total: int = Field(default=0, title="总记录数")
     page: int = Field(default=1, title="当前页码")
@@ -52,7 +52,7 @@ class PagedDataModel(BaseModel):
 
 
 class PaginationResponseModel(BaseModel):
-    """分页专用返回体"""
+    """Paginated response body."""
 
     code: int = Field(default=200, title="状态码")
     message: str = Field(default="success", title="状态信息")

@@ -14,9 +14,7 @@ from infrastructure.utils.database import Base
 
 
 class Department(Base):
-    """
-    部门数据模型类
-    """
+    """Department ORM model."""
 
     __tablename__ = "departments"
     id = Column(Integer, primary_key=True, autoincrement=True)
@@ -25,9 +23,7 @@ class Department(Base):
 
 
 class DepartmentClosure(Base):
-    """
-    部门层级深度模型类
-    """
+    """Department hierarchy closure table ORM model."""
 
     __tablename__ = "department_closure"
     ancestor = Column(BIGINT, primary_key=True, comment="祖先部门ID(实体id)", default="1")

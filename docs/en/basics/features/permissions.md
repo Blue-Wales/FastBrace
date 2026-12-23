@@ -12,29 +12,29 @@ FastBrace provides a fine-grained permission system based on **resources + opera
 
 ## File Locations
 
-| File | Description |
-|------|------|
-| `api/permission.py` | Permission management API routes |
-| `api/request_body/permission_request.py` | Permission request bodies |
-| `api/response_body/permission_response.py` | Permission response bodies |
-| `domain/service/permission_service.py` | Permission domain service |
-| `domain/entity/permission_resource.py` | Permission resource entity |
-| `domain/repo/permission_resource_repo.py` | Permission resource repository |
-| `infrastructure/models/permission_resources.py` | Permission resource database model |
-| `infrastructure/core/permissions_limit.py` | Permission verification decorators |
-| `db/create_permission_resources_table.sql` | SQL for creating the permission resource table |
+| File                                            | Description                                    |
+| ----------------------------------------------- | ---------------------------------------------- |
+| `api/permission.py`                             | Permission management API routes               |
+| `api/request_body/permission_request.py`        | Permission request bodies                      |
+| `api/response_body/permission_response.py`      | Permission response bodies                     |
+| `domain/service/permission_service.py`          | Permission domain service                      |
+| `domain/entity/permission_resource.py`          | Permission resource entity                     |
+| `domain/repo/permission_resource_repo.py`       | Permission resource repository                 |
+| `infrastructure/models/permission_resources.py` | Permission resource database model             |
+| `infrastructure/core/permissions_limit.py`      | Permission verification decorators             |
+| `db/create_permission_resources_table.sql`      | SQL for creating the permission resource table |
 
 ## API Endpoints
 
-| Method | Path | Description |
-|------|------|------|
-| GET | `/permissions/tree` | Get the permission tree (for role configuration) |
-| GET | `/permissions/role/{role_id}` | Get the permission tree of a specific role |
-| POST | `/permissions/role/save` | Save role permission configuration |
-| GET | `/permissions/role/{role_id}/detailed` | Get a role's fine-grained permissions (for the frontend) |
-| GET | `/permissions/user/detailed` | Get the current user's fine-grained permissions |
-| POST | `/permissions/validate` | Validate whether a user has a specific permission |
-| GET | `/permissions/system/info` | Get permission system info |
+| Method | Path                                   | Description                                              |
+| ------ | -------------------------------------- | -------------------------------------------------------- |
+| GET    | `/permissions/tree`                    | Get the permission tree (for role configuration)         |
+| GET    | `/permissions/role/{role_id}`          | Get the permission tree of a specific role               |
+| POST   | `/permissions/role/save`               | Save role permission configuration                       |
+| GET    | `/permissions/role/{role_id}/detailed` | Get a role's fine-grained permissions (for the frontend) |
+| GET    | `/permissions/user/detailed`           | Get the current user's fine-grained permissions          |
+| POST   | `/permissions/validate`                | Validate whether a user has a specific permission        |
+| GET    | `/permissions/system/info`             | Get permission system info                               |
 
 ## Usage
 

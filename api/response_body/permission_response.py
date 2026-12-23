@@ -5,16 +5,18 @@
 @File    : permission_response.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 权限相关响应体模型
+@Desc    : Permission response schemas
 """
 
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class PermissionTreeNodeResponse(BaseModel):
-    """权限树节点响应"""
+    """Permission tree node response."""
+
+    model_config = ConfigDict(from_attributes=True)
 
     entity_id: int = Field(title="实体ID")
     name: str = Field(title="节点名称")
@@ -39,12 +41,11 @@ class PermissionTreeNodeResponse(BaseModel):
         title="子节点", default_factory=list
     )
 
-    class Config:
-        from_attributes = True
-
 
 class DetailedPermissionNodeResponse(BaseModel):
-    """细粒度权限节点响应"""
+    """Detailed permission node response."""
+
+    model_config = ConfigDict(from_attributes=True)
 
     entity_id: int = Field(title="实体ID")
     name: str = Field(title="节点名称")
@@ -64,21 +65,18 @@ class DetailedPermissionNodeResponse(BaseModel):
     keep_alive: bool = Field(title="是否开启页面缓存", default=True)
     meta: dict[str, Any] | None = Field(title="前端路由扩展元数据", default=None)
     permission_level: int = Field(title="权限级别")
-    # module级别使用children
+    # Module-level nodes use children
     children: list["DetailedPermissionNodeResponse"] | None = Field(
         title="子节点", default_factory=list
     )
-    # action级别使用action字段
+    # Action-level nodes use action
     action: list["DetailedPermissionNodeResponse"] | None = Field(
         title="动作子节点", default_factory=list
     )
 
-    class Config:
-        from_attributes = True
-
 
 class PermissionSummaryResponse(BaseModel):
-    """权限摘要响应"""
+    """Permission summary response."""
 
     module_code: str = Field(title="模块代码")
     module_name: str = Field(title="模块名称")
@@ -86,7 +84,7 @@ class PermissionSummaryResponse(BaseModel):
 
 
 class SavePermissionResponse(BaseModel):
-    """保存权限响应"""
+    """Save permission response."""
 
     success: bool = Field(title="是否成功")
     message: str = Field(title="消息")
@@ -94,7 +92,7 @@ class SavePermissionResponse(BaseModel):
 
 
 class ValidatePermissionResponse(BaseModel):
-    """验证权限响应"""
+    """Validate permission response."""
 
     has_permission: bool = Field(title="是否有权限")
     module_code: str = Field(title="模块代码")
@@ -103,7 +101,7 @@ class ValidatePermissionResponse(BaseModel):
 
 
 class PermissionLevelInfo(BaseModel):
-    """权限级别信息"""
+    """Permission level metadata."""
 
     level: int = Field(title="级别")
     name: str = Field(title="级别名称")
@@ -111,11 +109,10 @@ class PermissionLevelInfo(BaseModel):
 
 
 class PermissionSystemInfoResponse(BaseModel):
-    """权限系统信息响应"""
+    """Permission system metadata response."""
+
+    model_config = ConfigDict(from_attributes=True)
 
     permission_levels: list[PermissionLevelInfo] = Field(title="权限级别信息")
     module_count: int = Field(title="模块数量")
     action_count: int = Field(title="动作数量")
-
-    class Config:
-        from_attributes = True

@@ -5,51 +5,49 @@
 @File    : department_response.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 部门相关响应体模型
+@Desc    : Department response schemas
 """
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class DepartmentInfoResponse(BaseModel):
-    """部门信息响应体"""
+    """Department info response."""
+
+    model_config = ConfigDict(populate_by_name=True)
 
     dept_id: int = Field(title="部门ID", coerce_numbers_to_str=True, alias="entity_id")
     name: str = Field(title="部门名称")
 
-    class Config:
-        populate_by_name = True
-
 
 class UpdateDepartmentResponse(DepartmentInfoResponse):
-    """更新部门信息响应体"""
+    """Response body for updating a department."""
 
     pass
 
 
 class CreateDepartmentResponse(DepartmentInfoResponse):
-    """创建部门信息响应体"""
+    """Response body for creating a department."""
 
     pass
 
 
 class DepartmentTreeResponse(BaseModel):
-    """部门树响应体"""
+    """Department tree response."""
+
+    model_config = ConfigDict(populate_by_name=True)
 
     dept_id: int = Field(title="部门ID", coerce_numbers_to_str=True, alias="entity_id")
     name: str = Field(title="部门名称")
     children: list["DepartmentTreeResponse"] = Field(default_factory=list, title="子部门")
 
-    class Config:
-        populate_by_name = True
 
-
-# 解决循环引用问题
+# Resolve self-referential forward reference
 DepartmentTreeResponse.model_rebuild()
 
 
 class DepartmentUserResponse(BaseModel):
-    """部门用户响应体"""
+    """Department user response body."""
 
     user_id: str = Field(title="用户ID")
     name: str = Field(title="用户名")

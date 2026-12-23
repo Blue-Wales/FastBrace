@@ -5,7 +5,7 @@
 @File    : user_service.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 用户领域服务
+@Desc    : User domain service
 """
 
 from domain.entity.role import RoleEntity
@@ -17,7 +17,7 @@ from infrastructure.core.enum_var import BeanScope
 
 @domain_service_factory.autowire("user_domain_service", scope=BeanScope.PROTOTYPE.value)
 class UserService(BaseService):
-    """用户查询与角色信息装配的领域服务实现。"""
+    """Domain service for querying users and assembling role details."""
 
     def __init__(
         self,
@@ -38,7 +38,7 @@ class UserService(BaseService):
         page: int | None = None,
         page_size: int | None = None,
     ):
-        """组合用户查询结果与角色映射。"""
+        """Query users and attach their corresponding role entities."""
         users, total = await user_repo.list(
             name=name,
             mobile=mobile,
@@ -50,7 +50,7 @@ class UserService(BaseService):
         )
         user_ids = [user.entity_id for user in users]
         user_role_map = await user_repo.user_role_relations(user_ids=user_ids)
-        # 给用户实体添加角色信息
+        # Attach role entities to each user
         [
             user_entity.add_roles_info(user_role_map.get(user_entity.entity_id, []), role_info)
             for user_entity in users

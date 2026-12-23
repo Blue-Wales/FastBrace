@@ -2,13 +2,9 @@
 
 This document describes in detail the use cases, directory structure, and writing conventions of `domain/service/`.
 
-
-
 ## When to Write a Domain Service
 
 Domain services carry business logic that **does not belong to a single entity**. Consider a domain service only when a use case cannot fit into any entity's method. There are three specific scenarios:
-
-
 
 ### 1. Cross-Domain Coordination
 
@@ -31,8 +27,6 @@ async def get_relation_users(self, role_repo: RoleRepository, role_ids: list[int
 ```
 
 **Criterion**: the logic involves multiple objects and cannot reasonably be assigned to any single entity's responsibility.
-
-
 
 ### 2. Calling Third-Party Services
 
@@ -57,8 +51,6 @@ class SMTPEmailService(BaseService):
 
 **Criterion**: the logic is "invoke an external capability and adapt its input/output", independent of any specific business entity.
 
-
-
 ### 3. Complex Business Computations
 
 When the logic involves **multi-entity state, computations across repositories, or rule validation**, put it in a domain service.
@@ -76,24 +68,17 @@ async def validate_user_permission(
 
 **Criterion**: the computation needs to read multiple data sources or apply multiple rules; writing it as entity methods would bloat the entities.
 
-
-
 ## When NOT to Write a Domain Service
 
 - **Simple single-entity operations**: write them as entity methods;
 - **Pure database reads/writes**: the repository's responsibility;
 - **Use case orchestration and transaction boundaries**: they belong to the `application/` layer; domain services do not manage HTTP sessions or request context.
 
-
-
 ## Writing Conventions
 
 - Register each implementation class with `@domain_service_factory.autowire("{module}_domain_service", scope=BeanScope.PROTOTYPE.value)`;
 
 - Service methods do not return ORM objects directly; return entities/value objects/dicts;
-
-
-
 
 ## Flow for Adding a New Domain Service
 

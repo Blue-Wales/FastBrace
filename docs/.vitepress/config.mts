@@ -1,34 +1,33 @@
 import { defineConfig } from 'vitepress'
 
-// https://vitepress.dev/zh/guide/routing
-// 站点采用「基于文件的路由」：源目录为 docs/，中文文档通过 rewrites 重写为
-// 语义化路由（源文件不移动）；英文文档位于 docs/en/ 下，路由与最终路径一致。
-// 多语言：根路径为简体中文，/en/ 前缀为英文（见 locales 配置）。
+// https://vitepress.dev/guide/routing
+// File-based routing: source directory is docs/. Chinese docs under docs/cn/ are mapped
+// to semantic URLs via rewrites; English docs live under docs/en/.
+// Multi-language: root path is Simplified Chinese, /en/ prefix is English.
 export default defineConfig({
   title: 'FastBrace',
   description:
     '基于FastAPI的中后台高性能框架：DDD 分层架构、可靠代码生成与生产级 API',
   cleanUrls: true,
-  // 暂时下线加入群聊页面与生态中的项目实战页，保留源文件以便后续恢复
+  // Temporarily exclude WeChat group and showcase project pages while keeping source files
   srcExclude: ['**/community/wechat.md', '**/practice/projects.md'],
 
-  // 直接复用仓库根目录 assets/ 作为静态资源目录，避免重复拷贝图片
+  // Reuse repository root assets/ as publicDir to avoid duplicating images
   vite: {
     publicDir: '../assets'
   },
 
-  // 路由重写：中文源文件路径 --> 站点路由
-  // 中文文档位于 docs/cn/ 下，通过 rewrites 映射为语义化 URL
+  // Route rewrites: Chinese source paths -> semantic site routes
   rewrites: {
-    // 项目介绍
+    // Introduction
     'cn/intro/about.md': 'intro/about.md',
     'cn/intro/getting-started.md': 'intro/getting-started.md',
     'cn/intro/why-FastBrace.md': 'intro/why-FastBrace.md',
-    // 基础
+    // Basics
     'cn/basics/tech-stack.md': 'basics/tech-stack.md',
     'cn/basics/project-structure.md': 'basics/project-structure.md',
     'cn/basics/docs-dev-deploy.md': 'basics/docs-dev-deploy.md',
-    // 基础 - 功能概览
+    // Basics - Feature overview
     'cn/basics/features/login.md': 'basics/features/login.md',
     'cn/basics/features/users.md': 'basics/features/users.md',
     'cn/basics/features/roles.md': 'basics/features/roles.md',
@@ -36,7 +35,7 @@ export default defineConfig({
     'cn/basics/features/files.md': 'basics/features/files.md',
     'cn/basics/features/events.md': 'basics/features/events.md',
     'cn/basics/features/cron-jobs.md': 'basics/features/cron-jobs.md',
-    // 进阶 - 架构指南
+    // Advanced - Architecture guide
     'cn/advanced/architecture/api-layer.md': 'advanced/architecture/api-layer.md',
     'cn/advanced/architecture/application-layer.md': 'advanced/architecture/application-layer.md',
     'cn/advanced/architecture/domain-layer.md': 'advanced/architecture/domain-layer.md',
@@ -46,7 +45,7 @@ export default defineConfig({
     'cn/advanced/architecture/domain/domain-value-object.md': 'advanced/architecture/domain-value-object.md',
     'cn/advanced/architecture/infrastructure/infrastructure-core.md': 'advanced/architecture/infrastructure-core.md',
     'cn/advanced/architecture/infrastructure/infrastructure-config.md': 'advanced/architecture/infrastructure-config.md',
-    // 进阶 - 功能指南
+    // Advanced - Feature guides
     'cn/advanced/permission.md': 'advanced/permission.md',
     'cn/advanced/events.md': 'advanced/events.md',
     'cn/advanced/cron-jobs.md': 'advanced/cron-jobs.md',
@@ -54,25 +53,25 @@ export default defineConfig({
     'cn/advanced/log-monitoring.md': 'advanced/log-monitoring.md',
     'cn/advanced/encryption.md': 'advanced/encryption.md',
     'cn/advanced/templates.md': 'advanced/templates.md',
-    // 进阶 - 工程化
+    // Advanced - Engineering
     'cn/advanced/engineering/skill.md': 'advanced/engineering/skill.md',
     'cn/advanced/engineering/mcp.md': 'advanced/engineering/mcp.md',
     'cn/advanced/engineering/lint-and-style.md': 'advanced/engineering/lint-and-style.md',
     'cn/advanced/engineering/deployment-guide.md': 'advanced/engineering/deployment-guide.md',
     'cn/advanced/engineering/cicd-pipeline.md': 'advanced/engineering/cicd-pipeline.md',
-    // 生态（项目实战页暂时隐藏，保留源文件以便后续恢复）
+    // Ecosystem (showcase projects temporarily hidden)
     // 'cn/practice/projects.md': 'practice/projects.md',
     'cn/practice/vben-admin.md': 'practice/vben-admin.md',
     'cn/practice/pure-admin.md': 'practice/pure-admin.md',
     'cn/practice/arco-admin.md': 'practice/arco-admin.md',
     'cn/practice/shadcn-admin.md': 'practice/shadcn-admin.md',
     'cn/practice/框架ai能力测试.md': 'practice/ai-capability-test.md',
-    // 社区与支持
+    // Community & support
     'cn/community/support.md': 'community/support.md',
     'cn/community/sponsor.md': 'community/sponsor.md'
   },
 
-  // 跨语言共享的主题配置
+  // Shared theme configuration across locales
   themeConfig: {
     logo: {
       src: '/FastBrace-hero-logo.png',
@@ -88,7 +87,7 @@ export default defineConfig({
   },
 
   locales: {
-    // ============ 简体中文（根路径） ============
+    // ============ Simplified Chinese (root) ============
     root: {
       label: '简体中文',
       lang: 'zh-CN',
@@ -102,9 +101,9 @@ export default defineConfig({
           { text: '更新日志', link: '/changelog/' }
         ],
 
-        // 侧边栏：六大分组，支持折叠
+        // Sidebar: six collapsible groups
         sidebar: [
-          // 项目介绍
+          // Introduction
           {
             text: '项目介绍',
             collapsed: true,
@@ -114,7 +113,7 @@ export default defineConfig({
               { text: '快速开始', link: '/intro/getting-started' }
             ]
           },
-          // 基础
+          // Basics
           {
             text: '基础',
             collapsed: false,
@@ -137,7 +136,7 @@ export default defineConfig({
               }
             ]
           },
-          // 进阶
+          // Advanced
           {
             text: '进阶',
             collapsed: true,
@@ -183,12 +182,12 @@ export default defineConfig({
               }
             ]
           },
-          // 生态
+          // Ecosystem
           {
             text: '生态',
             collapsed: false,
             items: [
-              // 暂时隐藏项目实战页，保留源文件以便后续恢复
+              // Temporarily hidden; source file preserved for future restoration
               // { text: '项目实战', link: '/practice/projects' },
               { text: '对接 Vben Admin', link: '/practice/vben-admin' },
               { text: '对接 Pure Admin', link: '/practice/pure-admin' },
@@ -197,7 +196,7 @@ export default defineConfig({
               { text: '框架 AI 能力测试', link: '/practice/ai-capability-test' }
             ]
           },
-          // 社区与支持
+          // Community & support
           {
             text: '社区与支持',
             collapsed: true,
@@ -206,7 +205,7 @@ export default defineConfig({
               { text: '赞助', link: '/community/sponsor' }
             ]
           },
-          // 更新日志
+          // Changelog
           {
             text: '更新日志',
             collapsed: true,
@@ -214,7 +213,7 @@ export default defineConfig({
           }
         ],
 
-        // 本地搜索
+        // Local search
         search: {
           provider: 'local',
           options: {
@@ -233,24 +232,18 @@ export default defineConfig({
           }
         },
 
-        // 页面大纲（右侧）
+        // Page outline (right sidebar)
         outline: { level: [2, 3], label: '本页目录' },
-        // 允许大纲折叠
         outlineTitle: '目录',
-        // 文档底部导航
         docFooter: { prev: '上一篇', next: '下一篇' },
-        // 最后更新时间
         lastUpdated: { text: '最后更新于' },
-        // 返回顶部
         returnToTopLabel: '回到顶部',
-        // 侧边栏菜单标签
         sidebarMenuLabel: '菜单',
-        // 主题切换标签
         darkModeSwitchLabel: '主题'
       }
     },
 
-    // ============ 英文（/en/ 前缀） ============
+    // ============ English (/en/ prefix) ============
     en: {
       label: 'English',
       lang: 'en-US',
@@ -377,7 +370,7 @@ export default defineConfig({
           }
         ],
 
-        // 本地搜索
+        // Local search
         search: {
           provider: 'local'
         },

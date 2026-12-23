@@ -5,7 +5,7 @@
 @File    : role_res_model.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 角色相关响应模型
+@Desc    : Role response models
 """
 
 from datetime import datetime
@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 
 
 class RoleInfoModel(BaseModel):
-    """角色信息响应模型"""
+    """Role info response model."""
 
     role_id: int = Field(title="角色ID", coerce_numbers_to_str=True)
     code: str = Field(title="角色唯一编码")
@@ -23,7 +23,7 @@ class RoleInfoModel(BaseModel):
 
 
 class RoleUsersItemModel(BaseModel):
-    """角色用户列表响应模型"""
+    """Role user list item response model."""
 
     name: str = Field(title="用户名")
     nick_name: str = Field(title="昵称")
@@ -35,7 +35,7 @@ class RoleUsersItemModel(BaseModel):
 
 
 class RoleTreeModel(BaseModel):
-    """角色树响应模型"""
+    """Role tree response model."""
 
     role_id: int = Field(title="角色ID", coerce_numbers_to_str=True)
     code: str = Field(title="角色唯一编码")

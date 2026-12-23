@@ -14,14 +14,13 @@ from typing import Any
 
 
 def import_class(module_path: str, class_name: str | None = None) -> Any:
-    """根据形如"a.b.c"的路径获取一个已定义的类
+    """Import a class by dotted path (e.g. "a.b.c").
 
-    如果目标路径或类不存在，则返回None
+    Returns None if the target module or class does not exist.
 
-    :param module_path: 模块路径，如：a.b.c
-    :param class_name: 类名，如果传None，则以module_path的最后一段作为类名
-        如：a.b.ClassB，则取a.b为模块路径，ClassB为类名
-    :return:
+    :param module_path: Dotted module path, e.g. "a.b.c"
+    :param class_name: Class name; if None, uses the last segment of module_path
+    :return: Imported class or None
     """
     try:
         __import__(module_path)
@@ -41,11 +40,12 @@ def import_class(module_path: str, class_name: str | None = None) -> Any:
 
 
 class NeedImplemented:
-    """
-    使用该类标识未继承的类属性
+    """Sentinel for class attributes that subclasses must override.
 
-    配合ClsAttrCheckMixin类，被标记的属性若子类未继承，则会抛出NotImplementedError异常
-    如：
+    Used together with ClsAttrCheckMixin; raises NotImplementedError if a
+    concrete subclass does not override the marked attribute.
+
+    Example:
         class Base(ABC, ClsAttrCheckMixin):
             attr1 = NeedImplemented()
 
@@ -55,11 +55,11 @@ class NeedImplemented:
 
 
 class ClsAttrCheckMixin:
-    """Mixin类，为类赋予检测子类是否继承指定类属性的能力
+    """Mixin that verifies subclasses override required class attributes.
 
-    !!! 注：父类必须以Base开头，当继承此类的类名不以Base开头时，
-    会检查类中为NeedImplemented类型的类属性，检查到该属性则会抛出异常
-
+    Note: Abstract/base classes must be named with a "Base" prefix. Any
+    subclass whose name does not start with "Base" is checked for attributes
+    still set to NeedImplemented, raising NotImplementedError if found.
     """
 
     def __init_subclass__(cls, **kwargs):
@@ -77,7 +77,7 @@ class ClsAttrCheckMixin:
 
 
 class Factory:
-    """工厂类"""
+    """Class registry factory."""
 
     def __init__(self):
         self.cls_map = {}
@@ -99,13 +99,10 @@ class Factory:
         return cls(*args, **kwargs)
 
     def register(self, cls_name: Any, cls: str | Any) -> None:
-        """注册类
+        """Register a class under cls_name.
 
-        :param cls_name: 类注册名
-        :param cls: 注册类，两种方式：
-            1.直接传类
-            2.传递类的路径，如：a.b.ClassB
-        :return:
+        :param cls_name: Registration key
+        :param cls: Either the class object directly or a dotted import path (e.g. "a.b.ClassB")
         """
         if isinstance(cls, str):
             cls = import_class(cls)
@@ -117,13 +114,12 @@ class Factory:
 
 
 def build_fac(identifier: str, *base_classes: type) -> Callable:
-    """工厂方法生成器
+    """Build a Factory populated with all direct subclasses of the given base classes.
 
-    基于基类生成所有自子类的工厂方法
+    Note: All subclasses must be imported before calling this function so they
+    can be discovered via ``__subclasses__()``.
 
-    **注意！！**： 使用该方法构造工厂类需要先导入所有已继承该基类的子类，这样才能找到所有子类并注册
-
-    :param identifier: 类属性标志位，用于索引子类，如：
+    :param identifier: Class attribute name used as the registration key, e.g.:
         class A:
             __id__ = ''
 
@@ -133,11 +129,11 @@ def build_fac(identifier: str, *base_classes: type) -> Callable:
         class C(A):
             __id__ = 'class C'
 
-        fac = gen_fac('__id__', A)
+        fac = build_fac('__id__', A)
         b = fac('class B')
         b_cls = fac.get_class('class B')
-    :param base_classes: Base class
-    :return: factory function
+    :param base_classes: Base classes whose subclasses will be registered
+    :return: Populated Factory instance
     """
     subclasses = []
     for parent_cls in base_classes:
@@ -175,7 +171,7 @@ class Publisher:
 
 
 class Observer(ABC):
-    # ！！该属性用于识别需要执行的通知，子类继承需要重写
+    # Subclasses must override this tuple to declare subscribed channels
     channels = ()
 
     @abstractmethod
@@ -195,7 +191,7 @@ class DataDescriptor:
 
 
 class SingletonMeta(type):
-    """单例模式元类"""
+    """Singleton metaclass."""
 
     def __init__(cls, *args, **kwargs):
         cls.__instance = None
@@ -208,7 +204,7 @@ class SingletonMeta(type):
 
 
 class ABCSingletonMeta(ABCMeta):
-    """单例模式元类"""
+    """Singleton metaclass."""
 
     def __init__(cls, *args, **kwargs):
         cls.__instance = None

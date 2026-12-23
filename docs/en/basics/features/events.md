@@ -12,15 +12,15 @@ FastBrace ships with an event bus system based on **domain events**, supporting 
 
 ## File Locations
 
-| File | Description |
-|------|------|
-| `infrastructure/events/base.py` | Event base classes (DomainEvent, BaseEventHandler, BaseEventBus) |
-| `infrastructure/events/event_bus_service.py` | Event bus service (singleton, core dispatch) |
-| `infrastructure/events/memory.py` | In-memory event bus implementation |
-| `infrastructure/events/celery.py` | Celery event bus implementation |
-| `domain/events/user_events.py` | User domain event definitions |
-| `event_handlers/email_send_handler.py` | Example email event handler |
-| `entrance/event_bus.py` | Event bus startup entry point |
+| File                                         | Description                                                      |
+| -------------------------------------------- | ---------------------------------------------------------------- |
+| `infrastructure/events/base.py`              | Event base classes (DomainEvent, BaseEventHandler, BaseEventBus) |
+| `infrastructure/events/event_bus_service.py` | Event bus service (singleton, core dispatch)                     |
+| `infrastructure/events/memory.py`            | In-memory event bus implementation                               |
+| `infrastructure/events/celery.py`            | Celery event bus implementation                                  |
+| `domain/events/user_events.py`               | User domain event definitions                                    |
+| `event_handlers/email_send_handler.py`       | Example email event handler                                      |
+| `entrance/event_bus.py`                      | Event bus startup entry point                                    |
 
 ## Usage
 

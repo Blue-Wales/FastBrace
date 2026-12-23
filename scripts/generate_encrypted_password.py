@@ -5,13 +5,13 @@
 @File    : generate_encrypted_password.py
 @Author  : Blue-Wales
 @Date    : 2026-08-25
-@Desc    : RSA 密码加密工具，用于生成接口测试所需的加密密码
+@Desc    : RSA password encryption utility for generating encrypted passwords for API testing
 
-用法:
-    python scripts/generate_encrypted_password.py                        # 交互式
-    python scripts/generate_encrypted_password.py -p "mypassword"        # 加密单个密码
-    python scripts/generate_encrypted_password.py -p p1 p2 p3            # 批量加密
-    python scripts/generate_encrypted_password.py -f in.txt -o out.txt   # 从文件读取
+Usage:
+    python scripts/generate_encrypted_password.py                        # Interactive mode
+    python scripts/generate_encrypted_password.py -p "mypassword"        # Encrypt a single password
+    python scripts/generate_encrypted_password.py -p p1 p2 p3            # Batch encryption
+    python scripts/generate_encrypted_password.py -f in.txt -o out.txt   # Read passwords from file
 """
 
 import argparse
@@ -19,7 +19,7 @@ import getpass
 import sys
 from pathlib import Path
 
-# 保证从任意目录运行脚本时都能导入项目内的 infrastructure 包
+# Ensure project packages (e.g., infrastructure) are importable from any working directory
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from loguru import logger
@@ -31,7 +31,7 @@ LOGIN_URL = "http://localhost:8000/login"
 
 
 def encrypt_password(password: str, show_details: bool = False) -> str | None:
-    """RSA 加密密码；RSA 未启用时返回明文，加密失败返回 None。"""
+    """Encrypt password with RSA; return plaintext if RSA is disabled, or None on failure."""
     if not app_settings.rsa.enabled:
         logger.warning("RSA 加密未启用，将返回明文密码")
         return password
@@ -52,7 +52,7 @@ def encrypt_password(password: str, show_details: bool = False) -> str | None:
 
 
 def _print_curl_example(encrypted: str) -> None:
-    """打印 curl 调用示例。"""
+    """Print a sample curl command for login testing."""
     print("\ncurl 测试示例:")
     print(f"curl -X POST {LOGIN_URL} \\")
     print('  -F "username=your_username" \\')
@@ -60,7 +60,7 @@ def _print_curl_example(encrypted: str) -> None:
 
 
 def interactive_mode() -> None:
-    """交互式加密模式。"""
+    """Run interactive password encryption mode."""
     if not app_settings.rsa.enabled:
         logger.warning("RSA 加密未启用，请检查配置文件中的 rsa.enabled 设置")
         return
@@ -83,7 +83,7 @@ def interactive_mode() -> None:
 
 
 def batch_mode(passwords: list[str]) -> None:
-    """批量加密模式。"""
+    """Run batch password encryption mode."""
     results: list[tuple[str, str]] = []
     for password in passwords:
         encrypted = encrypt_password(password)
@@ -97,7 +97,7 @@ def batch_mode(passwords: list[str]) -> None:
 
 
 def file_mode(input_file: str, output_file: str | None = None) -> None:
-    """从文件读取密码列表并加密。"""
+    """Read passwords from a file and encrypt each entry."""
     try:
         lines = Path(input_file).read_text(encoding="utf-8").splitlines()
     except OSError as exc:
@@ -126,7 +126,7 @@ def file_mode(input_file: str, output_file: str | None = None) -> None:
 
 
 def main() -> int:
-    """脚本入口。"""
+    """CLI entrypoint for password encryption."""
     parser = argparse.ArgumentParser(
         description="RSA 密码加密工具 - 用于生成 API 测试所需的加密密码",
         formatter_class=argparse.RawDescriptionHelpFormatter,

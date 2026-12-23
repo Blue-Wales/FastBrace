@@ -6,19 +6,19 @@
 
 ### Core Concepts
 
-| Concept | Description |
-|------|------|
+| Concept        | Description                                                                                                                         |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | **MCP Server** | An independently running service process that exposes specific capabilities to the AI (e.g. querying a database, calling HTTP APIs) |
-| **MCP Client** | The protocol implementation on the AI coding tool side, responsible for discovering and calling the tools provided by MCP Servers |
-| **Tool** | A concrete capability unit registered by an MCP Server, which the AI can use like a function |
-| **Resource** | A data source exposed to the AI by an MCP Server (e.g. database schema, API documentation) |
+| **MCP Client** | The protocol implementation on the AI coding tool side, responsible for discovering and calling the tools provided by MCP Servers   |
+| **Tool**       | A concrete capability unit registered by an MCP Server, which the AI can use like a function                                        |
+| **Resource**   | A data source exposed to the AI by an MCP Server (e.g. database schema, API documentation)                                          |
 
 ### Typical Use Cases
 
-| Scenario | Recommended MCP Server |
-|------|-------------------|
-| Validate generated table structures and data | MySQL / PostgreSQL MCP |
-| Validate generated page effects | Playwright MCP (browser automation) |
+| Scenario                                           | Recommended MCP Server              |
+| -------------------------------------------------- | ----------------------------------- |
+| Validate generated table structures and data       | MySQL / PostgreSQL MCP              |
+| Validate generated page effects                    | Playwright MCP (browser automation) |
 | Let the AI read API docs to generate frontend code | **Apifox MCP Server** (recommended) |
 
 ## Recommended Tool: Apifox MCP Server
@@ -49,8 +49,9 @@ Official link: https://docs.apifox.com/apifox-mcp-server
 For reading team-internal API documentation; requires an Apifox personal access token.
 
 **Get the project ID and token:**
+
 1. Open the project in Apifox → Project Settings → get the project ID
-2. Personal Settings → Personal Access Tokens → generate a new token
+1. Personal Settings → Personal Access Tokens → generate a new token
 
 **Configure the MCP Server in your AI tool:**
 
@@ -128,11 +129,11 @@ See the community hub: https://modelscope.cn/mcp
 
 ## Skill vs MCP
 
-| Dimension | Skill | MCP |
-|------|-------|-----|
-| What it provides | Project conventions, layering rules, workflows | External capabilities: databases, HTTP, API docs |
-| Form | Markdown documents in the repository | Tool protocol in an independent process |
-| What it solves | AI-generated code stays **convention-compliant and maintainable long term** | The AI can call external tools to achieve more |
+| Dimension        | Skill                                                                       | MCP                                              |
+| ---------------- | --------------------------------------------------------------------------- | ------------------------------------------------ |
+| What it provides | Project conventions, layering rules, workflows                              | External capabilities: databases, HTTP, API docs |
+| Form             | Markdown documents in the repository                                        | Tool protocol in an independent process          |
+| What it solves   | AI-generated code stays **convention-compliant and maintainable long term** | The AI can call external tools to achieve more   |
 
 ## Next Steps
 

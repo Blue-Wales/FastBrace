@@ -2,8 +2,6 @@
 
 FastBrace 内置了文件模块，支持文件上传并记录文件元信息到数据库，可用于用户头像、附件、图片等场景。
 
-
-
 ## 核心概念
 
 - **文件上传**：支持通过 `multipart/form-data` 上传任意类型文件
@@ -11,26 +9,22 @@ FastBrace 内置了文件模块，支持文件上传并记录文件元信息到�
 - **文件元信息**：上传后文件路径、类型、大小等元信息持久化到数据库
 - **认证保护**：文件上传接口需要携带 JWT Token
 
-
-
 ## 文件位置
 
-| 文件 | 说明 |
-|------|------|
-| `api/file.py` | 文件上传 API 路由 |
-| `application/file_app.py` | 文件应用服务层 |
-| `domain/value_object/file_vo.py` | 文件值对象 |
-| `domain/repo/file_repo.py` | 文件仓储实现 |
-| `infrastructure/models/file.py` | 文件数据库模型 |
-| `db/create_file_table.sql` | 文件表建表 SQL |
+| 文件                             | 说明              |
+| -------------------------------- | ----------------- |
+| `api/file.py`                    | 文件上传 API 路由 |
+| `application/file_app.py`        | 文件应用服务层    |
+| `domain/value_object/file_vo.py` | 文件值对象        |
+| `domain/repo/file_repo.py`       | 文件仓储实现      |
+| `infrastructure/models/file.py`  | 文件数据库模型    |
+| `db/create_file_table.sql`       | 文件表建表 SQL    |
 
 ## API 接口
 
-| 方法 | 路径 | 说明 |
-|------|------|------|
+| 方法 | 路径           | 说明               |
+| ---- | -------------- | ------------------ |
 | POST | `/file/upload` | 上传文件（需认证） |
-
-
 
 ## 接口详情
 

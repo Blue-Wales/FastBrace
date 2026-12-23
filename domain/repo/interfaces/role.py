@@ -5,7 +5,7 @@
 @File    : role.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 角色仓储接口
+@Desc    : Role repository protocol interface
 """
 
 from typing import Protocol
@@ -14,143 +14,144 @@ from domain.entity.role import RoleEntity
 
 
 class IRoleRepository(Protocol):
-    """角色、角色闭包树和用户角色关联的持久化契约。
+    """Persistence contract for roles, closure trees, and user-role memberships.
 
-    所有角色关系都使用角色实体 ID。仓储负责树关系和用户关联的数据访问，
-    角色是否可创建、删除或授权由应用层判断。
+    All role relationships reference role entity IDs. This repository handles
+    data access for tree relations and user memberships; creation, deletion,
+    and authorization checks are handled by the application layer.
     """
 
     async def add(self, parent_role_id: int, role_entity: RoleEntity) -> str:
-        """创建角色并维护其与父角色的闭包表关系。
+        """Create a role and maintain its closure-table relations with its parent role.
 
         Args:
-            parent_role_id: 父角色实体 ID。
-            role_entity: 已生成实体 ID 的新角色。
+            parent_role_id: Parent role entity ID.
+            role_entity: New role entity with a generated entity ID.
 
         Returns:
-            新角色实体 ID 的字符串形式。
+            String representation of the new role entity ID.
 
         Raises:
-            DuplicateEntryError: 角色名称或 code 冲突。
+            DuplicateEntryError: If the role name or code conflicts.
         """
         ...
 
     async def get_tree(self, root_id: int = 1) -> RoleEntity | None:
-        """查询以指定角色为根的完整角色树。
+        """Query the complete role tree rooted at the specified role.
 
         Args:
-            root_id: 根角色实体 ID。
+            root_id: Root role entity ID.
 
         Returns:
-            已填充 `child_role` 的根角色实体。
+            Root role entity with `child_role` populated.
 
         Raises:
-            NotFoundError: 根角色不存在。
+            NotFoundError: If the root role does not exist.
         """
         ...
 
     async def save(self, role_entity: RoleEntity) -> int:
-        """根据实体 ID 更新角色的可持久化字段。
+        """Update persistable fields of a role by entity ID.
 
         Args:
-            role_entity: 包含最终字段值的角色实体；树和用户关联字段不会写入。
+            role_entity: Role entity with updated field values; tree and user relation fields are ignored.
 
         Returns:
-            受影响的角色记录数。
+            Number of affected role records.
         """
         ...
 
     async def user_id_list(self, role_ids: list[int]) -> list[int]:
-        """查询任一指定角色关联的去重用户 ID 列表。
+        """Query deduplicated user IDs associated with any of the specified roles.
 
         Args:
-            role_ids: 角色实体 ID 列表。
+            role_ids: List of role entity IDs.
         """
         ...
 
     async def get_by_id(self, role_id: int) -> RoleEntity:
-        """查询角色详情、直接子角色和关联用户。
+        """Query role details, direct child roles, and associated users.
 
         Args:
-            role_id: 角色实体 ID。
+            role_id: Role entity ID.
 
         Returns:
-            已填充 `child_role` 和 `related_users` 的角色实体。
+            Role entity with `child_role` and `related_users` populated.
 
         Raises:
-            NotFoundError: 目标角色不存在。
+            NotFoundError: If the target role does not exist.
         """
         ...
 
     async def remove(self, role_id: int) -> bool:
-        """删除角色与其作为后代的闭包表关系。
+        """Delete a role and its closure-table rows as a descendant.
 
         Args:
-            role_id: 待删除的角色实体 ID。
+            role_id: Role entity ID to delete.
 
         Returns:
-            角色记录和闭包关系均被删除时返回 `True`。
+            `True` if both the role record and closure relations were deleted.
         """
         ...
 
     async def add_users(self, role_id: int, user_ids: list[int]) -> int:
-        """批量建立角色与用户的关联。
+        """Batch associate users with a role.
 
         Args:
-            role_id: 目标角色实体 ID。
-            user_ids: 需要关联的用户实体 ID 列表。
+            role_id: Target role entity ID.
+            user_ids: List of user entity IDs to associate.
 
         Returns:
-            数据库报告的受影响行数。
+            Number of affected rows reported by the database.
         """
         ...
 
     async def remove_users(self, role_id: int, user_ids: list[int]) -> int:
-        """批量删除角色与用户的关联。
+        """Batch remove user associations from a role.
 
         Args:
-            role_id: 目标角色实体 ID。
-            user_ids: 需要移除的用户实体 ID 列表。
+            role_id: Target role entity ID.
+            user_ids: List of user entity IDs to dissociate.
 
         Returns:
-            被删除的关联记录数。
+            Number of deleted association records.
         """
         ...
 
     async def all_role_map(self) -> dict[int, RoleEntity]:
-        """返回以角色实体 ID 为键的全量角色映射。"""
+        """Return a mapping of all roles keyed by role entity ID."""
         ...
 
     async def child_role_user_id_list(self, role_id: int, depth: int | None = None) -> list[int]:
-        """查询子角色关联的去重用户 ID。
+        """Query deduplicated user IDs associated with descendant roles.
 
         Args:
-            role_id: 起始角色实体 ID。
-            depth: 可选的最大后代深度；不传时查询所有真正子角色。
+            role_id: Starting role entity ID.
+            depth: Optional maximum descendant depth; if omitted, queries all strict descendants.
 
         Returns:
-            匹配子角色下的去重用户 ID 列表。
+            Deduplicated list of user IDs under matching descendant roles.
         """
         ...
 
     async def ancestor_role_user_id_list(self, role_ids: list[int]) -> list[int]:
-        """查询指定角色的所有上级角色所关联的用户。
+        """Query users associated with all ancestor roles of the specified roles.
 
         Args:
-            role_ids: 用于反向查找祖先节点的角色实体 ID 列表。
+            role_ids: List of role entity IDs whose ancestors are looked up.
 
         Returns:
-            所有祖先角色下的去重用户 ID 列表。
+            Deduplicated list of user IDs under all ancestor roles.
         """
         ...
 
     async def get_user_role_names(self, user_id: int) -> list:
-        """查询用户关联的角色 ID 行。
+        """Query role ID rows associated with a user.
 
         Args:
-            user_id: 用户实体 ID。
+            user_id: User entity ID.
 
         Returns:
-            包含 `role_id` 字段的查询行列表。角色名称由调用方结合角色映射解析。
+            List of query rows containing `role_id`; role names are resolved by the caller via the role map.
         """
         ...

@@ -4,23 +4,15 @@
 
 这篇指南会以最核心的 **「登录认证、角色切换与修改密码」** 为例，带你从零跑通整套流程。
 
-
-
 ## 前置准备
-
-
 
 开始前，确认你手头已经准备好两样东西：
 
 - **FastBrace 后端已启动**：本地运行在 `http://127.0.0.1:8000`，并且跑过初始化脚本（默认超级管理员账号是 `admin`，密码 `admin123456`，具体可看 [快速开始](../intro/getting-started.md)）。
 
-  
-
 - **Node.js 20+ 与 pnpm**：前端工程需要用到。
 
----
-
-
+______________________________________________________________________
 
 ## 第一步：拉取并启动 shadcn-admin
 
@@ -35,11 +27,9 @@ pnpm dev
 
 浏览器打开 `http://localhost:5173`，能看到默认的登录页面就说明前端跑起来了。
 
----
+______________________________________________________________________
 
 ## 第二步：打通前后端
-
-
 
 ### 1. 新建环境变量文件
 
@@ -49,8 +39,6 @@ pnpm dev
 VITE_API_BASE_URL=/api
 VITE_API_TIMEOUT=15000
 ```
-
-
 
 ### 2. 配置 Vite 开发代理
 
@@ -71,8 +59,6 @@ export default defineConfig({
   },
 })
 ```
-
-
 
 ### 3.封装Axios 请求实例
 
@@ -111,25 +97,21 @@ apiClient.interceptors.response.use((response) => {
 > [!TIP]
 > 注意这里 `res.data !== undefined ? res.data : res` ，FastBrace 的普通业务接口（如 `/users`）把内容放在 `data` 里，而登录接口（如 `/login`）是直接平铺返回 `access_token` 的，这样写两类接口都能顺畅兼容。
 
----
-
-
+______________________________________________________________________
 
 ## 第三步：跑通登录、切换角色与修改密码
 
-
-
 接下来我们直接调用 FastBrace 现成的接口：
 
-| 功能清单 | FastBrace 接口 | 入参 / 返回 |
-| :--- | :--- | :--- |
-| 账号密码登录 | `POST /login` | 传 `{ username, password }`，获取 `access_token` 和 `refresh_token` |
-| 获取当前用户信息 | `GET /users/me` | 拿到昵称、头像、你拥有的所有角色列表 |
-| 获取当前激活角色 | `GET /current-role` | 拿到当前正在使用的角色名称与 ID |
-| 获取菜单与权限 | `GET /permissions/user/detailed` | 拿到当前角色能看到的菜单树和按钮权限 |
-| 一键切换角色 | `POST /switch-role` | 传 `{ role_id }`，拿到新角色的 `access_token` |
-| 修改自己的密码 | `POST /users/me/password` | 传旧密码与新密码，改完后旧登录态自动失效 |
-| 安全退出登录 | `POST /logout` | 传 `{ refresh_token }`，让后端彻底作废令牌 |
+| 功能清单         | FastBrace 接口                   | 入参 / 返回                                                         |
+| :--------------- | :------------------------------- | :------------------------------------------------------------------ |
+| 账号密码登录     | `POST /login`                    | 传 `{ username, password }`，获取 `access_token` 和 `refresh_token` |
+| 获取当前用户信息 | `GET /users/me`                  | 拿到昵称、头像、你拥有的所有角色列表                                |
+| 获取当前激活角色 | `GET /current-role`              | 拿到当前正在使用的角色名称与 ID                                     |
+| 获取菜单与权限   | `GET /permissions/user/detailed` | 拿到当前角色能看到的菜单树和按钮权限                                |
+| 一键切换角色     | `POST /switch-role`              | 传 `{ role_id }`，拿到新角色的 `access_token`                       |
+| 修改自己的密码   | `POST /users/me/password`        | 传旧密码与新密码，改完后旧登录态自动失效                            |
+| 安全退出登录     | `POST /logout`                   | 传 `{ refresh_token }`，让后端彻底作废令牌                          |
 
 ### 
 
@@ -175,11 +157,7 @@ export async function changeMyPassword(
 }
 ```
 
-
-
 ### 实际联调效果
-
-
 
 #### 1. 真实账号登录
 
@@ -189,15 +167,11 @@ export async function changeMyPassword(
 
 *对应图片路径：`docs/assets/shadcn-admin/01-login.png`（直接替换同名图片即可生效）*
 
-
-
 #### 2. 左侧菜单随后端权限动态渲染
 
 登录成功后会自动跳转到首页，此时左侧侧边栏的菜单不再是写死的假数据，而是根据 FastBrace 返回的 `/permissions/user/detailed` 动态生成的，左下角也会展示当前登录人的真实昵称和角色。
 
 ![shadcn-admin 登录后首页与动态侧边栏](../../assets/shadcn-admin/02-dashboard-menu.png)
-
-
 
 #### 3. 修改当前密码并自动重新登录
 
@@ -205,28 +179,18 @@ export async function changeMyPassword(
 
 ![shadcn-admin 账户设置与修改密码](../../assets/shadcn-admin/04-change-password.png)
 
----
-
-
+______________________________________________________________________
 
 ## 常见问题
-
-
 
 1. **登录接口报 404 或跨域错误？**
    检查一下 `vite.config.ts` 的 `server.proxy` 有没有写对，以及 FastBrace 后端是不是真的运行在 `8000` 端口。改完 `vite.config.ts` 或 `.env.development` 后记得重启 `pnpm dev`。
 
-   
-
-2. **登录成功了，但左侧菜单是空的？**
+1. **登录成功了，但左侧菜单是空的？**
    大概率是本地数据库还没跑权限初始化脚本，回到 FastBrace 根目录执行一次 `python scripts/permission_init.py` 即可。
 
-   
-
-3. **点击退出登录后，旧 Token 还能用吗？**
+1. **点击退出登录后，旧 Token 还能用吗？**
    不能。只要退出时调用了 `POST /logout` 并传入 `refresh_token`，FastBrace 会在服务端直接吊销会话
-
-
 
 ## 下一步
 

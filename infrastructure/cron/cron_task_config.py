@@ -5,16 +5,17 @@
 @File    : cron_task_config.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
+@Desc    : RedBeat cron task configuration model
 """
 
 from celery.schedules import crontab
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class RedBeatTaskConfig(BaseModel):
-    """
-    基于 crontab 的 RedBeat 定时任务配置模型
-    """
+    """Crontab-based RedBeat scheduled task configuration model."""
+
+    model_config = ConfigDict(arbitrary_types_allowed=True)
 
     name: str = Field(..., description="任务唯一标识")
     task: str = Field(..., description="Celery 任务路径，例如 'tasks.example_task'")
@@ -22,6 +23,3 @@ class RedBeatTaskConfig(BaseModel):
     args: list | None = Field(default_factory=list)
     kwargs: dict | None = Field(default_factory=dict)
     enabled: bool | None = Field(default=True, description="是否启用该任务")
-
-    class Config:
-        arbitrary_types_allowed = True

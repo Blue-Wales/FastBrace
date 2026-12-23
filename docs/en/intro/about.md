@@ -2,9 +2,6 @@
 
 FastBrace is a **lightweight, high-performance scaffold built on FastAPI**, aiming to provide an out-of-the-box solution for enterprise-grade admin projects. The scaffold ships with core features such as user authentication, role-based permissions, and file upload. It adopts the latest tech stack with a clean architectural separation and can be paired with any frontend project. The project comes with clear, complete documentation, and can also be used to learn **backend development** and **AI application development**. FastBrace will keep tracking the latest technologies and applying them in the project. Valuable suggestions and discussions are welcome 👏.
 
-
-
-
 ## Core Features
 
 - **Clean architecture**: designed with DDD (Domain-Driven Design), with clear boundaries
@@ -23,23 +20,19 @@ FastBrace is a **lightweight, high-performance scaffold built on FastAPI**, aimi
 
 - **Built-in CI/CD pipeline**: complete pipeline configuration files — you only need to configure the relevant environment variables on GitHub for quick release and deployment
 
-
-
 ## Documentation Navigation
 
-| Module | Description |
-| --- | --- |
-| [Getting Started](/en/intro/getting-started) | Environment setup, dependency installation and running the service |
-| [Why FastBrace](/en/intro/why-FastBrace) | Comparison with mainstream FastAPI templates |
-| [Basics](/en/basics/tech-stack) | Tech stack, project structure and feature overview (login, users, roles, permissions, files, events, cron jobs) |
-| [Architecture Guide](/en/advanced/architecture/domain-layer) | Design and coding conventions of the four-layer DDD architecture |
-| [Advanced Features](/en/advanced/permission) | Permission system, event system, cron jobs, logging, encrypted communication, template engine and more |
-| [Engineering](/en/advanced/engineering/lint-and-style) | Code standards, deployment and CI/CD |
-| [Skill & MCP](/en/advanced/engineering/skill) | AI coding conventions (Skill) and tool integration (MCP) |
-| [Practice](/en/practice/vben-admin) | vben-vue-admin integration |
-| [Changelog](/en/changelog/) | Release history |
-
-
+| Module                                                       | Description                                                                                                     |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| [Getting Started](/en/intro/getting-started)                 | Environment setup, dependency installation and running the service                                              |
+| [Why FastBrace](/en/intro/why-FastBrace)                     | Comparison with mainstream FastAPI templates                                                                    |
+| [Basics](/en/basics/tech-stack)                              | Tech stack, project structure and feature overview (login, users, roles, permissions, files, events, cron jobs) |
+| [Architecture Guide](/en/advanced/architecture/domain-layer) | Design and coding conventions of the four-layer DDD architecture                                                |
+| [Advanced Features](/en/advanced/permission)                 | Permission system, event system, cron jobs, logging, encrypted communication, template engine and more          |
+| [Engineering](/en/advanced/engineering/lint-and-style)       | Code standards, deployment and CI/CD                                                                            |
+| [Skill & MCP](/en/advanced/engineering/skill)                | AI coding conventions (Skill) and tool integration (MCP)                                                        |
+| [Practice](/en/practice/vben-admin)                          | vben-vue-admin integration                                                                                      |
+| [Changelog](/en/changelog/)                                  | Release history                                                                                                 |
 
 ## Next Steps
 

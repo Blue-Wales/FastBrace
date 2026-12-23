@@ -5,6 +5,7 @@
 @File    : enum_var.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
+@Desc    : Core framework enum definitions
 """
 
 from enum import Enum
@@ -13,9 +14,7 @@ from infrastructure.utils.custom_enum import BaseCodeLabelEnum
 
 
 class BeanScope(Enum):
-    """
-    Bean工厂生成方式类型
-    """
+    """Bean container lifecycle scopes."""
 
     SINGLETON = "singleton"
 
@@ -23,50 +22,44 @@ class BeanScope(Enum):
 
 
 class ErrorCode(Enum):
-    """
-    错误码枚举（对齐 HTTP 状态码语义，保持唯一）
-    """
+    """Business error codes aligned with HTTP status code semantics."""
 
-    internal_error = 500  # 服务器内部错误
+    internal_error = 500  # Internal server error
 
-    file_upload_error = 415  # 文件上传失败
+    file_upload_error = 415  # File upload failed
 
-    api_request_error = 502  # api请求失败
+    api_request_error = 502  # External API request failed
 
-    not_found_error = 404  # 资源不存在
+    not_found_error = 404  # Resource not found
 
-    delete_error = 409  # 删除失败
+    delete_error = 409  # Deletion failed
 
-    duplicate_entry_error = 422  # 重复数据
+    duplicate_entry_error = 422  # Duplicate entry
 
-    authorization_error = 401  # 授权失败
+    authorization_error = 401  # Unauthorized
 
-    status_error = 412  # 状态错误
+    status_error = 412  # Invalid status transition
 
-    invalid_input_error = 400  # 输入不合法
+    invalid_input_error = 400  # Invalid input
 
-    permission_denied_error = 403  # 权限不足或不允许操作的资源
+    permission_denied_error = 403  # Permission denied
 
-    function_unable_error = 501  # 功能不可用
+    function_unable_error = 501  # Feature disabled or unavailable
 
-    not_allowed_operation_error = 405  # 不允许的操作
+    not_allowed_operation_error = 405  # Operation not allowed
 
 
 class FileType(Enum):
-    """
-    文件类型编码对照表
-    """
+    """File type codes."""
 
-    personal_avatar = 1  # 个人头像
-    personal_photo = 2  # 个人照片
-    personal_qr_code = 3  # 个人二维码
-    markdown_file = 19  # markdown文件
+    personal_avatar = 1  # Avatar
+    personal_photo = 2  # Photo
+    personal_qr_code = 3  # QR code
+    markdown_file = 19  # Markdown document
 
 
 class Permissions(Enum):
-    """
-    权限类型
-    """
+    """Permission module identifiers."""
 
     DASHBOARD = "Dashboard"
     USER_MANAGE = "UserManage"
@@ -77,9 +70,7 @@ class Permissions(Enum):
 
 
 class PermissionLevel(BaseCodeLabelEnum):
-    """
-    权限等级
-    """
+    """Permission action levels."""
 
     VIEW = (1, "查看")
     EDIT = (2, "操作")
@@ -87,9 +78,7 @@ class PermissionLevel(BaseCodeLabelEnum):
 
 
 class LangCode(Enum):
-    """
-    语言类型编码
-    """
+    """Locale codes."""
 
     zh_CN = "zh_CN"
     en_US = "en_US"

@@ -5,7 +5,7 @@
 @File    : email.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 邮件领域服务接口
+@Desc    : Email domain service protocol interface
 """
 
 from typing import Protocol, runtime_checkable
@@ -15,22 +15,24 @@ from domain.value_object.email_message import EmailMessage
 
 @runtime_checkable
 class IEmailService(Protocol):
-    """邮件消息发送契约。
+    """Domain contract for sending validated email messages.
 
-    事件处理器和应用服务只依赖该契约，不感知 SMTP 、重试或连接配置细节。
-    Protocol 可在运行时检查，便于事件处理器验证容器返回的实现。
+    Event handlers and application services depend only on this contract, without
+    coupling to SMTP, retry, or connection configuration details. Marked
+    `runtime_checkable` so event handlers can validate container-provided
+    implementations at runtime.
     """
 
     def send_email(self, email: EmailMessage) -> bool:
-        """发送一封已完成校验的邮件消息。
+        """Send a validated email message.
 
         Args:
-            email: 包含收件人、主题、正文、抄送、密送和正文类型的邮件值对象。
+            email: Email value object containing recipients, subject, body, CC/BCC, and format.
 
         Returns:
-            邮件供应端确认发送成功时返回 `True`，否则返回 `False`。
+            `True` if the mail provider accepted the message, otherwise `False`.
 
         Raises:
-            Exception: 具体实现未吸收的配置、连接或消息格式异常。
+            Exception: Unhandled configuration, connection, or formatting errors from the provider.
         """
         ...

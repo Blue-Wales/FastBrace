@@ -2,8 +2,6 @@
 
 This page describes the overall directory organization of FastBrace and the responsibilities of each directory. The project follows **DDD (Domain-Driven Design) + layered architecture**
 
-
-
 ## Directory Layout
 
 ```text
@@ -58,20 +56,16 @@ FastBrace/
 └── Makefile                      # Entry point for engineering quality scripts
 ```
 
-
-
 ## Layer Responsibilities at a Glance
 
-| Layer             | Directory              | Responsibilities                                                                 |
-| ---------------- | ----------------- | -------------------------------------------------------------------- |
-| API layer       | `api/`            | Route definitions, parameter validation, Swagger docs, calling application services                       |
-| Application service layer       | `application/`    | Use case orchestration, transaction boundaries, cross-domain collaboration, Celery tasks                          |
-| Domain layer           | `domain/`         | Entities, value objects, aggregate roots, domain services, repository interfaces and implementations — the heart of business rules       |
-| Infrastructure layer       | `infrastructure/` | Database models, configuration, middlewares, utility classes, event bus and other technical implementations                 |
+| Layer                     | Directory         | Responsibilities                                                                                                                   |
+| ------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| API layer                 | `api/`            | Route definitions, parameter validation, Swagger docs, calling application services                                                |
+| Application service layer | `application/`    | Use case orchestration, transaction boundaries, cross-domain collaboration, Celery tasks                                           |
+| Domain layer              | `domain/`         | Entities, value objects, aggregate roots, domain services, repository interfaces and implementations — the heart of business rules |
+| Infrastructure layer      | `infrastructure/` | Database models, configuration, middlewares, utility classes, event bus and other technical implementations                        |
 
 Dependencies flow top-down: `api` → `application` → `domain`, with `infrastructure` providing technical support to all layers. For detailed layered design conventions, see the [Architecture Guide](/en/advanced/architecture/domain-layer).
-
-
 
 ## Next Steps
 

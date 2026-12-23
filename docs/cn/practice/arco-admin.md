@@ -2,7 +2,6 @@
 
 FastBrace 的定位是**可对接任意前端**的后台服务框架，本文以开源前端方案 [Arco Design Pro Vue](https://arco.design/vue/docs/pro/permission)（Vue 3 + Arco Design + TypeScript + Vite）为例，介绍完整的前后端联调方案：响应协议适配、登录认证、服务端动态菜单与按钮权限对接以及部署上线。
 
-
 ## 准备工作
 
 | 依赖       | 版本                                 | 说明               |

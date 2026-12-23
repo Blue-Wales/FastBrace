@@ -1,7 +1,4 @@
-"""
-测试配置
-Pytest配置和共享固定件。
-"""
+"""Pytest configuration and shared fixtures."""
 
 from collections.abc import Generator
 

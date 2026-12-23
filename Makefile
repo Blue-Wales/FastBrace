@@ -1,15 +1,17 @@
+# Engineering quality and documentation site targets
 PYTHON_TARGETS := api application domain entrance event_handlers infrastructure main.py tests scripts/check_layer_style.py
-DOC_TARGETS := $(shell find README.md README.en.md docs agent-docs -name '*.md' -type f 2>/dev/null) $(wildcard 模块开发指南.md 需求迭代.md) skills/SKILL.md $(wildcard skills/references/*.md)
+# Exclude root README.md to preserve its concise Chinese layout
+DOC_TARGETS := $(shell find README.en.md CONTRIBUTING.md SECURITY.md CODE_OF_CONDUCT.md docs agent-docs -not -path '*/node_modules/*' -name '*.md' -type f 2>/dev/null) $(wildcard 模块开发指南.md 需求迭代.md) skills/SKILL.md $(wildcard skills/references/*.md) .agents/skills/SKILL.md $(wildcard .agents/skills/references/*.md)
 
-# 文档站点命令需要加载 nvm（依赖 bash 环境）
+# Docs commands load nvm via bash
 SHELL := /bin/bash
 .SHELLFLAGS := -c
 
 .PHONY: lint lint-fix format typecheck test pre-commit layer-style agent-finish docs-dev docs-build docs-preview
 
-# 文档站点命令
+# VitePress documentation helper
 define npm_run
-	@[ -f $(HOME)/.nvm/nvm.sh ] && . $(HOME)/.nvm/nvm.sh >/dev/null 2>&1 && { nvm use 22 >/dev/null 2>&1 || true; }; cd docs && { command -v npm >/dev/null 2>&1 || { echo "未检测到 Node.js/npm，请先安装（推荐 nvm）"; exit 1; }; } && npm run $(1)
+	@[ -f $(HOME)/.nvm/nvm.sh ] && . $(HOME)/.nvm/nvm.sh >/dev/null 2>&1 && { nvm use 22 >/dev/null 2>&1 || true; }; cd docs && { command -v npm >/dev/null 2>&1 || { echo "Node.js/npm not found. Please install Node.js (nvm recommended)."; exit 1; }; } && npm run $(1)
 endef
 
 docs-dev:

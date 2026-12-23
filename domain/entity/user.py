@@ -5,13 +5,13 @@
 @File    : user.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 用户领域实体
+@Desc    : User domain entity
 """
 
 from datetime import datetime
 from typing import Any
 
-from pydantic import Field, computed_field, model_validator
+from pydantic import ConfigDict, Field, computed_field, model_validator
 
 from domain.entity.base import Entity
 from domain.entity.role import RoleEntity
@@ -21,6 +21,9 @@ from infrastructure.utils.password_utils import hash_password
 
 
 class UserEntity(Entity):
+    """User domain entity."""
+
+    model_config = ConfigDict(from_attributes=True)
     name: str | None = Field(title="姓名", default=None)
     username: str | None = Field(title="用户名", default=None)
     password: str | None = Field(title="密码", default=None)
@@ -40,31 +43,21 @@ class UserEntity(Entity):
     last_operator: str | None = Field(title="最后操作人", default=None)
     current_role_id: int | None = Field(title="当前选择的角色ID", default=None)
 
-    class Config:
-        from_attributes = True
-
     @model_validator(mode="before")
     @classmethod
     def process_password(cls, values):
-        """
-        处理密码：生成密码哈希
-        """
+        """Hash plaintext password before validation."""
         if isinstance(values, dict):
             password = values.get("password")
             if password and isinstance(password, str):
-                # 生成密码哈希
+                # Generate password hash
                 values["password_hash"] = hash_password(password)
 
         return values
 
     def add_roles_info(self, role_id_list, role_info):
-        """
-        添加关联角色
-        :param role_id_list:
-        :param role_info:
-        :return:
-        """
-        # 如果roles是None，初始化为空列表
+        """Attach role entities matching the given role IDs."""
+        # Initialize roles list if None
         if self.roles is None:
             self.roles = []
 
@@ -80,26 +73,22 @@ class UserEntity(Entity):
     @computed_field
     @property
     def permissions(self) -> dict[str, int]:
-        """
-        计算当前角色的权限
-        如果指定了current_role_id，则返回该角色的权限
-        否则返回所有角色权限的并集
-        """
+        """Compute effective permissions for the current role, or union across all roles."""
         if not self.roles:
             return {}
 
         if self.current_role_id:
-            # 返回指定角色的权限
+            # Return permissions for the selected role
             for role in self.roles:
                 if role.entity_id == self.current_role_id:
                     return role.permissions or {}
             return {}
-        # 返回所有角色权限的并集
+        # Merge permissions across all roles
         all_permissions: dict[str, int] = {}
         for role in self.roles:
             if role.permissions:
                 for perm_key, perm_level in role.permissions.items():
-                    # 如果权限已存在，取更高的权限级别
+                    # Keep the highest level when the same permission appears in multiple roles
                     if perm_key in all_permissions:
                         all_permissions[perm_key] = max(all_permissions[perm_key], perm_level)
                     else:
@@ -109,9 +98,7 @@ class UserEntity(Entity):
     @computed_field
     @property
     def current_role(self) -> RoleEntity | None:
-        """
-        获取当前选择的角色
-        """
+        """Return the currently selected role entity, if any."""
         if not self.current_role_id or not self.roles:
             return None
 
@@ -121,19 +108,19 @@ class UserEntity(Entity):
         return None
 
     def has_permission(self, permission_name: str, required_level: int = 1) -> bool:
-        """检查用户是否有特定权限"""
+        """Check whether the user has at least the required level for a permission."""
         user_permissions = self.permissions
         user_level = user_permissions.get(permission_name, 0)
         return user_level >= required_level
 
     def has_role(self, role_id: int) -> bool:
-        """检查用户是否有指定角色"""
+        """Check whether the user is assigned the specified role."""
         if not self.roles:
             return False
         return any(role.entity_id == role_id for role in self.roles)
 
     def set_current_role(self, role_id: int) -> bool:
-        """设置当前角色"""
+        """Set the active role if it belongs to the user."""
         if self.has_role(role_id):
             self.current_role_id = role_id
             return True

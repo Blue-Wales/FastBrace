@@ -7,7 +7,7 @@
 @Date    : 2026-08-23
 """
 
-# 管理员用户常量
+# Administrator user constants
 ADMIN_USER_ID = 1
 ADMIN_USERNAME = "admin"
 ADMIN_PASSWORD = "admin123456"

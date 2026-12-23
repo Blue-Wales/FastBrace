@@ -11,18 +11,14 @@ api/        → calls application layer interfaces (depends on abstractions, not
 application → orchestrates domain layer repositories and services, returns assembled responses
 ```
 
-
-
 ## Common File Structure
 
-| File          | Responsibility                                                          |
-| ------------- | ------------------------------------------------------------------------ |
+| File          | Responsibility                                                                            |
+| ------------- | ----------------------------------------------------------------------------------------- |
 | `base.py`     | Base classes and common capabilities: `BaseApplicationService`, `IBaseApplicationService` |
-| `user_app.py` | User use cases: login / token / user CRUD / password / status / role switching |
-| `role_app.py` | Role use cases: role CRUD, role-user relation maintenance                |
-| `file_app.py` | File use cases: OSS upload                                               |
-
-
+| `user_app.py` | User use cases: login / token / user CRUD / password / status / role switching            |
+| `role_app.py` | Role use cases: role CRUD, role-user relation maintenance                                 |
+| `file_app.py` | File use cases: OSS upload                                                                |
 
 ## Registration and Retrieval
 
@@ -45,16 +41,12 @@ auto_load_modules(base_packages=[
 ])
 ```
 
-
-
 ## Writing Conventions
 
 - Inherit from `BaseApplicationService` to gain the common capabilities `generate_response` / `generate_page_response` / `generate_list_response` / `transaction`;
 - Classes inheriting the base only need a short description; do not repeat the base class documentation (e.g., `UserAppService` only writes "user application service");
 - Use case methods return a `dict` (`data.model_dump()`), which the API layer wraps into a unified JSON response;
 - Throw domain exceptions (`NotFoundError`, `InvalidInputError`, etc.); the global exception handler converts them uniformly.
-
-
 
 ## Flow for Adding a New Application Service
 

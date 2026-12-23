@@ -5,7 +5,7 @@
 @File    : role_request.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 角色相关请求体模型
+@Desc    : Role request body models
 """
 
 from pydantic import BaseModel, Field
@@ -14,7 +14,7 @@ from api.request_body.page_request import PageRequest
 
 
 class CreateRole(BaseModel):
-    """创建角色请求体"""
+    """Request body for creating a role."""
 
     parent_root_id: int = Field(default=1, description="父角色id")
     code: str = Field(description="角色唯一编码")
@@ -23,7 +23,7 @@ class CreateRole(BaseModel):
 
 
 class UpdateRole(BaseModel):
-    """更新角色请求体"""
+    """Request body for updating a role."""
 
     entity_id: int = Field(description="角色id", alias="role_id")
     code: str = Field(description="角色唯一编码")
@@ -32,7 +32,7 @@ class UpdateRole(BaseModel):
 
 
 class GetRoleUsersByPage(PageRequest):
-    """分页获取角色用户请求体"""
+    """Request body for paginated role users query."""
 
     role_id: int = Field(description="角色id")
     name: str | None = Field(description="用户名", default=None)
@@ -41,7 +41,7 @@ class GetRoleUsersByPage(PageRequest):
 
 
 class EditRoleUsers(BaseModel):
-    """编辑角色用户关系请求体"""
+    """Request body for editing role user memberships."""
 
     role_id: int = Field(description="角色id")
     user_ids: list[int] = Field(description="用户id列表")

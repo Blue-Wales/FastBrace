@@ -2,7 +2,6 @@
 
 FastBrace is designed as a **frontend-agnostic** backend framework. This guide explains how to integrate it with [Arco Design Pro Vue](https://arco.design/vue/docs/pro/permission) (Vue 3 + Arco Design + TypeScript + Vite), covering response interceptor adaptation, JWT login, server-driven dynamic menus (`menuFromServer`), and button-level permissions.
 
-
 ## Prerequisites
 
 | Dependency | Version                                          | Notes              |

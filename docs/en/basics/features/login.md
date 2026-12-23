@@ -11,21 +11,21 @@ FastBrace ships with a complete authentication and login system built on **OAuth
 
 ## File Locations
 
-| File | Description |
-|------|------|
-| `api/login.py` | Login and authentication API routes |
-| `api/request_body/user_request.py` | Login request body definitions |
-| `infrastructure/utils/oauth2_tools.py` | OAuth2 / JWT utilities |
-| `infrastructure/utils/rsa_utils.py` | RSA encryption/decryption utilities |
-| `domain/service/user_service.py` | User domain service (includes login logic) |
+| File                                   | Description                                |
+| -------------------------------------- | ------------------------------------------ |
+| `api/login.py`                         | Login and authentication API routes        |
+| `api/request_body/user_request.py`     | Login request body definitions             |
+| `infrastructure/utils/oauth2_tools.py` | OAuth2 / JWT utilities                     |
+| `infrastructure/utils/rsa_utils.py`    | RSA encryption/decryption utilities        |
+| `domain/service/user_service.py`       | User domain service (includes login logic) |
 
 ## API Endpoints
 
-| Method | Path | Description |
-|------|------|------|
-| POST | `/login` | Username/password login (form-data) |
-| POST | `/switch-role` | Switch user role |
-| GET | `/users/{username}/roles` | Get the user's role list |
-| POST | `/refresh-token` | Refresh token |
-| POST | `/logout` | Log out |
-| GET | `/current-role` | Get current role info |
+| Method | Path                      | Description                         |
+| ------ | ------------------------- | ----------------------------------- |
+| POST   | `/login`                  | Username/password login (form-data) |
+| POST   | `/switch-role`            | Switch user role                    |
+| GET    | `/users/{username}/roles` | Get the user's role list            |
+| POST   | `/refresh-token`          | Refresh token                       |
+| POST   | `/logout`                 | Log out                             |
+| GET    | `/current-role`           | Get current role info               |

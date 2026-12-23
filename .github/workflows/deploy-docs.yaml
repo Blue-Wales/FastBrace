@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   build-and-deploy:
-    name: 构建并部署文档站
+    name: Build and Deploy Docs Site
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: docs-production
@@ -22,38 +22,38 @@ jobs:
         with:
           ref: main
 
-      - name: 安装 Node.js
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: docs/package-lock.json
 
-      - name: 安装依赖
+      - name: Install dependencies
         working-directory: docs
         run: npm ci
 
-      - name: 构建文档站
+      - name: Build docs site
         working-directory: docs
         run: npm run docs:build
 
-      - name: 配置 SSH
+      - name: Configure SSH
         run: |
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
           printf '%s\n' "${{ secrets.DOCS_DEPLOY_KEY }}" > ~/.ssh/docs_deploy_key
           chmod 600 ~/.ssh/docs_deploy_key
           ssh-keyscan -p "${{ secrets.DOCS_DEPLOY_PORT || '22' }}" -H "${{ secrets.DOCS_DEPLOY_HOST }}" >> ~/.ssh/known_hosts
 
-      - name: 部署到服务器
+      - name: Deploy to server
         env:
           DEPLOY_HOST: ${{ secrets.DOCS_DEPLOY_HOST }}
           DEPLOY_PORT: ${{ secrets.DOCS_DEPLOY_PORT || '22' }}
           DEPLOY_USER: ${{ secrets.DOCS_DEPLOY_USER }}
           DEPLOY_PATH: ${{ secrets.DOCS_DEPLOY_PATH }}
         run: |
-          echo "部署文档站到 ${DEPLOY_HOST}:${DEPLOY_PATH}"
+          echo "Deploying docs site to ${DEPLOY_HOST}:${DEPLOY_PATH}"
 
-          # 清理旧的构建产物并上传新文件
+          # Clean previous build artifacts and upload new files
           ssh -i ~/.ssh/docs_deploy_key \
             -p "$DEPLOY_PORT" \
             -o BatchMode=yes \
@@ -65,11 +65,11 @@ jobs:
             -r docs/.vitepress/dist/* \
             "$DEPLOY_USER@$DEPLOY_HOST:${DEPLOY_PATH}/"
 
-          # 重新加载 Nginx
+          # Reload Nginx
           ssh -i ~/.ssh/docs_deploy_key \
             -p "$DEPLOY_PORT" \
             -o BatchMode=yes \
             -o StrictHostKeyChecking=yes \
             "$DEPLOY_USER@$DEPLOY_HOST" "sudo nginx -s reload || true"
 
-          echo "文档站部署完成: https://docs.FastBrace.dev"
+          echo "Docs deployment complete: https://docs.fastbrace.online"

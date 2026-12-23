@@ -1,6 +1,7 @@
+# FastBrace production Docker Compose stack
 services:
   api:
-    image: ${HOUSE_IMAGE}
+    image: ${FASTBRACE_IMAGE}
     env_file:
       - ../.env
     extra_hosts:
@@ -15,10 +16,10 @@ services:
       - --host
       - 0.0.0.0
       - --port
-      - "8889"
+      - "8888"
       - --no-access-log
     ports:
-      - "${CONFIG_PORT:-8889}:8889"
+      - "${CONFIG_PORT:-8888}:8888"
     stop_grace_period: 30s
     deploy:
       replicas: 1
@@ -33,7 +34,7 @@ services:
         condition: on-failure
 
   event-bus:
-    image: ${HOUSE_IMAGE}
+    image: ${FASTBRACE_IMAGE}
     user: "10001:10001"
     env_file:
       - ../.env
@@ -58,7 +59,7 @@ services:
         condition: on-failure
 
   cron_jobs:
-    image: ${HOUSE_IMAGE}
+    image: ${FASTBRACE_IMAGE}
     env_file:
       - ../.env
     depends_on:
@@ -81,7 +82,7 @@ services:
       restart_policy:
         condition: on-failure
 
-  # 轻量日志查看器：自动发现所有容器日志，浏览器打开即可搜索/过滤/实时查看
+  # Lightweight browser-based container log viewer
   dozzle:
     image: amir20/dozzle:latest
     restart: unless-stopped
@@ -89,9 +90,7 @@ services:
       - "${DOZZLE_PORT:-8890}:8080"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
-    # Dozzle v10 不再支持环境变量配置账号密码，需挂载 users.yaml。
-    # 内网部署可直接去掉认证，通过防火墙限制 8890 端口访问来源即可。
-    # 如需认证，参考 docs/cn/advanced/log-monitoring.md 中「配置访问认证」章节。
+    # For authentication setup, see docs/en/advanced/log-monitoring.md
 
 volumes:
   app_log:

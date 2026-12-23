@@ -19,14 +19,14 @@ from infrastructure.utils.id_generator import FileIDGenerator
 
 
 def _get_bucket() -> oss2.Bucket:
-    """初始化 OSS Bucket 客户端。"""
+    """Initialize the Aliyun OSS Bucket client."""
     storage = app_settings.object_storage
     auth = oss2.Auth(storage.access_key, storage.secret_key)
     return oss2.Bucket(auth, storage.endpoint, storage.bucket_name)
 
 
 def _build_object_key(file_name: str, file_type: int) -> str:
-    """生成 OSS 对象 Key。"""
+    """Build the OSS object key."""
     extension = Path(file_name).suffix
     key_value = f"{FileIDGenerator()()}{extension}"
     typed_path = urljoin(f"{file_type}/", key_value)
@@ -34,7 +34,7 @@ def _build_object_key(file_name: str, file_type: int) -> str:
 
 
 def _build_file_url(object_key: str) -> str:
-    """生成文件对外访问地址。"""
+    """Build the public access URL for an OSS object."""
     object_domain = app_settings.object_storage.object_domain.rstrip("/") + "/"
     return urljoin(object_domain, object_key)
 
@@ -46,10 +46,10 @@ def upload_file(
     file_type: int,
     other_policy: dict | None = None,
 ) -> str:
-    """
-    上传文件到阿里云 OSS。
+    """Upload a file to Aliyun OSS.
 
-    `other_policy` 参数仅为兼容历史调用保留，OSS 上传当前不使用该参数。
+    The `other_policy` parameter is retained for backward compatibility and is
+    not currently used by OSS uploads.
     """
     try:
         object_key = _build_object_key(file_name, file_type)
@@ -72,7 +72,7 @@ def upload_video(
     file_size: int,
     file_type: int,
 ):
-    """上传视频文件到阿里云 OSS。"""
+    """Upload a video file to Aliyun OSS."""
     file_path = upload_file(
         file_streams=file_streams,
         file_name=file_name,
@@ -85,9 +85,7 @@ def upload_video(
 
 
 def batch_delete(keys):
-    """
-    批量删除 OSS 对象。
-    """
+    """Batch-delete objects from Aliyun OSS."""
     try:
         result = _get_bucket().batch_delete_objects(keys)
         if result.status == 200:

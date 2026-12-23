@@ -9,7 +9,7 @@ concurrency:
 
 jobs:
   build-and-push:
-    name: 构建并推送镜像
+    name: Build and Push Image
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: production
@@ -23,7 +23,7 @@ jobs:
         with:
           ref: main
 
-      - name: 生成镜像名
+      - name: Generate image tag
         id: image
         env:
           ACR_REGISTRY: ${{ secrets.ACR_REGISTRY }}
@@ -35,32 +35,31 @@ jobs:
           echo "full_image=${FULL_IMAGE}" >> "$GITHUB_OUTPUT"
           echo "repo=${REPO}" >> "$GITHUB_OUTPUT"
 
-      - name: 登录阿里云 ACR
+      - name: Log in to Alibaba Cloud ACR
         uses: docker/login-action@v3
         with:
           registry: ${{ secrets.ACR_REGISTRY }}
           username: ${{ secrets.ACR_USERNAME }}
           password: ${{ secrets.ACR_PASSWORD }}
 
-      - name: 设置 Docker Buildx
+      - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: 构建并推送
+      - name: Build and push Docker image
         uses: docker/build-push-action@v6
         with:
           context: .
           file: deploy/Dockerfile
           push: true
           tags: ${{ steps.image.outputs.full_image }}
-          # 关闭 provenance/sbom 证明附件，否则 BuildKit 会推送 OCI 索引清单，
-          # 其中包含 application/vnd.oci.empty.v1+json 空描述符，阿里云 ACR 个人版不识别会报 unknown manifest class
+          # Disable provenance/sbom attestations to avoid OCI index empty descriptors rejected by ACR Personal Edition
           provenance: false
           sbom: false
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
   upload-deploy-files:
-    name: 上传部署文件
+    name: Upload Deployment Files
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: production
@@ -69,14 +68,14 @@ jobs:
         with:
           ref: main
 
-      - name: 配置 SSH
+      - name: Configure SSH
         run: |
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
           printf '%s\n' "${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
           ssh-keyscan -p "${{ secrets.DEPLOY_PORT || '22' }}" -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
 
-      - name: 同步 deploy 目录到服务器
+      - name: Sync deploy directory to server
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
@@ -86,28 +85,28 @@ jobs:
           set -e
           SSH_OPTS=(-i ~/.ssh/deploy_key -p "$DEPLOY_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes)
 
-          # 服务器上创建部署目录（compose 文件中 env_file 引用 ../.env，故 compose 必须位于 $DEPLOY_PATH/deploy/ 下）
+          # Create deployment directory on server (compose references ../.env so compose lives under $DEPLOY_PATH/deploy/)
           ssh "${SSH_OPTS[@]}" "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p '$DEPLOY_PATH/deploy'"
 
-          # 通过 SSH 管道同步 deploy 目录（仅 compose 运行所需文件，排除 Dockerfile/调试脚本）
+          # Sync runtime compose files over SSH (exclude Dockerfile and local debug script)
           tar -C deploy --exclude='Dockerfile*' --exclude='deploy.sh' -czf - . \
             | ssh "${SSH_OPTS[@]}" "$DEPLOY_USER@$DEPLOY_HOST" "tar -C '$DEPLOY_PATH/deploy' -xzf -"
 
   deploy:
-    name: 部署生产环境
+    name: Deploy to Production
     runs-on: ubuntu-latest
     timeout-minutes: 15
     needs: [build-and-push, upload-deploy-files]
     environment: production
     steps:
-      - name: 配置 SSH
+      - name: Configure SSH
         run: |
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
           printf '%s\n' "${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
           ssh-keyscan -p "${{ secrets.DEPLOY_PORT || '22' }}" -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
 
-      - name: 部署到服务器
+      - name: Deploy to server
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
@@ -122,7 +121,7 @@ jobs:
           RUN_NUMBER: ${{ github.run_number }}
         run: |
           FULL_IMAGE="${ACR_REGISTRY}/${ACR_NAMESPACE}/${ACR_REPO:-backend}:run-${RUN_NUMBER}"
-          echo "部署镜像: $FULL_IMAGE"
+          echo "Deploying image: $FULL_IMAGE"
 
           APP_ENV_VARS_B64="$(printf '%s' "$APP_ENV_VARS" | base64 -w 0)"
 
@@ -142,22 +141,22 @@ jobs:
 
           docker pull "$FULL_IMAGE"
 
-          HOUSE_IMAGE="$FULL_IMAGE" docker compose -f deploy/docker-compose.yml down --remove-orphans || true
+          FASTBRACE_IMAGE="$FULL_IMAGE" docker compose -f deploy/docker-compose.yml down --remove-orphans || true
 
           docker image prune -f
           IMAGE_REPO="${FULL_IMAGE%:*}"
           docker images "\$IMAGE_REPO" --format '{{.ID}}' | tail -n +3 | xargs -r docker rmi -f || true
 
-          HOUSE_IMAGE="$FULL_IMAGE" docker compose -f deploy/docker-compose.yml up -d
+          FASTBRACE_IMAGE="$FULL_IMAGE" docker compose -f deploy/docker-compose.yml up -d
 
           for i in \$(seq 1 20); do
             if curl -fsS "http://127.0.0.1:\${CONFIG_PORT:-8888}/health" | grep -q '"status":"healthy"'; then
-              echo "健康检查通过"
+              echo "Health check passed"
               exit 0
             fi
             sleep 5
           done
-          echo "健康检查超时"
-          HOUSE_IMAGE="$FULL_IMAGE" docker compose -f deploy/docker-compose.yml logs --tail=50 api
+          echo "Health check timed out"
+          FASTBRACE_IMAGE="$FULL_IMAGE" docker compose -f deploy/docker-compose.yml logs --tail=50 api
           exit 1
           EOF

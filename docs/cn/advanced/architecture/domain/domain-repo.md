@@ -9,8 +9,6 @@
 - 业务规则在实体与领域服务中；
 - 仓储的核心就是操作数据库"。
 
-
-
 ## 目录结构
 
 ```text
@@ -38,8 +36,6 @@ domain/repo/
 
 实现类继承它，只补充本模块的专属查询方法即可。
 
-
-
 ## 接口与实现分离（interfaces/）
 
 `interfaces/` 定义领域层依赖的**持久化契约**（`Protocol`），是稳定边界：
@@ -48,15 +44,11 @@ domain/repo/
 - 调用方（应用服务、领域服务）依赖接口类型，工厂返回实现类；
 - 新增查询方法时，接口与实现必须同步更新，并保持签名一致。
 
-
-
 ## 编写约定
 
 - 每个实现类用 `@repository_factory.autowire("{module}_repo", scope=BeanScope.PROTOTYPE.value)` 注册；
 - 查询方法返回领域实体或值对象，不直接返回 ORM 对象；
 - 只做数据库操作，禁止在仓储内写业务判断。
-
-
 
 ## 新增仓储的流程
 
@@ -65,5 +57,3 @@ domain/repo/
 1. `domain/repo/{module}_repo.py` 继承 `BaseRepository` 实现；
 
 1. 用 `autowire` 注册，并加入 `infrastructure/core/app.py` 的 `auto_load_modules` 预加载列表（若需启动时注册）；
-
-   

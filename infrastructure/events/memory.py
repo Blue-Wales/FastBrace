@@ -25,49 +25,49 @@ DEFAULT_CONCURRENCY = 10
 
 
 class MemoryEventTask(BaseEventTask):
-    """内存事件任务"""
+    """In-memory event task backed by concurrent Futures."""
 
     def __init__(self, event_id: str, futures: dict[str, Future]):
         super().__init__(event_id)
         self._futures = futures
 
     def is_done(self) -> bool:
-        """事件任务是否完成"""
+        """Return whether all futures have completed."""
         return all(future.done() for future in self._futures.values())
 
     def get_results(self) -> dict[str, Any]:
-        """获取事件任务结果"""
+        """Return handler results keyed by handler type."""
         return {handler_type: future.result() for handler_type, future in self._futures.items()}
 
     def join(self, timeout: float | None = None) -> None:
-        """等待事件任务完成"""
+        """Wait for all futures to complete."""
         for future in self._futures.values():
             future.result(timeout)
 
 
 @EventBusService.register_bus("memory_event_bus")
 class MemoryEventBus(BaseEventBus):
-    """本地内存事件总线"""
+    """Local in-memory event bus backed by a thread pool."""
 
     IS_LOCAL: bool = True
 
     def __init__(self):
         super().__init__()
         self._executor: ThreadPoolExecutor | None = None
-        # 注册程序退出时的清理函数
+        # Register shutdown hook to clean up the thread pool on exit
         atexit.register(self._cleanup_executor)
 
     def _cleanup_executor(self):
-        """清理线程池，避免资源泄漏"""
+        """Shut down the thread pool to prevent resource leaks."""
         if self._executor and not self._executor._shutdown:
             try:
                 self._executor.shutdown(wait=False, cancel_futures=True)
                 logger.debug("MemoryEventBus线程池已清理")
             except Exception:
-                pass  # 程序退出时忽略清理错误
+                pass  # Ignore cleanup errors during interpreter shutdown
 
     def _start_impl(self, concurrency: int) -> None:
-        """启动事件总线"""
+        """Start the event bus."""
         if self._executor is None:
             concurrency = concurrency if concurrency > 0 else DEFAULT_CONCURRENCY
             self._executor = ThreadPoolExecutor(
@@ -75,15 +75,15 @@ class MemoryEventBus(BaseEventBus):
             )
 
     def _stop_impl(self) -> None:
-        """停止事件总线"""
+        """Stop the event bus."""
         if self._executor:
             self._executor.shutdown(wait=True, cancel_futures=True)
             self._executor = None
 
     def _subscribe_handler_impl(self, domain: str, handler: BaseEventHandler) -> None:
-        """订阅事件处理器"""
+        """Subscribe an event handler."""
     def publish_async(self, event: DomainEvent, scope: list[str] | None = None) -> MemoryEventTask:
-        """发布事件(异步模式)"""
+        """Publish an event asynchronously."""
         if not self.is_started or self._executor is None:
             logger.error("内存事件总线未启动或执行器未初始化")
             return MemoryEventTask(event.event_id, {})
@@ -97,7 +97,7 @@ class MemoryEventBus(BaseEventBus):
         return MemoryEventTask(event.event_id, results)
 
     def publish_sync(self, event: DomainEvent, scope: list[str] | None = None) -> dict[str, Any]:
-        """发布事件(同步模式)"""
+        """Publish an event synchronously."""
         result = self.publish_async(event, scope)
         result.join()
         return result.get_results()

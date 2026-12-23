@@ -12,7 +12,7 @@ Before starting, make sure you have the following two things ready:
 
 - **Node.js 20+ and pnpm**: required for the frontend project.
 
----
+______________________________________________________________________
 
 ## Step 1: Clone and Start pure-admin-thin
 
@@ -27,7 +27,7 @@ pnpm dev
 
 Open `http://localhost:8848` in your browser. Seeing the default login page confirms the frontend is running.
 
----
+______________________________________________________________________
 
 ## Step 2: Connect Frontend and Backend
 
@@ -78,22 +78,22 @@ return Promise.reject(new Error(msg));
 > [!TIP]
 > When filtering users by multiple roles, FastBrace expects query parameters formatted as `?role_ids=1&role_ids=2`. Adding `paramsSerializer: params => qs.stringify(params, { arrayFormat: "repeat", skipNulls: true })` to Axios handles this cleanly.
 
----
+______________________________________________________________________
 
 ## Step 3: Implement User Account CRUD and Button Permissions
 
 Next, call FastBrace's built-in endpoints directly:
 
-| Feature | FastBrace Endpoint | Input / Output |
-| :--- | :--- | :--- |
-| Paginated user list | `GET /users` | Filter by name, mobile, roles, and status with pagination |
-| Get user detail | `GET /users/{user_id}` | Fetch complete user record to populate the edit dialog |
-| Create user | `POST /users` | Send profile fields and role IDs to create a new account |
-| Update user | `POST /users/{user_id}` | Update name, mobile, roles, avatar, and other fields |
-| Delete user | `DELETE /users/{user_id}` | Delete a user account (super-admin is protected) |
-| Batch enable / disable | `POST /users/batch/status` | Send `{ user_id_list, status }`; disabling revokes active tokens |
-| Reset user password | `POST /users/{user_id}/password` | Update the login password for a specified user |
-| Upload user avatar | `POST /file/upload` | Upload an image and submit returned metadata with the user form |
+| Feature                | FastBrace Endpoint               | Input / Output                                                   |
+| :--------------------- | :------------------------------- | :--------------------------------------------------------------- |
+| Paginated user list    | `GET /users`                     | Filter by name, mobile, roles, and status with pagination        |
+| Get user detail        | `GET /users/{user_id}`           | Fetch complete user record to populate the edit dialog           |
+| Create user            | `POST /users`                    | Send profile fields and role IDs to create a new account         |
+| Update user            | `POST /users/{user_id}`          | Update name, mobile, roles, avatar, and other fields             |
+| Delete user            | `DELETE /users/{user_id}`        | Delete a user account (super-admin is protected)                 |
+| Batch enable / disable | `POST /users/batch/status`       | Send `{ user_id_list, status }`; disabling revokes active tokens |
+| Reset user password    | `POST /users/{user_id}/password` | Update the login password for a specified user                   |
+| Upload user avatar     | `POST /file/upload`              | Upload an image and submit returned metadata with the user form  |
 
 Create `src/api/system/user.ts` with the following code:
 
@@ -157,26 +157,26 @@ After login, attach FastBrace's action permission codes (such as `UserManage.Acc
 1. **Dynamic Menus and Route Mounting**
    After signing in with `admin` / `admin123456`, the frontend calls `GET /permissions/user/detailed`, converts the permission tree into dynamic routes, and renders **User Management → Accounts / Roles / Departments** in the sidebar.
 
-2. **Multi-Filter Search and Pagination**
+1. **Multi-Filter Search and Pagination**
    Filtering by name, mobile, multiple roles, or status triggers `GET /api/users?page=1&page_size=10...` in the Network tab, and the returned `{ items, total }` payload directly updates the table and paginator.
 
-3. **Create Form, Detail Hydration, and Avatar Upload**
+1. **Create Form, Detail Hydration, and Avatar Upload**
    Selecting a local image first calls `POST /api/file/upload` to obtain `{ file_name, file_path }`, which is submitted with the form to `POST /api/users`; clicking **Edit** fetches the latest record via `GET /api/users/{user_id}` to populate the dialog.
 
-4. **Batch Status Toggle and Button Permissions**
+1. **Batch Status Toggle and Button Permissions**
    Selecting regular users and clicking **Batch Disable** calls `POST /api/users/batch/status`, updating their status and revoking active tokens immediately; signing in with a role lacking codes like `UserManage.Account:Add` automatically hides those buttons via `v-auth`.
 
----
+______________________________________________________________________
 
 ## FAQ
 
 1. **Avatar upload returns 422 or missing file?**
    Do not hardcode `Content-Type: application/json` when sending `FormData`; remove that header so the browser sets `multipart/form-data` and its boundary automatically.
 
-2. **Menus disappear after refreshing the page?**
+1. **Menus disappear after refreshing the page?**
    Check that `VITE_MOCK_ENABLE = false` in `.env.development` and that `getAsyncRoutes()` calls FastBrace's `GET /permissions/user/detailed`.
 
-3. **Why can't the `admin` account be disabled or deleted?**
+1. **Why can't the `admin` account be disabled or deleted?**
    FastBrace protects the super-admin account (`user_id = 1`) from being disabled or deleted. Click **Add User** to create a test account first when trying out those actions.
 
 ## Next Steps

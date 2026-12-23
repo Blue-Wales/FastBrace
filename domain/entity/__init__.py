@@ -5,5 +5,5 @@
 @File    : __init__.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 领域实体层包初始化
+@Desc    : Domain entity package initialization
 """

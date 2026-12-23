@@ -24,7 +24,7 @@ from infrastructure.utils.oop_utils import SingletonMeta
 
 
 class EventTaskChain(BaseEventTask):
-    """事件任务链"""
+    """Composite event task chaining multiple sub-tasks."""
 
     def __init__(self, event_id: str, tasks: list[BaseEventTask]):
         super().__init__(event_id)
@@ -45,11 +45,10 @@ class EventTaskChain(BaseEventTask):
 
 
 class EventBusService(metaclass=SingletonMeta):
-    """事件总线服务
+    """Event bus service managing local and cross-domain event buses.
 
-    该类用于管理事件总线，包括启动、停止、发布事件等操作
-    根据配置选择事件总线类型，目前支持celery和rabbitmq
-    支持跨域事件和本地事件混合启动
+    Handles bus lifecycle (start/stop), handler registration, and event
+    publishing based on configured transport types (e.g., memory, celery).
     """
 
     _local_event_handlers_cls_cache: ClassVar[dict[str, list[type[BaseEventHandler]]]] = (
@@ -70,7 +69,7 @@ class EventBusService(metaclass=SingletonMeta):
         self._do_subscribe()
 
     def _initialize_event_buses(self):
-        """延迟初始化事件总线"""
+        """Lazily initialize local and cross-domain event buses."""
         if self.is_initialized:
             logger.debug("事件总线已初始化，跳过初始化")
             return
@@ -88,18 +87,18 @@ class EventBusService(metaclass=SingletonMeta):
 
     @classmethod
     def get_instance(cls) -> "EventBusService":
-        """获取事件总线服务实例"""
+        """Return the singleton EventBusService instance."""
         return cls(app_settings.event_bus)
 
     @classmethod
     def _get_event_bus(cls, transport_type: str) -> BaseEventBus | None:
-        """获取事件总线实例
+        """Resolve and instantiate an event bus by transport type.
 
-        :param transport_type: 事件总线类型
+        :param transport_type: Transport type name.
         :type transport_type: str
-        :raises ValueError: 事件总线类型不是 BaseEventBus 的子类
-        :return: 事件总线实例
-        :rtype: BaseEventBus
+        :raises ValueError: If the registered class is not a subclass of BaseEventBus.
+        :return: Event bus instance, or None if not registered.
+        :rtype: BaseEventBus | None
         """
         event_bus_type = f"{transport_type}_event_bus"
         event_bus_cls = cls._event_bus_registry.get(event_bus_type)
@@ -110,7 +109,7 @@ class EventBusService(metaclass=SingletonMeta):
 
     @classmethod
     def register_bus(cls, event_bus_type: str):
-        """注册事件总线"""
+        """Decorator to register an event bus implementation."""
         def decorator(event_bus_class: type[BaseEventBus]):
             if not issubclass(event_bus_class, BaseEventBus):
                 raise ValueError(f"事件总线{event_bus_class}必须继承自BaseEventBus")
@@ -122,7 +121,7 @@ class EventBusService(metaclass=SingletonMeta):
 
     @classmethod
     def subscribe(cls, domain: str, is_local: bool = False):
-        """订阅事件处理器（装饰器）"""
+        """Decorator to subscribe an event handler class to a domain."""
         def decorator(handler_class: type[BaseEventHandler]):
             if not issubclass(handler_class, BaseEventHandler):
                 raise ValueError(f"事件处理器{handler_class}必须继承自BaseEventHandler")
@@ -137,7 +136,7 @@ class EventBusService(metaclass=SingletonMeta):
         return decorator
 
     def publish_async(self, event: DomainEvent) -> BaseEventTask:
-        """发布事件（异步模式）"""
+        """Publish an event asynchronously."""
         tasks = []
         if self.local_event_bus:
             try:
@@ -152,7 +151,7 @@ class EventBusService(metaclass=SingletonMeta):
                 )
 
         if not event.is_local and self.cross_event_bus:
-            # 对于非本地事件，还要同步发送跨域事件
+            # For cross-domain events, also dispatch via the cross-domain bus
             try:
                 cross_task = self.cross_event_bus.publish_async(event)
                 tasks.append(cross_task)
@@ -167,13 +166,13 @@ class EventBusService(metaclass=SingletonMeta):
         return EventTaskChain(event.event_id, tasks)
 
     def publish_sync(self, event: DomainEvent) -> dict[str, Any]:
-        """发布事件（同步模式）"""
+        """Publish an event synchronously and return aggregated results."""
         task = self.publish_async(event)
         task.join()
         return task.get_results()
 
     def _do_local_subscribe(self):
-        """订阅本地事件处理器"""
+        """Subscribe all cached local event handlers."""
         if not self.local_event_bus:
             logger.debug("本地事件总线未初始化，跳过订阅")
             return
@@ -187,7 +186,7 @@ class EventBusService(metaclass=SingletonMeta):
         self._local_event_handlers_cls_cache.clear()
 
     def _do_cross_subscribe(self):
-        """订阅跨域事件处理器"""
+        """Subscribe all cached cross-domain event handlers."""
         if not self.cross_event_bus:
             logger.debug("跨域事件总线未初始化，跳过订阅")
             return
@@ -201,12 +200,12 @@ class EventBusService(metaclass=SingletonMeta):
         self._cross_event_handlers_cls_cache.clear()
 
     def _do_subscribe(self):
-        """订阅事件处理器"""
+        """Subscribe all cached local and cross-domain event handlers."""
         self._do_local_subscribe()
         self._do_cross_subscribe()
 
     def start_local(self):
-        """启动本地事件总线"""
+        """Start the local event bus."""
         if not self.local_event_bus:
             logger.warning("本地事件总线未初始化，跳过启动")
             return
@@ -219,7 +218,7 @@ class EventBusService(metaclass=SingletonMeta):
         self.local_event_bus.start(concurrency)
 
     def start_cross(self):
-        """启动跨域事件总线"""
+        """Start the cross-domain event bus."""
         if not self.cross_event_bus:
             logger.warning("跨域事件总线未初始化，跳过启动")
             return
@@ -232,7 +231,7 @@ class EventBusService(metaclass=SingletonMeta):
         self.cross_event_bus.start(concurrency)
 
     def stop_local(self):
-        """停止本地事件总线"""
+        """Stop the local event bus."""
         if not self.local_event_bus:
             logger.debug("本地事件总线未初始化，跳过停止")
             return
@@ -241,7 +240,7 @@ class EventBusService(metaclass=SingletonMeta):
         logger.info("本地事件总线停止完成")
 
     def stop_cross(self):
-        """停止跨域事件总线"""
+        """Stop the cross-domain event bus."""
         if not self.cross_event_bus:
             logger.debug("跨域事件总线未初始化，跳过停止")
             return
@@ -250,6 +249,6 @@ class EventBusService(metaclass=SingletonMeta):
         logger.info("跨域事件总线停止完成")
 
     def stop_all(self):
-        """停止所有事件总线"""
+        """Stop both local and cross-domain event buses."""
         self.stop_local()
         self.stop_cross()

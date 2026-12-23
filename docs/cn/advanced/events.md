@@ -17,8 +17,6 @@ FastBrace 事件系统基于**领域事件（Domain Event）** 模式设计，�
     ├── 返回成功                            ├── 发送邮件
 ```
 
-
-
 ## 配置
 
 在 `infrastructure/config/settings.dev.yaml` 中配置事件总线：
@@ -59,6 +57,7 @@ class UserCreatedEvent(_BaseUserEvent):
 ```
 
 **关键字段说明：**
+
 - `aggregate_type`：聚合根名称，用于事件分类
 - `event_type`：事件类型标识，处理器据此分发
 - `is_local`：`True` 仅本地处理，`False` 同时发往跨域总线
@@ -85,8 +84,6 @@ class EmailSendEventHandler(BaseEventHandler):
         # 调用邮件服务发送通知...
 ```
 
-
-
 ### 第三步：在业务逻辑中发布事件
 
 ```python
@@ -108,8 +105,6 @@ task = event_bus.publish_async(UserCreatedEvent(
 # 可选：同步等待结果
 # results = event_bus.publish_sync(event)
 ```
-
-
 
 ### 第四步：注册模块并启动
 
@@ -139,12 +134,10 @@ class EmailSendEventHandler(BaseEventHandler):
     ...
 ```
 
-
-
 ## 扩展：添加新的事件类型
 
 1. 在 `domain/events/` 下定义新事件类
-2. 在 `event_handlers/` 下创建处理器，声明 `SUPPORTED_EVENT_TYPES`
-3. 使用 `@EventBusService.subscribe()` 注册到目标领域
-4. 在 `entrance/event_bus.py` 的 `auto_load_modules` 中添加新模块路径
-5. 重启事件总线服务
+1. 在 `event_handlers/` 下创建处理器，声明 `SUPPORTED_EVENT_TYPES`
+1. 使用 `@EventBusService.subscribe()` 注册到目标领域
+1. 在 `entrance/event_bus.py` 的 `auto_load_modules` 中添加新模块路径
+1. 重启事件总线服务

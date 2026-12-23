@@ -5,18 +5,20 @@
 @File    : permission_resource.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 权限资源实体类
+@Desc    : Permission resource domain entities
 """
 
 from typing import Any, Optional
 
-from pydantic import Field
+from pydantic import ConfigDict, Field
 
 from domain.entity.base import Entity
 
 
 class PermissionResourceEntity(Entity):
-    """权限资源实体"""
+    """Permission resource entity."""
+
+    model_config = ConfigDict(from_attributes=True)
 
     name: str = Field(title="权限资源名称")
     code: str = Field(title="权限资源编码")
@@ -35,18 +37,17 @@ class PermissionResourceEntity(Entity):
     keep_alive: bool = Field(title="是否开启页面缓存", default=True)
     meta: dict[str, Any] | None = Field(title="前端路由扩展元数据", default=None)
 
-    # 关联属性
+    # Related entities
     children: list["PermissionResourceEntity"] | None = Field(
         title="子权限资源", default_factory=list
     )
     parent: Optional["PermissionResourceEntity"] = Field(title="父权限资源", default=None)
 
-    class Config:
-        from_attributes = True
-
 
 class PermissionTreeNode(Entity):
-    """权限树节点"""
+    """Permission tree node."""
+
+    model_config = ConfigDict(from_attributes=True)
 
     name: str = Field(title="节点名称")
     code: str = Field(title="节点编码")
@@ -65,19 +66,18 @@ class PermissionTreeNode(Entity):
     keep_alive: bool = Field(title="是否开启页面缓存", default=True)
     meta: dict[str, Any] | None = Field(title="前端路由扩展元数据", default=None)
 
-    # 权限相关
+    # Permission levels
     available_levels: list[int] = Field(title="可用的权限级别", default_factory=list)
     selected_levels: list[int] = Field(title="已选择的权限级别", default_factory=list)
 
-    # 子节点
+    # Child nodes
     children: list["PermissionTreeNode"] | None = Field(title="子节点", default_factory=list)
-
-    class Config:
-        from_attributes = True
 
 
 class DetailedPermissionNode(Entity):
-    """细粒度权限节点"""
+    """Detailed permission node."""
+
+    model_config = ConfigDict(from_attributes=True)
 
     name: str = Field(title="节点名称")
     code: str = Field(title="节点编码")
@@ -96,13 +96,10 @@ class DetailedPermissionNode(Entity):
     keep_alive: bool = Field(title="是否开启页面缓存", default=True)
     meta: dict[str, Any] | None = Field(title="前端路由扩展元数据", default=None)
 
-    # 权限状态
+    # Permission status
     permission_level: int = Field(title="权限级别", default=0)
 
-    # 子节点 - module级别使用children
+    # Child nodes: module-level nodes use `children`
     children: list["DetailedPermissionNode"] | None = Field(title="子节点", default_factory=list)
-    # action级别使用action字段
+    # Action-level nodes use `action`
     action: list["DetailedPermissionNode"] | None = Field(title="动作子节点", default_factory=list)
-
-    class Config:
-        from_attributes = True

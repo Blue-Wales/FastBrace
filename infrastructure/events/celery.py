@@ -28,32 +28,32 @@ from infrastructure.events.event_bus_service import EventBusService
 
 
 class CeleryEventTask(BaseEventTask):
-    """Celery事件任务"""
+    """Celery-backed event task handle."""
 
     def __init__(self, event_id: str, task_results: dict[str, AsyncResult]):
         super().__init__(event_id)
         self._task_results = task_results
 
     def is_done(self) -> bool:
-        """事件任务是否完成"""
+        """Return whether all Celery tasks have completed."""
         return all(task_result.ready() for task_result in self._task_results.values())
 
     def get_results(self) -> dict[str, Any]:
-        """获取事件任务结果"""
+        """Return task results keyed by handler type."""
         results = {}
         for handler_type, task_result in self._task_results.items():
             results[handler_type] = task_result.result
         return results
 
     def join(self, timeout: float | None = None) -> None:
-        """等待事件任务完成"""
+        """Wait for all Celery tasks to finish."""
         for task_result in self._task_results.values():
             task_result.get(timeout=timeout)
 
 
 @EventBusService.register_bus("celery_event_bus")
 class CeleryEventBus(BaseEventBus):
-    """基于Celery的事件总线实现"""
+    """Celery-based cross-domain event bus implementation."""
 
     IS_LOCAL: bool = False
 
@@ -71,7 +71,7 @@ class CeleryEventBus(BaseEventBus):
             backend=self.celery_config.result_backend,
         )
 
-        # 配置Celery
+        # Configure Celery
         self.app.conf.update(
             result_expires=self.celery_config.result_expires,
             task_serializer=self.celery_config.task_serializer,
@@ -92,20 +92,21 @@ class CeleryEventBus(BaseEventBus):
                 "interval_max": self.celery_config.task_publish_retry_policy["interval_max"],
             },
         )
-        # 为Windows系统添加特殊配置
+        # Use solo pool on Windows
         if platform.system() == "Windows":
             self.app.conf.update(worker_pool="solo")
 
     def _register_task(self, handler: BaseEventHandler) -> None:
-        """注册Celery任务"""
+        """Register a Celery task for the given event handler."""
         @self.app.task(name=handler.__type__, bind=True)
         def handle_event(task_self, event_data: dict[str, Any]) -> bool:
-            """处理事件的Celery任务
+            """Celery task that dispatches an event to its handler.
 
-            celery任务不负责异常处理，若任务失败则仅打印日志，请handler内部处理异常或重试机制
+            Exceptions are logged rather than re-raised; handlers should implement
+            their own error handling or retry policies.
             """
             try:
-                # 创建事件对象
+                # Reconstruct domain event
                 event = DomainEvent.model_validate(event_data)
                 logger.debug(f"开始处理事件: {event}")
                 handler.handle(event)
@@ -127,10 +128,10 @@ class CeleryEventBus(BaseEventBus):
             self._register_task(handler)
 
     def _start_worker(self, concurrency: int) -> None:
-        """启动Celery Worker"""
+        """Start the Celery worker."""
         try:
             self._register_all_tasks()
-            # 启动Celery Worker]
+            # Start Celery worker
             celery_log_level = "DEBUG" if logger_manager.log_level == "DEBUG" else "INFO"
             logger.info(
                 f"启动Celery Worker: {self.app.worker_main}, "
@@ -151,28 +152,28 @@ class CeleryEventBus(BaseEventBus):
             raise
 
     def _start_impl(self, concurrency: int) -> None:
-        """启动事件总线"""
+        """Start the event bus."""
         self._start_worker(concurrency)
 
     def _stop_impl(self) -> None:
-        """停止事件总线"""
+        """Stop the event bus."""
         try:
-            # 停止Celery Worker
+            # Shut down Celery worker
             self.app.control.shutdown()
             logger.info("Celery事件总线已停止")
         except Exception as e:
             logger.error(f"Celery事件总线停止失败: {e}, traceback: {traceback.format_exc()}")
 
     def _subscribe_handler_impl(self, domain: str, handler: BaseEventHandler) -> None:
-        """订阅事件处理器"""
+        """Subscribe an event handler."""
         pass
 
-    # TODO 可以加入回调函数传递
+    # TODO: support passing completion callbacks
     def publish_async(self, event: DomainEvent, scope: list[str] | None = None) -> CeleryEventTask:
-        """发布事件(异步模式)"""
+        """Publish an event asynchronously."""
         results = {}
         try:
-            # 序列化事件
+            # Serialize event payload
             event_data = event.model_dump()
             for handler in self.get_all_handlers(scope=EventScope.CROSS):
                 logger.debug(f"send task: {handler.__type__}")
@@ -189,7 +190,7 @@ class CeleryEventBus(BaseEventBus):
         return CeleryEventTask(event.event_id, results)
 
     def publish_sync(self, event: DomainEvent, scope: list[str] | None = None) -> dict[str, Any]:
-        """发布事件(同步模式)"""
+        """Publish an event synchronously."""
         result = self.publish_async(event, scope)
         result.join()
         return result.get_results()

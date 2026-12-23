@@ -5,7 +5,7 @@
 @File    : permission_service.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 权限服务类
+@Desc    : Permission domain service
 """
 
 from loguru import logger
@@ -19,14 +19,14 @@ from infrastructure.core.enum_var import BeanScope
 
 @domain_service_factory.autowire("permission_service", scope=BeanScope.PROTOTYPE.value)
 class PermissionService:
-    """权限服务"""
+    """Permission domain service."""
 
     def __init__(self, permission_repo: IPermissionResourceRepository, role_repo: IRoleRepository):
         self.permission_repo = permission_repo
         self.role_repo = role_repo
 
     async def get_permission_tree_for_role_creation(self) -> list[PermissionTreeNode]:
-        """获取用于创建角色的权限树"""
+        """Get the permission tree for role creation."""
         try:
             return await self.permission_repo.build_module_tree()
         except Exception as e:
@@ -34,18 +34,18 @@ class PermissionService:
             raise
 
     async def get_role_permission_tree(self, role_id: int) -> list[PermissionTreeNode]:
-        """获取角色的权限树（带选中状态）"""
+        """Get a role's permission tree with selected levels marked."""
         try:
-            # 获取角色信息
+            # Fetch role details
             role = await self.role_repo.get_by_id(role_id)
             if not role:
                 logger.warning(f"角色 {role_id} 不存在")
                 return []
 
-            # 获取权限树
+            # Build module permission tree
             tree = await self.permission_repo.build_module_tree()
 
-            # 设置选中状态
+            # Mark selected permission levels
             self._set_selected_permissions(tree, role.permissions)
 
             return tree
@@ -56,33 +56,33 @@ class PermissionService:
     def _set_selected_permissions(
         self, tree: list[PermissionTreeNode], role_permissions: dict[str, list[int]]
     ):
-        """设置权限树的选中状态"""
+        """Recursively mark selected permission levels on the tree."""
         for node in tree:
             if node.code in role_permissions:
                 node.selected_levels = role_permissions[node.code]
 
-            # 递归处理子节点
+            # Process child nodes recursively
             if node.children:
                 self._set_selected_permissions(node.children, role_permissions)
 
     async def save_role_permissions(self, role_id: int, permissions: dict[str, list[int]]) -> bool:
-        """保存角色权限"""
+        """Validate and save permissions for a role."""
         try:
-            # 验证权限的有效性
+            # Validate module permissions
             if not await self.permission_repo.validate_module_permissions(permissions):
                 logger.warning(f"角色 {role_id} 的权限无效")
                 return False
 
-            # 获取角色实体
+            # Fetch role entity
             role = await self.role_repo.get_by_id(role_id)
             if not role:
                 logger.warning(f"角色 {role_id} 不存在")
                 return False
 
-            # 更新权限
+            # Update permissions
             role.permissions = permissions
 
-            # 保存到数据库
+            # Persist to database
             result = await self.role_repo.save(role)
 
             if result:
@@ -97,15 +97,15 @@ class PermissionService:
     async def get_detailed_permissions_for_frontend(
         self, role_id: int
     ) -> list[DetailedPermissionNode]:
-        """获取用于前端的细粒度权限树"""
+        """Get the complete fine-grained permission tree for frontend rendering."""
         try:
-            # 获取角色信息
+            # Fetch role details
             role = await self.role_repo.get_by_id(role_id)
             if not role:
                 logger.warning(f"角色 {role_id} 不存在")
                 return []
 
-            # 转换为细粒度权限
+            # Convert to fine-grained permissions
             return await self.permission_repo.convert_coarse_to_detailed_permissions(
                 role.permissions
             )
@@ -116,15 +116,15 @@ class PermissionService:
     async def get_filtered_detailed_permissions_for_frontend(
         self, role_id: int
     ) -> list[DetailedPermissionNode]:
-        """获取用于前端的过滤后细粒度权限树（仅包含有权限的节点）"""
+        """Get the filtered fine-grained permission tree (granted nodes only)."""
         try:
-            # 获取角色信息
+            # Fetch role details
             role = await self.role_repo.get_by_id(role_id)
             if not role:
                 logger.warning(f"角色 {role_id} 不存在")
                 return []
 
-            # 转换为细粒度权限，只返回有权限的节点
+            # Convert to fine-grained permissions, returning only granted nodes
             return await self.permission_repo.convert_coarse_to_detailed_permissions(
                 role.permissions, filter_by_permission=True
             )
@@ -135,9 +135,9 @@ class PermissionService:
     async def get_user_detailed_permissions(
         self, user_permissions: dict[str, list[int]]
     ) -> list[DetailedPermissionNode]:
-        """获取用户的细粒度权限（用于前端控制）"""
+        """Get fine-grained permissions for a user (for frontend access control)."""
         try:
-            # 转换为细粒度权限
+            # Convert to fine-grained permissions
             return await self.permission_repo.convert_coarse_to_detailed_permissions(
                 user_permissions
             )
@@ -148,9 +148,9 @@ class PermissionService:
     async def get_user_filtered_detailed_permissions(
         self, user_permissions: dict[str, list[int]]
     ) -> list[DetailedPermissionNode]:
-        """获取用户的过滤后细粒度权限（仅包含有权限的节点）"""
+        """Get filtered fine-grained permissions for a user (granted nodes only)."""
         try:
-            # 转换为细粒度权限，只返回有权限的节点
+            # Convert to fine-grained permissions, returning only granted nodes
             return await self.permission_repo.convert_coarse_to_detailed_permissions(
                 user_permissions, filter_by_permission=True
             )
@@ -164,7 +164,7 @@ class PermissionService:
         module_code: str,
         required_level: int,
     ) -> bool:
-        """验证用户是否有指定模块的权限"""
+        """Check whether a user has the required permission level for a module."""
         try:
             if module_code not in user_permissions:
                 return False
@@ -175,7 +175,7 @@ class PermissionService:
             return False
 
     async def get_permission_summary(self, permissions: dict[str, list[int]]) -> dict[str, str]:
-        """获取权限摘要（用于显示）"""
+        """Build a display summary of permissions per module."""
         try:
             summary = {}
 
@@ -199,7 +199,7 @@ class PermissionService:
     async def merge_permissions(
         self, permissions_list: list[dict[str, list[int]]]
     ) -> dict[str, list[int]]:
-        """合并多个权限集合（取并集）"""
+        """Merge multiple permission sets by taking the union of levels."""
         try:
             merged = {}
 
@@ -208,7 +208,7 @@ class PermissionService:
                     if module_code not in merged:
                         merged[module_code] = []
 
-                    # 合并权限级别，去重
+                    # Merge and deduplicate permission levels
                     merged[module_code] = list(set(merged[module_code] + levels))
 
             return merged
@@ -219,7 +219,7 @@ class PermissionService:
     async def get_max_permission_level(
         self, permissions: dict[str, list[int]], module_code: str
     ) -> int:
-        """获取用户在指定模块的最大权限级别"""
+        """Return the user's highest permission level for the given module."""
         try:
             if module_code not in permissions:
                 return 0

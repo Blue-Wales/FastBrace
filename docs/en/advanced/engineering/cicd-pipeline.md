@@ -11,10 +11,10 @@ A CI/CD (Continuous Integration / Continuous Deployment) pipeline is a declarati
 What the pipeline does:
 
 1. **One-click releases**: after merging code into `main`, manually trigger the workflow once from the GitHub page — building the image, pushing it to the registry, syncing deployment files, restarting services, and running health checks all happen automatically, with no need to log into the server.
-2. **Consistent environments**: the application and all its dependencies are packaged into a single Docker image, so the build and production runtime environments are identical — avoiding "works on my machine, fails in production".
-3. **Traceable versions**: every released image is tagged with the pipeline run number, `run-N`, so the image running in production maps one-to-one to a GitHub Actions run record, making it easy to locate issues and roll back.
-4. **Verify on release**: after deployment the pipeline automatically polls the health check endpoint; on failure it prints container logs and fails the pipeline, exposing problems immediately.
-5. **Automatic cleanup**: every deployment cleans up dangling images and old image versions automatically, preventing the server disk from filling up.
+1. **Consistent environments**: the application and all its dependencies are packaged into a single Docker image, so the build and production runtime environments are identical — avoiding "works on my machine, fails in production".
+1. **Traceable versions**: every released image is tagged with the pipeline run number, `run-N`, so the image running in production maps one-to-one to a GitHub Actions run record, making it easy to locate issues and roll back.
+1. **Verify on release**: after deployment the pipeline automatically polls the health check endpoint; on failure it prints container logs and fails the pipeline, exposing problems immediately.
+1. **Automatic cleanup**: every deployment cleans up dangling images and old image versions automatically, preventing the server disk from filling up.
 
 ## Pipeline Overview
 
@@ -26,11 +26,11 @@ build-and-push (build and push image) ┐
 upload-deploy-files (upload deploy files) ┘
 ```
 
-| Job | Role | Relationship to other jobs |
-| --- | --- | --- |
-| `build-and-push` | Builds the Docker image on a GitHub runner and pushes it to Alibaba Cloud ACR | Runs in parallel with upload |
-| `upload-deploy-files` | Syncs the `deploy/` directory (compose file, etc.) to the server over SSH | Runs in parallel with build |
-| `deploy` | SSHes into the server, pulls the new image, restarts services, and runs health checks | Waits for both previous jobs to succeed |
+| Job                   | Role                                                                                  | Relationship to other jobs              |
+| --------------------- | ------------------------------------------------------------------------------------- | --------------------------------------- |
+| `build-and-push`      | Builds the Docker image on a GitHub runner and pushes it to Alibaba Cloud ACR         | Runs in parallel with upload            |
+| `upload-deploy-files` | Syncs the `deploy/` directory (compose file, etc.) to the server over SSH             | Runs in parallel with build             |
+| `deploy`              | SSHes into the server, pulls the new image, restarts services, and runs health checks | Waits for both previous jobs to succeed |
 
 Three parties collaborate:
 
@@ -60,13 +60,13 @@ concurrency:
 
 ### Job 1: build-and-push (build and push image)
 
-| Step | Description |
-| --- | --- |
-| `actions/checkout@v4` | Checks out the `main` branch code |
-| Generate image name | Assembles the image address: `<ACR_REGISTRY>/<ACR_NAMESPACE>/<ACR_REPO, defaults to backend>:run-<run number>` |
-| `docker/login-action@v3` | Logs into Alibaba Cloud ACR using `ACR_USERNAME` / `ACR_PASSWORD` |
-| `docker/setup-buildx-action@v3` | Enables Buildx (the BuildKit builder) |
-| `docker/build-push-action@v6` | Builds the image per `deploy/Dockerfile` and pushes it |
+| Step                            | Description                                                                                                    |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `actions/checkout@v4`           | Checks out the `main` branch code                                                                              |
+| Generate image name             | Assembles the image address: `<ACR_REGISTRY>/<ACR_NAMESPACE>/<ACR_REPO, defaults to backend>:run-<run number>` |
+| `docker/login-action@v3`        | Logs into Alibaba Cloud ACR using `ACR_USERNAME` / `ACR_PASSWORD`                                              |
+| `docker/setup-buildx-action@v3` | Enables Buildx (the BuildKit builder)                                                                          |
+| `docker/build-push-action@v6`   | Builds the image per `deploy/Dockerfile` and pushes it                                                         |
 
 Key configuration of the build step:
 
@@ -81,11 +81,12 @@ Key configuration of the build step:
 The server does not need the application source code, but it does need runtime configuration such as the Docker Compose file. This job:
 
 1. **Configures SSH**: writes the `DEPLOY_SSH_PRIVATE_KEY` private key (with `600` permissions) and adds the server fingerprint to `known_hosts` via `ssh-keyscan` to prevent man-in-the-middle attacks.
-2. **Creates the deployment directory**: creates `$DEPLOY_PATH/deploy` on the server.
+
+1. **Creates the deployment directory**: creates `$DEPLOY_PATH/deploy` on the server.
 
    > The compose file references the environment file via `env_file: ../.env`, so the compose file must live at `$DEPLOY_PATH/deploy/` and the `.env` file at `$DEPLOY_PATH/.env`.
 
-3. **Syncs the `deploy/` directory through an SSH pipe**:
+1. **Syncs the `deploy/` directory through an SSH pipe**:
 
    ```bash
    tar -C deploy --exclude='Dockerfile*' --exclude='deploy.sh' -czf - . \
@@ -99,12 +100,12 @@ The server does not need the application source code, but it does need runtime c
 `needs: [build-and-push, upload-deploy-files]` ensures the image has been pushed and the deployment files synced before this job runs. It then SSHes into the server and executes, in order:
 
 1. **Log into ACR**: `docker login`, so the server has permission to pull the private image;
-2. **Write environment variables**: `APP_ENV_VARS` is first base64-encoded on the runner, then decoded and written to `$DEPLOY_PATH/.env` on the server, preventing multi-line text and special characters from being mangled by shell escaping during SSH transfer;
-3. **Pull the new image**: `docker pull <image>:run-N`;
-4. **Stop the old services**: `docker compose down --remove-orphans` (the new image address is passed to compose via the `HOUSE_IMAGE` environment variable);
-5. **Clean up old images**: `docker image prune -f` removes dangling images, and old versions of the same repository beyond the most recent 2 are deleted;
-6. **Start the new services**: `HOUSE_IMAGE=<new image> docker compose -f deploy/docker-compose.yml up -d`, starting the four containers `api`, `event-bus`, `cron_jobs`, and `dozzle`;
-7. **Health check**: polls at most 20 times with a 5-second interval (about 100 seconds total), requesting `http://127.0.0.1:${CONFIG_PORT:-8888}/health`; a response containing `"status":"healthy"` means deployment succeeded. On timeout it prints the last 50 lines of `api` container logs and fails the pipeline.
+1. **Write environment variables**: `APP_ENV_VARS` is first base64-encoded on the runner, then decoded and written to `$DEPLOY_PATH/.env` on the server, preventing multi-line text and special characters from being mangled by shell escaping during SSH transfer;
+1. **Pull the new image**: `docker pull <image>:run-N`;
+1. **Stop the old services**: `docker compose down --remove-orphans` (the new image address is passed to compose via the `FASTBRACE_IMAGE` environment variable);
+1. **Clean up old images**: `docker image prune -f` removes dangling images, and old versions of the same repository beyond the most recent 2 are deleted;
+1. **Start the new services**: `FASTBRACE_IMAGE=<new image> docker compose -f deploy/docker-compose.yml up -d`, starting the four containers `api`, `event-bus`, `cron_jobs`, and `dozzle`;
+1. **Health check**: polls at most 20 times with a 5-second interval (about 100 seconds total), requesting `http://127.0.0.1:${CONFIG_PORT:-8888}/health`; a response containing `"status":"healthy"` means deployment succeeded. On timeout it prints the last 50 lines of `api` container logs and fails the pipeline.
 
 The SSH connection additionally sets `ServerAliveInterval=15` / `ServerAliveCountMax=40` to prevent the long connection from being dropped while pulling large images.
 
@@ -113,8 +114,8 @@ The SSH connection additionally sets `ServerAliveInterval=15` / `ServerAliveCoun
 ## Routine Release Process
 
 1. Merge the code into the `main` branch
-2. Open the repository's `Actions` → select `backend-ci-cd` → click `Run workflow` → select `main`
-3. Wait for all three jobs — `build-and-push`, `upload-deploy-files`, and `deploy` — to succeed
+1. Open the repository's `Actions` → select `backend-ci-cd` → click `Run workflow` → select `main`
+1. Wait for all three jobs — `build-and-push`, `upload-deploy-files`, and `deploy` — to succeed
 
 **Expected duration:**
 
@@ -125,11 +126,11 @@ The SSH connection additionally sets `ServerAliveInterval=15` / `ServerAliveCoun
 
 ## Rollback
 
-The server keeps the most recent 2 image versions. To roll back, SSH into the server, point `HOUSE_IMAGE` at an older image version, and restart the services:
+The server keeps the most recent 2 image versions. To roll back, SSH into the server, point `FASTBRACE_IMAGE` at an older image version, and restart the services:
 
 ```bash
 cd $DEPLOY_PATH
-HOUSE_IMAGE="<ACR_REGISTRY>/<ACR_NAMESPACE>/<backend>:run-<old-number>" \
+FASTBRACE_IMAGE="<ACR_REGISTRY>/<ACR_NAMESPACE>/<backend>:run-<old-number>" \
   docker compose -f deploy/docker-compose.yml up -d
 ```
 
@@ -138,16 +139,16 @@ HOUSE_IMAGE="<ACR_REGISTRY>/<ACR_NAMESPACE>/<backend>:run-<old-number>" \
 **Q: The Alibaba Cloud ACR login step fails**
 
 1. Make sure `ACR_USERNAME`, `ACR_PASSWORD`, and `ACR_REGISTRY` are all set
-2. `ACR_USERNAME`: in ACR, copy the username under the login instance in the "Access Credential" section — usually the Alibaba Cloud account login name
-3. `ACR_PASSWORD`: set a fixed password in the "Access Credential" section, then use that fixed password
-4. `ACR_REGISTRY`: in the "Access Credential" section, copy the address shown next to the username of the login instance
+1. `ACR_USERNAME`: in ACR, copy the username under the login instance in the "Access Credential" section — usually the Alibaba Cloud account login name
+1. `ACR_PASSWORD`: set a fixed password in the "Access Credential" section, then use that fixed password
+1. `ACR_REGISTRY`: in the "Access Credential" section, copy the address shown next to the username of the login instance
 
 **Q: The build phase reports a `push access denied` error**
 
 Details: `failed to push xx/xx/xx:run-31: push access denied, repository does not exist or may require authorization: server message: insufficient_scope: authorization failed`
 
 1. `ACR_REGISTRY` must be the address copied from the "Access Credential" section in ACR, next to the username of the login instance
-2. Confirm the corresponding namespace and image repository (default name `backend`) have been created in ACR, and the account has push permission (a RAM sub-account granted `AliyunContainerRegistryFullAccess` is recommended)
+1. Confirm the corresponding namespace and image repository (default name `backend`) have been created in ACR, and the account has push permission (a RAM sub-account granted `AliyunContainerRegistryFullAccess` is recommended)
 
 **Q: Pushing the image reports `unknown manifest class`**
 
@@ -156,9 +157,9 @@ The Alibaba Cloud ACR Personal Edition does not recognize the OCI image index th
 **Q: SSH connection fails with `Permission denied (publickey)`**
 
 1. `DEPLOY_SSH_PRIVATE_KEY` contains the private key (not the `.pub` file) and its content is complete (including the first and last lines)
-2. The corresponding public key has been appended to the server's `~/.ssh/authorized_keys`
-3. The server's `~/.ssh` permissions are `700` and `authorized_keys` permissions are `600`
-4. Verify locally: `ssh -i ./deploy_key -p 22 user@server "whoami"`
+1. The corresponding public key has been appended to the server's `~/.ssh/authorized_keys`
+1. The server's `~/.ssh` permissions are `700` and `authorized_keys` permissions are `600`
+1. Verify locally: `ssh -i ./deploy_key -p 22 user@server "whoami"`
 
 **Q: The deploy job health check times out / fails**
 

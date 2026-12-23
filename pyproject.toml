@@ -77,32 +77,32 @@ extend-exclude = [
 
 [tool.ruff.lint]
 select = [
-    "E",      # pycodestyle 错误
-    "W",      # pycodestyle 警告
-    "F",      # pyflakes 静态检查
-    "I",      # import 排序
-    "B",      # 常见缺陷检查
-    "C4",     # 推导式优化检查
-    "RET",    # return 语句一致性
-    "SIM",    # 简化可读性较差的语句
-    "UP",     # Python 版本升级建议
-    "RUF",    # Ruff 专属规则
+    "E",      # pycodestyle errors
+    "W",      # pycodestyle warnings
+    "F",      # pyflakes static checks
+    "I",      # import sorting
+    "B",      # flake8-bugbear checks
+    "C4",     # comprehension optimizations
+    "RET",    # consistent return statements
+    "SIM",    # code simplification hints
+    "UP",     # pyupgrade modern syntax
+    "RUF",    # Ruff-specific rules
 ]
 ignore = [
-    "E501",   # 行宽交给格式化工具处理
-    "B008",   # 保留 FastAPI Depends/Form 等参数默认值写法
-    "B904",   # 现有异常处理大量未使用 from，后续按模块逐步收敛
-    "UP009",  # 保留项目要求的 UTF-8 文件头
-    "RUF001", # 中文标点和业务文案不做 ASCII 替换
-    "RUF002", # 中文注释不做 ASCII 替换
-    "RUF003", # 中文文档字符串不做 ASCII 替换
+    "E501",   # line length handled separately
+    "B008",   # allow FastAPI Depends/Form defaults in signatures
+    "B904",   # allow raising without explicit `from` in legacy handlers
+    "UP009",  # preserve explicit UTF-8 encoding headers
+    "RUF001", # allow non-ASCII characters in runtime strings
+    "RUF002", # allow non-ASCII characters in docstrings if present
+    "RUF003", # allow non-ASCII characters in comments if present
 ]
 
 [tool.ruff.lint.per-file-ignores]
 "scripts/**/*.py" = [
-    "T201",   # 运维脚本允许控制台输出
-    "B904",   # 脚本异常链不强制
-    "SIM",    # 脚本以清晰流程优先
+    "T201",   # allow console print in operational scripts
+    "B904",   # do not enforce exception chaining in scripts
+    "SIM",    # prioritize explicit step-by-step clarity in scripts
 ]
 "infrastructure/migrations/**/*.py" = [
     "B",

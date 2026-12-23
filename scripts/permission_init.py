@@ -5,11 +5,11 @@
 @File    : permission_init.py
 @Author  : Blue-Wales
 @Date    : 2026-08-25
-@Desc    : 权限资源初始化脚本，在 Docker 部署时初始化权限资源数据
+@Desc    : Permission resource initialization script for seeding permission data during deployment
 
-用法:
-    python scripts/permission_init.py                   # 已存在权限资源时跳过
-    python scripts/permission_init.py --force-recreate  # 强制清空并重建
+Usage:
+    python scripts/permission_init.py                   # Skip if permission resources already exist
+    python scripts/permission_init.py --force-recreate  # Clear and rebuild all permission resources
 """
 
 import argparse
@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-# 保证从任意目录运行脚本时都能导入项目内的 infrastructure 包
+# Ensure project packages (e.g., infrastructure) are importable from any working directory
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from loguru import logger
@@ -38,12 +38,12 @@ from infrastructure.utils.permission_constants import (
 
 
 def _action_name(action: str, module_name: str) -> str:
-    """拼接权限操作的中文名称，未知操作回退为原始编码。"""
+    """Build the display name for a permission action, falling back to the raw action code."""
     return f"{PERMISSION_ACTION_NAMES.get(action, action)}{module_name}"
 
 
 class PermissionResourceInitializer:
-    """根据权限常量配置生成模块与操作的权限资源树，并写入数据库。"""
+    """Build the module/action permission resource tree from constants and persist it to the database."""
 
     def __init__(self) -> None:
         self.session_maker = self._create_session_maker()
@@ -52,7 +52,7 @@ class PermissionResourceInitializer:
 
     @staticmethod
     def _create_session_maker() -> scoped_session:
-        """创建独立的数据库会话工厂，不依赖应用已初始化的连接池。"""
+        """Create an independent database session factory without relying on the app's pool."""
         db_url = URL.create(
             drivername=app_settings.db.drivername,
             username=app_settings.db.username,
@@ -71,14 +71,14 @@ class PermissionResourceInitializer:
         return scoped_session(sessionmaker(autocommit=False, autoflush=False, bind=engine))
 
     def _allocate_ids(self) -> tuple[int, int]:
-        """分配一对自增的权限资源 ID 与实体 ID。"""
+        """Allocate the next sequential permission resource ID and entity ID pair."""
         resource_id, entity_id = self._next_id, self._next_entity_id
         self._next_id += 1
         self._next_entity_id += 1
         return resource_id, entity_id
 
     def build_resources(self) -> list[dict[str, Any]]:
-        """递归生成权限资源记录，顺序为：模块 -> 操作 -> 子模块。"""
+        """Recursively build permission resource records in module -> action -> submodule order."""
         resources: list[dict[str, Any]] = []
 
         def process(module: dict[str, Any], parent_id: int | None, depth: int) -> None:
@@ -141,7 +141,7 @@ class PermissionResourceInitializer:
         return resources
 
     def clear_existing_permissions(self) -> None:
-        """清空现有权限资源数据。"""
+        """Delete all existing permission resource records."""
         with self.session_maker() as session:
             try:
                 session.query(PermissionResources).delete()
@@ -153,7 +153,7 @@ class PermissionResourceInitializer:
                 raise
 
     def insert_permission_resources(self, resources: list[dict[str, Any]]) -> None:
-        """批量插入权限资源数据，重复数据时跳过。"""
+        """Bulk-insert permission resource records, skipping if duplicates exist."""
         with self.session_maker() as session:
             try:
                 for resource in resources:
@@ -169,7 +169,7 @@ class PermissionResourceInitializer:
                 raise
 
     def check_permission_resources(self) -> bool:
-        """检查权限资源表是否已有数据。"""
+        """Check whether the permission resources table already contains data."""
         with self.session_maker() as session:
             try:
                 count = session.query(PermissionResources).count()
@@ -184,7 +184,7 @@ class PermissionResourceInitializer:
         return count > 0
 
     def update_admin_permission(self) -> None:
-        """为超级管理员角色补齐全部权限。"""
+        """Grant all available permissions to the super admin role."""
         with self.session_maker() as session:
             admin_role = session.query(Role).filter(Role.entity_id == ADMIN_ROLE_ID).first()
             if admin_role:
@@ -200,7 +200,7 @@ class PermissionResourceInitializer:
                 session.commit()
 
     def initialize_permissions(self, force_recreate: bool = False) -> bool:
-        """初始化权限资源；已存在时跳过，除非强制重建。"""
+        """Initialize permission resources; skip if already present unless force_recreate is True."""
         try:
             if not force_recreate and self.check_permission_resources():
                 logger.info("权限资源已存在，跳过初始化")
@@ -227,7 +227,7 @@ class PermissionResourceInitializer:
 
 
 def main() -> int:
-    """权限资源初始化脚本入口。"""
+    """CLI entrypoint for permission resource initialization."""
     parser = argparse.ArgumentParser(description="初始化权限资源数据")
     parser.add_argument("--force-recreate", action="store_true", help="强制清空并重建权限资源")
     args = parser.parse_args()

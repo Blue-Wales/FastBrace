@@ -5,5 +5,5 @@
 @File    : __init__.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 领域仓储层包初始化
+@Desc    : Domain repository package initialization
 """

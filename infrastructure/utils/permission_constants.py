@@ -5,16 +5,16 @@
 @File    : permission_constants.py
 @Author  : Blue-Wales
 @Date    : 2026-08-25
-@Desc    : 权限资源初始化常量配置
+@Desc    : Permission resource initialization constants
 """
 
 from typing import Any
 
-# 权限资源起始 ID：与历史数据错开，实体 ID 使用独立的大整数段
+# Starting IDs for permission resources: offset from legacy records; entity IDs use a separate high range
 PERMISSION_START_ID = 104
 PERMISSION_START_ENTITY_ID = 1000000
 
-# 权限操作编码 -> 中文名称，用于拼接权限资源名称
+# Permission action code -> display name mapping used when composing resource names
 PERMISSION_ACTION_NAMES: dict[str, str] = {
     "View": "查看",
     "Add": "新增",
@@ -31,11 +31,11 @@ PERMISSION_ACTION_NAMES: dict[str, str] = {
     "AddUsers": "批量添加用户到",
 }
 
-# 权限资源树配置。
-# permission_map 的 key 对应 PermissionLevel 编码（1 查看 / 2 操作 / 3 导出），
-# value 为该级别下需要生成的权限操作编码列表。
-# 路由与菜单元数据（route_path/route_name/component/redirect/icon/sort_order/is_hidden/keep_alive/meta）
-# 采用框架无关的通用约定，前端可按需映射为 Vben / Pure / Arco / shadcn-admin 等菜单与路由结构。
+# Permission resource tree configuration.
+# Keys in permission_map correspond to PermissionLevel codes (1: View / 2: Operate / 3: Export),
+# and values are the action codes generated under that level.
+# Route and menu metadata (route_path/route_name/component/redirect/icon/sort_order/is_hidden/keep_alive/meta)
+# follows a framework-agnostic convention that frontends can map to Vben / Pure / Arco / shadcn-admin, etc.
 PERMISSION_MAPPING: list[dict[str, Any]] = [
     {
         "code": "Dashboard",

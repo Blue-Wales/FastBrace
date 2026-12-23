@@ -12,7 +12,7 @@
 
 - **Node.js 20+ 与 pnpm**：Vben 采用 Monorepo 结构，需要使用 `pnpm` 安装依赖。
 
----
+______________________________________________________________________
 
 ## 第一步：拉取并启动 vue-vben-admin
 
@@ -27,7 +27,7 @@ pnpm dev:antd
 
 浏览器打开 `http://localhost:5555`，能看到默认的登录页面就说明前端跑起来了。
 
----
+______________________________________________________________________
 
 ## 第二步：打通前后端
 
@@ -93,20 +93,20 @@ client.addResponseInterceptor(
 > [!TIP]
 > 注意这里 `res?.data !== undefined ? res.data : res`，FastBrace 的普通业务接口（如 `/role/tree`）把内容放在 `data` 里，而登录接口（如 `/login`）是直接平铺返回 `access_token` 的，这样写两类接口都能顺畅兼容。
 
----
+______________________________________________________________________
 
 ## 第三步：跑通动态菜单、角色树与权限配置
 
 接下来我们直接调用 FastBrace 现成的接口：
 
-| 功能清单 | FastBrace 接口 | 入参 / 返回 |
-| :--- | :--- | :--- |
-| 获取当前用户菜单 | `GET /permissions/user/detailed` | 返回带路由、图标和按钮权限码的菜单树 |
-| 查看角色层级树 | `GET /role/tree?role_id=1` | 从超级管理员根节点展开所有角色 |
-| 新增 / 编辑 / 删除角色 | `POST /role/add`、`POST /role/edit`、`DELETE /role/delete` | 维护角色基本信息与父子层级关系 |
-| 获取指定角色权限 | `GET /permissions/role/{role_id}` | 返回每个模块当前已勾选的权限等级 |
-| 保存角色权限配置 | `POST /permissions/role/save` | 传 `{ role_id, permissions }`，保存后立即生效 |
-| 角色成员管理 | `POST /role/user_list`、`POST /role/add_users`、`DELETE /role/delete_users` | 分页查看成员，支持批量添加或移除用户 |
+| 功能清单               | FastBrace 接口                                                              | 入参 / 返回                                   |
+| :--------------------- | :-------------------------------------------------------------------------- | :-------------------------------------------- |
+| 获取当前用户菜单       | `GET /permissions/user/detailed`                                            | 返回带路由、图标和按钮权限码的菜单树          |
+| 查看角色层级树         | `GET /role/tree?role_id=1`                                                  | 从超级管理员根节点展开所有角色                |
+| 新增 / 编辑 / 删除角色 | `POST /role/add`、`POST /role/edit`、`DELETE /role/delete`                  | 维护角色基本信息与父子层级关系                |
+| 获取指定角色权限       | `GET /permissions/role/{role_id}`                                           | 返回每个模块当前已勾选的权限等级              |
+| 保存角色权限配置       | `POST /permissions/role/save`                                               | 传 `{ role_id, permissions }`，保存后立即生效 |
+| 角色成员管理           | `POST /role/user_list`、`POST /role/add_users`、`DELETE /role/delete_users` | 分页查看成员，支持批量添加或移除用户          |
 
 创建 `apps/web-antd/src/api/system/role.ts` 文件，完善如下代码：
 
@@ -170,17 +170,17 @@ export const getRoleUserListApi = (data: {
 
 *对应图片路径：`docs/assets/vben-admin/04-role-members.png`（直接替换同名图片即可生效）*
 
----
+______________________________________________________________________
 
 ## 常见问题
 
 1. **改完接口配置后，登录还是走了假数据？**
    检查 `apps/web-antd/.env.development` 里的 `VITE_NITRO_MOCK` 是否已改成 `false`，改完后记得重启 `pnpm dev:antd`。
 
-2. **后端返回了菜单，但页面点进去是空白或 404？**
+1. **后端返回了菜单，但页面点进去是空白或 404？**
    检查菜单里配置的 `component` 路径在 `apps/web-antd/src/views/` 下是否存在对应的 `.vue` 文件（例如 `/system/role/index` 对应 `src/views/system/role/index.vue`）。
 
-3. **为什么超级管理员角色不能删除？**
+1. **为什么超级管理员角色不能删除？**
    这是 FastBrace 后端内置的安全保护，防止误删导致系统无法登录管理。测试增删改时，建议先新建一个普通下级角色再操作。
 
 ## 下一步

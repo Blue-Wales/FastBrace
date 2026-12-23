@@ -15,9 +15,7 @@ T = TypeVar("T")
 
 
 class ResponseModelFactory:
-    """
-    响应模型工厂类，用于创建标准格式的响应模型
-    """
+    """Factory for creating standardized API response models."""
 
     @classmethod
     def create_response_model(
@@ -30,27 +28,26 @@ class ResponseModelFactory:
         message_description: str = "状态信息",
         data_description: str = "返回数据",
     ) -> type[BaseModel]:
-        """
-        创建标准响应模型类
+        """Create a standardized response model class.
 
         Args:
-            data_class: 响应数据类型
-            name: 响应模型类名，为None时将基于data_class名称自动生成
-            code_default: 状态码默认值
-            message_default: 状态信息默认值
-            code_description: 状态码描述
-            message_description: 状态信息描述
-            data_description: 返回数据描述
+            data_class: Payload data type.
+            name: Response model class name; auto-generated from data_class if None.
+            code_default: Default status code.
+            message_default: Default status message.
+            code_description: Description for the code field.
+            message_description: Description for the message field.
+            data_description: Description for the data field.
 
         Returns:
-            创建的响应模型类
+            Dynamically created Pydantic response model class.
         """
-        # 如果未提供类名，则基于data_class自动生成
+        # Auto-generate model name from data_class if not provided
         if name is None:
             data_class_name = getattr(data_class, "__name__", str(data_class))
             name = f"{data_class_name}ResponseModel"
 
-        # 使用pydantic的create_model函数创建模型
+        # Build the model dynamically with Pydantic's create_model
         return create_model(
             name,
             code=(int, Field(default=code_default, description=code_description)),
@@ -60,24 +57,23 @@ class ResponseModelFactory:
         )
 
 
-# 便捷函数接口
+# Convenience helper function
 def generate_response_model(
     data_class: type,
     name: str | None = None,
     code_default: int = 200,
     message_default: str = "success",
 ) -> type[BaseModel]:
-    """
-    生成标准响应模型
+    """Generate a standardized response model.
 
     Args:
-        data_class: 响应数据类型
-        name: 响应模型类名，为None时将基于data_class名称自动生成
-        code_default: 状态码默认值
-        message_default: 状态信息默认值
+        data_class: Payload data type.
+        name: Response model class name; auto-generated from data_class if None.
+        code_default: Default status code.
+        message_default: Default status message.
 
     Returns:
-        生成的响应模型类
+        Generated Pydantic response model class.
     """
     return ResponseModelFactory.create_response_model(
         data_class=data_class, name=name, code_default=code_default, message_default=message_default
@@ -85,7 +81,7 @@ def generate_response_model(
 
 
 class PagedResponseModelFactory(ResponseModelFactory):
-    """分页响应模型工厂类"""
+    """Factory for creating paginated response models."""
 
     @classmethod
     def create_paged_response_model(
@@ -95,22 +91,21 @@ class PagedResponseModelFactory(ResponseModelFactory):
         code_default: int = 200,
         message_default: str = "success",
     ) -> type[BaseModel]:
-        """
-        创建分页响应模型
+        """Create a paginated response model.
 
         Args:
-            item_class: 分页项类型
-            name: 模型类名
-            code_default: 状态码默认值
-            message_default: 状态信息默认值
+            item_class: Type of each item in the page.
+            name: Response model class name.
+            code_default: Default status code.
+            message_default: Default status message.
 
         Returns:
-            创建的分页响应模型类
+            Generated paginated response model class.
         """
-        # 创建分页数据模型的名称
+        # Build the paginated data model name
         page_data_name = f"{getattr(item_class, '__name__', 'Item')}PagedData"
 
-        # 创建分页数据模型
+        # Create the paginated data model
         paged_data_class = create_model(
             page_data_name,
             total=(int, Field(default=0, description="总记录数")),
@@ -120,7 +115,7 @@ class PagedResponseModelFactory(ResponseModelFactory):
             pages=(int, Field(default=0, description="总页数")),
         )
 
-        # 使用基类方法创建最终响应模型
+        # Wrap paged data in the standard response envelope
         return cls.create_response_model(
             data_class=paged_data_class,
             name=name or f"{getattr(item_class, '__name__', 'Item')}PagedResponseModel",
@@ -129,33 +124,32 @@ class PagedResponseModelFactory(ResponseModelFactory):
         )
 
 
-# 便捷分页响应模型生成函数
+# Convenience helper for paginated response models
 def generate_paged_response_model(
     item_class: type,
     name: str | None = None,
     code_default: int = 200,
     message_default: str = "success",
 ) -> type[BaseModel]:
-    """
-    生成分页响应模型
+    """Generate a paginated response model.
 
     Args:
-        item_class: 分页项类型
-        name: 响应模型类名
-        code_default: 状态码默认值
-        message_default: 状态信息默认值
+        item_class: Type of each item in the page.
+        name: Response model class name.
+        code_default: Default status code.
+        message_default: Default status message.
 
     Returns:
-        生成的分页响应模型类
+        Generated paginated response model class.
     """
     return PagedResponseModelFactory.create_paged_response_model(
         item_class=item_class, name=name, code_default=code_default, message_default=message_default
     )
 
 
-# 新增列表响应模型工厂类
+# Factory for list response models
 class ListResponseModelFactory(ResponseModelFactory):
-    """列表响应模型工厂类"""
+    """Factory for creating list response models."""
 
     @classmethod
     def create_list_response_model(
@@ -166,31 +160,30 @@ class ListResponseModelFactory(ResponseModelFactory):
         message_default: str = "success",
         data_description: str = "返回数据列表",
     ) -> type[BaseModel]:
-        """
-        创建列表响应模型
+        """Create a list response model.
 
         Args:
-            item_class: 列表项数据类型
-            name: 模型类名，为空时自动生成
-            code_default: 状态码默认值
-            message_default: 状态信息默认值
-            data_description: 数据字段描述
+            item_class: Type of each item in the list.
+            name: Model class name; auto-generated if None.
+            code_default: Default status code.
+            message_default: Default status message.
+            data_description: Description for the data field.
 
         Returns:
-            列表响应模型类
+            Generated list response model class.
         """
-        # 自动生成模型名称
+        # Auto-generate model name
         if name is None:
             item_name = getattr(item_class, "__name__", str(item_class))
             name = f"{item_name}ListResponseModel"
 
-        # 创建列表数据类型
+        # Create list payload data model
         list_data_class = create_model(
             f"{name}Data",
             items=(list[item_class], Field(default_factory=list, description="数据列表")),
         )
 
-        # 调用基类创建响应模型
+        # Wrap list payload in the standard response envelope
         return super().create_response_model(
             data_class=list_data_class,
             name=name,
@@ -207,17 +200,17 @@ def generate_list_response_model(
     message_default: str = "success",
     data_description: str = "返回数据列表",
 ) -> type[BaseModel]:
-    """
-    生成列表响应模型
+    """Generate a list response model.
 
     Args:
-        item_class: 列表项数据类型
-        name: 模型类名，为空时自动生成
-        code_default: 状态码默认值
-        message_default: 状态信息默认值
-        data_description: 数据字段描述
+        item_class: Type of each item in the list.
+        name: Model class name; auto-generated if None.
+        code_default: Default status code.
+        message_default: Default status message.
+        data_description: Description for the data field.
+
     Returns:
-            列表响应模型类
+        Generated list response model class.
     """
     return ListResponseModelFactory.create_list_response_model(
         item_class=item_class,

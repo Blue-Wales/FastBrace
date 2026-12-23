@@ -5,5 +5,5 @@
 @File    : __init__.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 应用服务层包初始化
+@Desc    : Application service layer package initialization
 """

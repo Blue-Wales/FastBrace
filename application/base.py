@@ -5,7 +5,7 @@
 @File    : base.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 应用服务基类与通用响应生成能力
+@Desc    : Base application service class and common response builders
 """
 
 from collections.abc import AsyncGenerator
@@ -16,7 +16,7 @@ from loguru import logger
 from pydantic import BaseModel
 from redis import StrictRedis
 from sqlalchemy.orm import Session
-from infrastructure.utils.cache import redis_db as global_redis_pool
+
 from api.response_body.json_response import (
     BaseResponseModel,
     PagedDataModel,
@@ -24,16 +24,17 @@ from api.response_body.json_response import (
     ResponseListModel,
     ResponseModel,
 )
+from infrastructure.utils.cache import redis_db as global_redis_pool
 
 
 class IBaseApplicationService(Protocol):
-    """应用服务基础接口"""
+    """Base application service protocol."""
 
     db: Session
     redis_client: StrictRedis
 
     async def transaction(self, session: Session) -> AsyncGenerator[Session, None]:
-        """嵌套事务保存点功能"""
+        """Nested transaction savepoint support."""
         ...
 
 
@@ -41,24 +42,24 @@ class IBaseApplicationService(Protocol):
     async def generate_page_response(
         page: int, page_size: int, total: int, items: list, item_class: BaseModel
     ) -> PaginationResponseModel:
-        """生成分页响应"""
+        """Build a paginated response."""
         ...
 
 
     @staticmethod
     async def generate_response(data: Any, data_class=BaseResponseModel) -> ResponseModel:
-        """生成响应"""
+        """Build a standard response."""
         ...
 
 
     @staticmethod
     async def generate_list_response(items: list, item_class: BaseModel) -> ResponseListModel:
-        """生成列表响应"""
+        """Build a list response."""
         ...
 
 
 class BaseApplicationService:
-    """DDD 应用服务基类"""
+    """Base DDD application service."""
 
     def __init__(self, db: Session, redis_client: StrictRedis | None = None):
         self.db = db
@@ -69,7 +70,7 @@ class BaseApplicationService:
 
     @asynccontextmanager
     async def transaction(self, session):
-        """嵌套事务保存点功能"""
+        """Nested transaction savepoint support."""
         try:
             await session.begin()
             yield session
@@ -82,7 +83,7 @@ class BaseApplicationService:
 
     @staticmethod
     async def generate_page_response(page, page_size, total, items, item_class):
-        """生成分页响应"""
+        """Build a paginated response."""
         response_model = PaginationResponseModel
         page_data = PagedDataModel(
             total=total,
@@ -97,7 +98,7 @@ class BaseApplicationService:
 
     @staticmethod
     async def generate_response(data, data_class=BaseResponseModel):
-        """生成响应"""
+        """Build a standard response."""
         response_model = ResponseModel
         if data_class is BaseResponseModel:
 
@@ -108,7 +109,7 @@ class BaseApplicationService:
 
     @staticmethod
     async def generate_list_response(items, item_class):
-        """生成列表响应"""
+        """Build a list response."""
         response_model = ResponseListModel
         data_list = [item_class(**item.model_dump()) for item in items]
         return response_model(data=data_list)

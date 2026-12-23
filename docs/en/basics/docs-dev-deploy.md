@@ -6,10 +6,10 @@ The FastBrace documentation site is built with [VitePress](https://vitepress.dev
 
 ### Requirements
 
-| Component    | Version requirement     | Description                    |
-| ------- | ------------ | ----------------------- |
-| Node.js | 18+          | 22 LTS recommended             |
-| npm     | Installed with Node | Used to install VitePress dependencies |
+| Component | Version requirement | Description                            |
+| --------- | ------------------- | -------------------------------------- |
+| Node.js   | 18+                 | 22 LTS recommended                     |
+| npm       | Installed with Node | Used to install VitePress dependencies |
 
 ### Install Dependencies
 
@@ -51,8 +51,8 @@ The build output lives in `docs/.vitepress/dist/` and can be deployed to any sta
 ### Prerequisites
 
 1. Prepare a server (if deploying manually)
-2. Install and configure Nginx
-3. Create the docs directory
+1. Install and configure Nginx
+1. Create the docs directory
 
 ### Nginx Configuration
 
@@ -96,7 +96,7 @@ make docs-build
 
 2. Upload the build output to the server, i.e. upload the `dist` directory under `docs/.vitepress/` to the docs directory on the server
 
-3. Reload Nginx:
+1. Reload Nginx:
 
 ```bash
 sudo nginx -s reload
@@ -110,13 +110,13 @@ The project ships with `.github/workflows/deploy-docs.yaml`. When files under `d
 
 Add the following secrets in the repository under **Settings → Secrets and variables → Actions**:
 
-| Secret name        | Description                     | Example                                |
-| ------------------ | ------------------------ | ----------------------------------- |
-| `DOCS_DEPLOY_HOST` | Server IP or domain         | `123.45.67.89`                      |
-| `DOCS_DEPLOY_PORT` | SSH port (default 22)      | `22`                                |
-| `DOCS_DEPLOY_USER` | SSH login username           | `deploy`                            |
+| Secret name        | Description                           | Example                             |
+| ------------------ | ------------------------------------- | ----------------------------------- |
+| `DOCS_DEPLOY_HOST` | Server IP or domain                   | `123.45.67.89`                      |
+| `DOCS_DEPLOY_PORT` | SSH port (default 22)                 | `22`                                |
+| `DOCS_DEPLOY_USER` | SSH login username                    | `deploy`                            |
 | `DOCS_DEPLOY_KEY`  | SSH private key (for key-based login) | `-----BEGIN OPENSSH PRIVATE KEY...` |
-| `DOCS_DEPLOY_PATH` | Deployment directory on the server       | `{docs-directory}/dist`         |
+| `DOCS_DEPLOY_PATH` | Deployment directory on the server    | `{docs-directory}/dist`             |
 
 ### SSH Passwordless Setup
 
@@ -145,21 +145,19 @@ Cloudflare Pages is a static hosting and continuous deployment service provided 
 This is currently the most recommended zero-configuration approach — no Cloudflare CLI tools need to be installed locally.
 
 1. Run `make docs-build` locally; the static assets are generated under `docs/.vitepress/dist`
-2. Go to the Cloudflare dashboard, find **Build** in the left sidebar, then select **Compute → Workers & Pages**
+1. Go to the Cloudflare dashboard, find **Build** in the left sidebar, then select **Compute → Workers & Pages**
    1. ![Screenshot](https://picgocloud.com/m/5272cd20-0dcf-473d-8c5c-de51c04a5fec.png)
-3. Click **Create application** in the upper right corner, then select **Upload your static files**
+1. Click **Create application** in the upper right corner, then select **Upload your static files**
    1. ![Screenshot](https://picgocloud.com/m/73ce3a72-c71b-47fe-bf56-db4398f9f972.png)
-4. Finally, choose your deployment and wait for the result
-
-
+1. Finally, choose your deployment and wait for the result
 
 ### Bind a Custom Domain (Optional)
 
 If you want to bind your own custom domain after deploying the docs site, follow these steps:
 
 1. Purchase a domain from a cloud provider such as Alibaba Cloud, Tencent Cloud, or Cloudflare
-2. In the Cloudflare sidebar, go to **Domains → Overview**, then click **Add domain** and follow the setup wizard
-3. Finally, obtain the two NS records assigned by Cloudflare and update them in your domain provider's DNS settings
+1. In the Cloudflare sidebar, go to **Domains → Overview**, then click **Add domain** and follow the setup wizard
+1. Finally, obtain the two NS records assigned by Cloudflare and update them in your domain provider's DNS settings
 
 ### Configuring Static Asset Caching (Optional)
 

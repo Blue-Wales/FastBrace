@@ -1,16 +1,8 @@
 ## Framework AI Capability Testing
 
-
-
-
-
 > [!IMPORTANT]
 >
 > Based on the current framework structure and skill information, here we compare different models under the same context and prompts, providing a detailed comparison of how well they handle our business scenarios, including task completion, code convention quality, time taken, and token consumption.
-
-
-
-
 
 ### Test Description
 
@@ -227,23 +219,13 @@ Consider:
 - List behavior after deletion.
 ```
 
-
-
-
-
 ### Codex Test Information
-
-
 
 Codex used the lowest-cost option, gpt5.6Luna lightweight mode. The total working time was 6 minutes 48 seconds, and 5 APIs were produced in total. In terms of time, the efficiency was very high, and the 5 APIs required by the business scenario were completed on time. However, when actually reviewing its code quality, we found that some of the details specified in our skill were not handled well, and there were a large number of poorly handled details, including but not limited to blank-line spacing in files, partial imports in files, and code conventions. Meanwhile, the API documentation produced by Codex also failed to describe the fields well.
 
 ![Screenshot 2026-09-18 14.35.13](https://picgocloud.com/m/7cb85968-eb77-4262-87d4-ddd0a972eca1.png)
 
-
-
 ### Trae Test Information
-
-
 
 Trae used the deepseek4.1-flash model, which is also a lightweight model under DeepSeek. The total working time was 19 minutes 35 seconds, consuming 91.97 credits, and 5 APIs were produced in total. In terms of time, the efficiency was only average, and the 5 APIs required by the business scenario were completed on time. When actually reviewing its code quality, we found that the code conventions were followed almost entirely according to the information specified in our skill, and the APIs actually worked correctly with no need for repeated fine-tuning — a single conversation was enough to complete an entire module.
 
@@ -251,28 +233,18 @@ Trae used the deepseek4.1-flash model, which is also a lightweight model under D
 
 ![Screenshot 2026-09-18 15.08.08](https://picgocloud.com/m/4f5613f2-7baa-47b7-a124-d6dc60c45934.png)
 
-
-
 ### Comparison
 
-
-
-| Tool  | Model               | Business completion | Code conventions | Cost    | Efficiency |
-| ----- | ------------------- | ------------------- | ---------------- | ------- | ---------- |
-| codex | gpt5.6luna lightweight | Average          | Average          | Low     | High       |
-| trae  | deepseek v4.1flash  | High                | Strong           | Average | Average    |
-
-
+| Tool  | Model                  | Business completion | Code conventions | Cost    | Efficiency |
+| ----- | ---------------------- | ------------------- | ---------------- | ------- | ---------- |
+| codex | gpt5.6luna lightweight | Average             | Average          | Low     | High       |
+| trae  | deepseek v4.1flash     | High                | Strong           | Average | Average    |
 
 ### Questions
-
-
 
 #### Why choose Codex and Trae?
 
 Both are tools I personally use frequently in daily work. Other tools can be used instead.
-
-
 
 #### Why choose lightweight models?
 

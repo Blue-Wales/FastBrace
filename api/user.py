@@ -5,7 +5,7 @@
 @File    : user.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 用户管理接口
+@Desc    : User management endpoints
 """
 
 from typing import Annotated
@@ -49,14 +49,14 @@ from infrastructure.utils.response_model_generator import (
 def parse_users_query(
     query: Annotated[GetUsersRequest, Query()],
 ) -> GetUsersRequest:
-    """解析用户分页列表查询参数。"""
+    """Parse paginated user list query parameters."""
     return query
 
 
 def parse_user_choices_query(
     query: Annotated[GetUserNameListRequest, Query()],
 ) -> GetUserNameListRequest:
-    """解析用户名称下拉查询参数。"""
+    """Parse user name choice query parameters."""
     return query
 
 
@@ -69,8 +69,8 @@ user_router = APIRouter()
     response_model=generate_response_model(BaseResponseModel, "add_user"),
     dependencies=[Depends(require_admin())],
 )
-async def add_user(request_data: CreateUserRequest, db: Session = Depends(get_db)):
-    """新增用户"""
+async def add_user(request: CreateUserRequest, db: Session = Depends(get_db)):
+    """Create a new user."""
 
     user_app_service = application_factory.get_bean("user_app_service", db=db)
 
@@ -81,7 +81,7 @@ async def add_user(request_data: CreateUserRequest, db: Session = Depends(get_db
     result = await user_app_service.add_user(
         user_repo=user_repo,
         file_repo=file_repo,
-        request_data=request_data,
+        request_data=request,
     )
 
     return JSONResponse(status_code=HTTP_200_OK, content=result)
@@ -104,7 +104,7 @@ async def users_list(
     request: Annotated[GetUsersRequest, Depends(parse_users_query)],
     db: Session = Depends(get_db),
 ):
-    """获取用户列表"""
+    """List users with pagination and filters."""
 
     user_app_service = application_factory.get_bean("user_app_service", db=db)
 
@@ -138,7 +138,7 @@ async def users_list(
     response_model=generate_response_model(CurrentUserModel, "current_user"),
 )
 async def get_current_user(db: Session = Depends(get_db)):
-    """获取当前用户信息"""
+    """Get the authenticated user's profile and roles."""
 
     user_app_service = application_factory.get_bean("user_app_service", db=db)
 
@@ -177,7 +177,7 @@ async def user_name_list(
     request: Annotated[GetUserNameListRequest, Depends(parse_user_choices_query)],
     db: Session = Depends(get_db),
 ):
-    """获取用户名称列表"""
+    """Get user ID-name dropdown choices."""
 
     user_app_service = application_factory.get_bean("user_app_service", db=db)
 
@@ -205,7 +205,7 @@ async def user_name_list(
     ],
 )
 async def users_info(user_id: int, db: Session = Depends(get_db)):
-    """获取用户详细信息"""
+    """Get detailed user profile by ID."""
 
     user_app_service = application_factory.get_bean("user_app_service", db=db)
 
@@ -235,9 +235,9 @@ async def users_info(user_id: int, db: Session = Depends(get_db)):
     dependencies=[Depends(require_admin())],
 )
 async def edit_user(
-    user_id: int, request_data: EditUserRequest, db: Session = Depends(get_db)
+    user_id: int, request: EditUserRequest, db: Session = Depends(get_db)
 ):
-    """编辑用户"""
+    """Update an existing user."""
 
     user_app_service = application_factory.get_bean("user_app_service", db=db)
 
@@ -249,7 +249,7 @@ async def edit_user(
         user_id=user_id,
         user_repo=user_repo,
         file_repo=file_repo,
-        request_data=request_data,
+        request_data=request,
     )
 
     return JSONResponse(status_code=HTTP_200_OK, content=result)
@@ -262,7 +262,7 @@ async def edit_user(
     dependencies=[Depends(require_admin())],
 )
 async def delete_user(user_id: int, db: Session = Depends(get_db)):
-    """删除用户"""
+    """Delete a user by ID."""
 
     user_app_service = application_factory.get_bean("user_app_service", db=db)
 
@@ -283,9 +283,9 @@ async def delete_user(user_id: int, db: Session = Depends(get_db)):
     response_model=generate_response_model(BaseResponseModel, "edit_user_password"),
 )
 async def edit_current_user_password(
-    request_data: EditUserPasswordRequest, db: Session = Depends(get_db)
+    request: EditUserPasswordRequest, db: Session = Depends(get_db)
 ):
-    """修改当前用户密码"""
+    """Change the authenticated user's password."""
 
     user_app_service = application_factory.get_bean("user_app_service", db=db)
 
@@ -293,7 +293,7 @@ async def edit_current_user_password(
 
     result = await user_app_service.change_current_user_password(
         user_repo=user_repo,
-        request_data=request_data,
+        request_data=request,
     )
 
     return JSONResponse(status_code=HTTP_200_OK, content=result)
@@ -307,17 +307,17 @@ async def edit_current_user_password(
 )
 async def edit_user_password(
     user_id: int,
-    request_data: EditUserPasswordRequest,
+    request: EditUserPasswordRequest,
     db: Session = Depends(get_db),
 ):
-    """修改用户密码"""
+    """Change a specified user's password (admin)."""
 
     user_app_service = application_factory.get_bean("user_app_service", db=db)
 
     user_repo = repository_factory.get_bean("user_repo", db=user_app_service.db)
 
     result = await user_app_service.change_user_password(
-        user_id=user_id, user_repo=user_repo, request_data=request_data
+        user_id=user_id, user_repo=user_repo, request_data=request
     )
 
     return JSONResponse(status_code=HTTP_200_OK, content=result)
@@ -330,9 +330,9 @@ async def edit_user_password(
     dependencies=[Depends(require_admin())],
 )
 async def edit_user_status(
-    request_data: EditUserStatusRequest, db: Session = Depends(get_db)
+    request: EditUserStatusRequest, db: Session = Depends(get_db)
 ):
-    """批量修改用户状态"""
+    """Batch enable or disable users."""
 
     user_app_service = application_factory.get_bean("user_app_service", db=db)
 
@@ -340,7 +340,7 @@ async def edit_user_status(
 
     result = await user_app_service.change_user_status(
         user_repo=user_repo,
-        request_data=request_data,
+        request_data=request,
     )
 
     return JSONResponse(status_code=HTTP_200_OK, content=result)

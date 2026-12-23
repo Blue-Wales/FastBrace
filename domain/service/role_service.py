@@ -5,7 +5,7 @@
 @File    : role_service.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 角色领域服务
+@Desc    : Role domain service
 """
 
 from domain.repo.role_repo import RoleRepository
@@ -16,10 +16,10 @@ from infrastructure.core.enum_var import BeanScope
 
 @domain_service_factory.autowire("role_domain_service", scope=BeanScope.PROTOTYPE.value)
 class RoleService(BaseService):
-    """角色关联数据的领域服务实现。"""
+    """Domain service for role relationship queries."""
 
     async def get_relation_users(self, role_repo: RoleRepository, role_ids: list[int]):
-        """逐角色聚合并去重关联用户 ID。"""
+        """Aggregate and deduplicate user IDs associated with the given roles."""
         if len(role_ids) == 0:
             return []
         users_id_list = []
@@ -31,15 +31,15 @@ class RoleService(BaseService):
         return list(set(users_id_list))
 
     async def get_role_info(self, role_repo: RoleRepository):
-        """直接复用仓储的角色实体映射。"""
+        """Return the repository's mapping of role IDs to role entities."""
         return await role_repo.all_role_map()
 
     async def get_child_users_id(self, role_repo: RoleRepository, role_id: int):
-        """复用闭包表查询后代角色关联用户。"""
+        """Query user IDs associated with descendant roles via the closure table."""
         return await role_repo.child_role_user_id_list(role_id=role_id)
 
     async def fill_user_role_names(self, user_id: int, role_repo: RoleRepository):
-        """将用户角色关联行转换为角色名称列表。"""
+        """Resolve a user's role relation rows into role names."""
         role_map = await role_repo.all_role_map()
         user_role_relations = await role_repo.get_user_role_names(user_id)
         role_names = []

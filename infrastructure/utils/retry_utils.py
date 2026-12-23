@@ -17,9 +17,9 @@ ON_FAILED = "on_failed"
 
 
 def retry(retry_when=None, retry_times=0, retry_interval=None, hooks=None, reraise=True):
-    """重试装饰器
+    """Retry decorator.
 
-    用法示例：
+    Usage example:
     @retry(
         retry_when=when_exceptions_type(ZeroDivisionError, ValueError),
         retry_times=3,
@@ -37,16 +37,15 @@ def retry(retry_when=None, retry_times=0, retry_interval=None, hooks=None, rerai
     def division(x, y):
         return x / y
 
-    :param retry_when: 在什么条件下重试，接收参数为被装饰函数的返回值和异常，当返回True时表示需要重试，默认None表示遇到异常则无条件重试
-    :param retry_times: 重试次数，默认0，当<=0时，表示重试无限次
-    :param retry_interval: 重试间隔，默认None表示无间隔
-    :param hooks: 钩子，格式为：{"on_retry": <function>, "on_success": <function>, "on_failed": <function>}
-        分别表示：
-            on_retry：在每次重试时执行 -> func(args, kwargs, outcome, exception)
-            on_success：在执行成功时执行 -> func(args, kwargs, outcome, exception)
-            on_failed：在重试超出限制次数之后仍然被retry_when判定为失败时执行 -> func(args, kwargs, outcome, exception)
-    :param reraise: 在重试失败之后是否再次抛出该异常，默认True
-    :return:
+    :param retry_when: Predicate receiving (args, kwargs, outcome, exception) and returning
+        True when a retry is needed; None retries unconditionally on exception.
+    :param retry_times: Maximum retry attempts (default 0; <= 0 means unlimited retries).
+    :param retry_interval: Sleep interval in seconds between retries; None for no delay.
+    :param hooks: Optional callbacks dict:
+        {"on_retry": <func>, "on_success": <func>, "on_failed": <func>}, each called as
+        func(args, kwargs, outcome, exception).
+    :param reraise: Whether to re-raise the last exception after exhausting retries (default True).
+    :return: Decorated function
     """
     _hooks = defaultdict(lambda: lambda *args, **kwargs: None)
     if hooks:
@@ -76,7 +75,7 @@ def retry(retry_when=None, retry_times=0, retry_interval=None, hooks=None, rerai
             cur_retry_times = 0
             while True:
                 if 0 < retry_times <= cur_retry_times:
-                    # 到达最大次数
+                    # Reached maximum retry attempts
                     _hooks[ON_FAILED](args, kwargs, wrapper_obj.outcome, wrapper_obj.exception)
                     if reraise:
                         raise wrapper_obj.exception

@@ -5,14 +5,14 @@
 @File    : role_response.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 角色相关响应体模型
+@Desc    : Role response body models
 """
 
 from pydantic import BaseModel, Field
 
 
 class RoleInfoResponse(BaseModel):
-    """角色信息响应体"""
+    """Role info response body."""
 
     role_id: int = Field(title="角色ID", coerce_numbers_to_str=True, alias="entity_id")
     code: str = Field(title="角色唯一编码")
@@ -21,7 +21,7 @@ class RoleInfoResponse(BaseModel):
 
 
 class RoleTreeResponse(BaseModel):
-    """角色树响应体"""
+    """Role tree response body."""
 
     role_id: int = Field(title="角色ID", coerce_numbers_to_str=True, alias="entity_id")
     code: str = Field(title="角色唯一编码")

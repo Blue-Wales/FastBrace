@@ -7,6 +7,7 @@ FastBrace ships a **Jinja2**-based template engine system. Through the `Template
 ### Why a Template System?
 
 Many scenarios in a business system require dynamically generated content:
+
 - **Email notifications**: a welcome email after user registration, containing dynamic information such as the username and password
 - **Message notifications**: system notices, approval reminders, etc.
 - **Report generation**: periodically generated data reports
@@ -132,6 +133,6 @@ email:
 ## Extending: Adding a New Template Topic
 
 1. Create a new topic directory under `templates/` (e.g., `templates/notification/`)
-2. Add the Jinja2 template files
-3. Create a `TemplateRender(topic="notification")` instance in code
-4. Call `render_template()` to render the templates
+1. Add the Jinja2 template files
+1. Create a `TemplateRender(topic="notification")` instance in code
+1. Call `render_template()` to render the templates

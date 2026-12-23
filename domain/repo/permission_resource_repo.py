@@ -5,7 +5,7 @@
 @File    : permission_resource_repo.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 权限资源仓储类
+@Desc    : Permission resource repository implementation
 """
 
 from collections import defaultdict
@@ -25,15 +25,15 @@ from infrastructure.models.permission_resources import PermissionResources
 
 @repository_factory.autowire("permission_resource_repo", scope=BeanScope.PROTOTYPE.value)
 class PermissionResourceRepository(BaseRepository):
-    """权限资源仓储"""
+    """Permission resource repository."""
 
     async def get_all_resources(self) -> list[PermissionResourceEntity]:
-        """获取所有权限资源"""
+        """Return all permission resources."""
         resources = self.db.query(PermissionResources).all()
         return [self._to_entity(resource, PermissionResourceEntity) for resource in resources]
 
     async def get_modules_only(self) -> list[PermissionResourceEntity]:
-        """获取所有模块类型的权限资源"""
+        """Return all module-type permission resources."""
         resources = (
             self.db.query(PermissionResources)
             .filter(PermissionResources.resource_type == "module")
@@ -42,7 +42,7 @@ class PermissionResourceRepository(BaseRepository):
         return [self._to_entity(resource, PermissionResourceEntity) for resource in resources]
 
     async def get_actions_only(self) -> list[PermissionResourceEntity]:
-        """获取所有动作类型的权限资源"""
+        """Return all action-type permission resources."""
         resources = (
             self.db.query(PermissionResources)
             .filter(PermissionResources.resource_type == "action")
@@ -53,7 +53,7 @@ class PermissionResourceRepository(BaseRepository):
     async def get_by_type_and_parent(
         self, resource_type: str, parent_id: int | None = None
     ) -> list[PermissionResourceEntity]:
-        """根据类型和父ID获取权限资源"""
+        """Query permission resources by resource type and parent ID."""
         query = self.db.query(PermissionResources).filter(
             PermissionResources.resource_type == resource_type
         )
@@ -67,15 +67,15 @@ class PermissionResourceRepository(BaseRepository):
         return [self._to_entity(resource, PermissionResourceEntity) for resource in resources]
 
     async def build_module_tree(self) -> list[PermissionTreeNode]:
-        """构建模块权限树，用于创建角色时选择权限"""
+        """Build the module permission tree for selecting permissions during role creation."""
         modules = await self.get_modules_only()
 
-        # 构建父子关系映射
+        # Build parent-child relationship mapping
         children_map = defaultdict(list)
         node_map = {}
 
         for module in modules:
-            # 创建权限树节点
+            # Create permission tree node
             node = PermissionTreeNode(
                 entity_id=module.entity_id,
                 name=module.name,
@@ -104,68 +104,68 @@ class PermissionResourceRepository(BaseRepository):
             if module.parent_id:
                 children_map[module.parent_id].append(node)
 
-        # 构建树结构并按菜单权重排序
+        # Assemble tree structure and sort by menu weight
         for parent_id, children in children_map.items():
             if parent_id in node_map:
                 node_map[parent_id].children = sorted(
                     children, key=lambda item: (item.sort_order, item.entity_id)
                 )
 
-        # 返回根节点
+        # Return root nodes
         return sorted(
             [node for node in node_map.values() if node.parent_id is None],
             key=lambda item: (item.sort_order, item.entity_id),
         )
 
     def _get_available_levels(self, depth: int) -> list[int]:
-        """根据深度获取可用的权限级别"""
+        """Return available permission levels based on module depth."""
         if depth == 1:
-            return [1]  # depth=1的module只开放level 1的可选项
+            return [1]  # Depth-1 modules only expose level 1
         if depth == 2:
-            return [1, 2, 3]  # depth=2的module开放level 1 2 3三个可选项
-        return [1, 2, 3]  # 默认开放所有级别
+            return [1, 2, 3]  # Depth-2 modules expose levels 1, 2, and 3
+        return [1, 2, 3]  # Default to all levels
 
     async def convert_coarse_to_detailed_permissions(
         self,
         coarse_permissions: dict[str, list[int]],
         filter_by_permission: bool = False,
     ) -> list[DetailedPermissionNode]:
-        """将粗粒度权限转换为细粒度权限树"""
-        # 获取所有权限资源
+        """Convert coarse-grained permissions into a detailed permission tree."""
+        # Fetch all permission resources
         all_resources = await self.get_all_resources()
 
-        # 构建code到实体的映射
+        # Build code-to-entity lookup map
         code_to_entity = {resource.code: resource for resource in all_resources}
 
-        # 构建父子关系映射
+        # Build parent-child relationship mapping
         children_map = defaultdict(list)
         node_map = {}
 
         for resource in all_resources:
-            # 判断权限级别
+            # Determine permission level
             permission_level = 0
             has_permission = False
 
             if resource.resource_type == "module":
-                # 模块类型：检查粗粒度权限
+                # Module type: check coarse-grained permissions
                 if resource.code in coarse_permissions:
                     has_permission = True
                     permission_level = max(coarse_permissions[resource.code])
             else:
-                # 动作类型：根据父模块的权限推断
+                # Action type: infer from parent module permissions
                 parent_code = self._get_parent_module_code(resource, code_to_entity)
                 if parent_code and parent_code in coarse_permissions:
-                    # 检查该动作需要的权限级别是否被包含
+                    # Check whether the required permission level is granted
                     required_level = resource.level
                     if required_level in coarse_permissions[parent_code]:
                         has_permission = True
                         permission_level = required_level
 
-            # 如果需要过滤且当前节点没有权限，跳过
+            # Skip unauthorized nodes when filtering is enabled
             if filter_by_permission and not has_permission:
                 continue
 
-            # 创建详细权限节点
+            # Create detailed permission node
             node = DetailedPermissionNode(
                 entity_id=resource.entity_id,
                 name=resource.name,
@@ -203,12 +203,12 @@ class PermissionResourceRepository(BaseRepository):
                 code_to_entity,
             )
 
-        # 构建树结构 - 根据子节点类型决定放入父节点的哪个字段
+        # Assemble tree structure: place children into parent fields by resource type
         for parent_id, children in children_map.items():
             if parent_id in node_map:
                 parent_node = node_map[parent_id]
 
-                # 分类子节点：模块类型的放入children，动作类型的放入action
+                # Split children: modules go into `children`, actions go into `action`
                 child_modules = sorted(
                     [child for child in children if child.resource_type == "module"],
                     key=lambda item: (item.sort_order, item.entity_id),
@@ -221,7 +221,7 @@ class PermissionResourceRepository(BaseRepository):
                 parent_node.children = child_modules
                 parent_node.action = child_actions
 
-        # 返回根节点
+        # Return root nodes
         return sorted(
             [node for node in node_map.values() if node.parent_id is None],
             key=lambda item: (item.sort_order, item.entity_id),
@@ -235,11 +235,11 @@ class PermissionResourceRepository(BaseRepository):
         coarse_permissions: dict[str, list[int]],
         code_to_entity: dict[str, PermissionResourceEntity],
     ):
-        """确保有权限的子节点的父节点存在"""
-        # 构建资源ID到资源的映射
+        """Ensure parent nodes exist for all authorized child nodes."""
+        # Build resource ID-to-entity lookup map
         id_to_resource = {resource.entity_id: resource for resource in all_resources}
 
-        # 递归添加缺失的父节点
+        # Recursively add missing parent nodes
         def add_missing_parents(node_id: int):
             if node_id in node_map:
                 return
@@ -248,11 +248,11 @@ class PermissionResourceRepository(BaseRepository):
             if not resource:
                 return
 
-            # 先确保自己的父节点存在
+            # Ensure this node's parent exists first
             if resource.parent_id:
                 add_missing_parents(resource.parent_id)
 
-            # 判断当前节点权限级别
+            # Determine permission level for the current node
             permission_level = 0
 
             if resource.resource_type == "module":
@@ -265,7 +265,7 @@ class PermissionResourceRepository(BaseRepository):
                     if required_level in coarse_permissions[parent_code]:
                         permission_level = required_level
 
-            # 创建节点
+            # Create node
             node = DetailedPermissionNode(
                 entity_id=resource.entity_id,
                 name=resource.name,
@@ -294,7 +294,7 @@ class PermissionResourceRepository(BaseRepository):
             if resource.parent_id:
                 children_map[resource.parent_id].append(node)
 
-        # 收集所有需要的父节点ID并递归添加
+        # Collect all needed parent IDs and add them recursively
         needed_parent_ids = set()
         for node in list(node_map.values()):
             if node.parent_id:
@@ -308,11 +308,11 @@ class PermissionResourceRepository(BaseRepository):
         resource: PermissionResourceEntity,
         code_to_entity: dict[str, PermissionResourceEntity],
     ) -> str | None:
-        """获取父模块的code"""
+        """Return the code of the nearest ancestor module."""
         if resource.parent_id is None:
             return None
 
-        # 查找父资源
+        # Look up parent resource
         parent = next(
             (r for r in code_to_entity.values() if r.entity_id == resource.parent_id),
             None,
@@ -320,18 +320,18 @@ class PermissionResourceRepository(BaseRepository):
         if parent is None:
             return None
 
-        # 如果父资源是模块，返回其code
+        # Return its code if the parent is a module
         if parent.resource_type == "module":
             return parent.code
 
-        # 如果父资源不是模块，递归查找
+        # Recurse upward if the parent is not a module
         return self._get_parent_module_code(parent, code_to_entity)
 
     async def get_actions_by_module_and_level(
         self, module_code: str, level: int
     ) -> list[PermissionResourceEntity]:
-        """根据模块和级别获取对应的动作权限"""
-        # 先获取模块
+        """Query action permissions for a given module and permission level."""
+        # Fetch the module first
         module = (
             self.db.query(PermissionResources)
             .filter(
@@ -344,7 +344,7 @@ class PermissionResourceRepository(BaseRepository):
         if not module:
             return []
 
-        # 获取该模块下指定级别的所有动作
+        # Fetch all actions under this module with the specified level
         actions = (
             self.db.query(PermissionResources)
             .filter(
@@ -358,17 +358,17 @@ class PermissionResourceRepository(BaseRepository):
         return [self._to_entity(action, PermissionResourceEntity) for action in actions]
 
     async def validate_module_permissions(self, permissions: dict[str, list[int]]) -> bool:
-        """验证模块权限的有效性"""
+        """Validate module permission codes and levels."""
         modules = await self.get_modules_only()
         module_codes = {module.code for module in modules}
 
         for module_code, levels in permissions.items():
-            # 检查模块是否存在
+            # Check if the module exists
             if module_code not in module_codes:
                 logger.warning(f"未知模块代码: {module_code}")
                 return False
 
-            # 检查权限级别是否有效
+            # Check if each permission level is valid
             for level in levels:
                 if level not in [1, 2, 3]:
                     logger.warning(f"无效的权限级别: {level}")

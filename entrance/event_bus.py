@@ -3,6 +3,7 @@
 @File    : event_bus.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
+@Desc    : Cross-domain event bus worker entrypoint
 """
 
 import traceback
@@ -18,7 +19,7 @@ from infrastructure.utils.database import init_database
 
 
 def _start_cross_event_bus():
-    """启动跨域事件总线"""
+    """Start the cross-domain event bus consumer."""
     click.echo("启动跨域事件总线")
     try:
         EventBusService.get_instance().start_cross()
@@ -29,10 +30,10 @@ def _start_cross_event_bus():
 
 
 def start_event_bus():
-    """启动事件总线"""
+    """Preload modules and launch the event bus."""
     init_logger(ModulesForLogger.EVENT_BUS)
 
-    # 预加载modules
+    # Preload business and infrastructure modules
     auto_load_modules(
         base_packages=[
             "application.file_app",

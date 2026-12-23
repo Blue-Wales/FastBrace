@@ -5,38 +5,32 @@
 @File    : email_message.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 邮件消息值对象
+@Desc    : Email message value objects
 """
 
 from itertools import chain
 
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 
 class EmailAttachment(BaseModel):
-    """邮件附件值对象"""
+    """Immutable email attachment value object."""
+
+    model_config = ConfigDict(frozen=True)
 
     filename: str = Field(..., description="文件名")
     content: bytes = Field(..., description="文件内容")
     content_type: str = Field(default="application/octet-stream", description="MIME类型")
 
-    class Config:
-        frozen = True
-
     def __hash__(self):
-        """为附件提供哈希支持，使其可以用于set()去重"""
+        """Support hashing so attachments can be deduplicated in a set."""
         return hash((self.filename, self.content, self.content_type))
 
 
 class EmailMessage(BaseModel):
-    """
-    邮件消息值对象
+    """Immutable email message value object."""
 
-    特征：
-    - 不可变：一旦创建后不能修改
-    - 无唯一标识：通过属性值来识别
-    - 值相等：相同内容的邮件消息被认为是相等的
-    """
+    model_config = ConfigDict(frozen=True)
 
     to: list[EmailStr] = Field(..., description="收件人邮箱列表")
     subject: str = Field(..., description="邮件主题")
@@ -46,13 +40,10 @@ class EmailMessage(BaseModel):
     bcc: list[EmailStr] = Field(default_factory=list, description="密送邮箱列表")
     attachments: list[EmailAttachment] = Field(default_factory=list, description="附件列表")
 
-    class Config:
-        frozen = True  # 设置为不可变
-
     @field_validator("to")
     @classmethod
     def validate_to_not_empty(cls, v):
-        """验证收件人列表不为空"""
+        """Ensure the recipient list is not empty."""
         if not v or len(v) == 0:
             raise ValueError("收件人列表不能为空")
         return v
@@ -60,25 +51,23 @@ class EmailMessage(BaseModel):
     @field_validator("subject")
     @classmethod
     def validate_subject_not_empty(cls, v):
-        """验证邮件主题不为空"""
+        """Ensure the email subject is not empty."""
         if not v or len(v.strip()) == 0:
             raise ValueError("邮件主题不能为空")
         return v.strip()
 
     @property
     def all_recipients(self) -> list[str]:
-        """获取所有收件人（包括to、cc、bcc）"""
+        """Return all unique recipients across to, cc, and bcc."""
         return list(set(chain(self.to, self.cc, self.bcc)))
 
     @property
     def has_attachments(self) -> bool:
-        """检查是否有附件"""
+        """Check whether the message includes attachments."""
         return len(self.attachments) > 0
 
     def with_attachment(self, attachment: EmailAttachment) -> "EmailMessage":
-        """
-        添加附件并返回新的邮件消息对象（值对象不可变原则）
-        """
+        """Return a new EmailMessage with the given attachment added."""
         return EmailMessage(
             to=self.to,
             subject=self.subject,
@@ -90,9 +79,7 @@ class EmailMessage(BaseModel):
         )
 
     def with_cc(self, cc_emails: list[EmailStr]) -> "EmailMessage":
-        """
-        添加抄送并返回新的邮件消息对象
-        """
+        """Return a new EmailMessage with the given CC recipients added."""
         return EmailMessage(
             to=self.to,
             subject=self.subject,
@@ -104,9 +91,7 @@ class EmailMessage(BaseModel):
         )
 
     def with_bcc(self, bcc_emails: list[EmailStr]) -> "EmailMessage":
-        """
-        添加密送并返回新的邮件消息对象
-        """
+        """Return a new EmailMessage with the given BCC recipients added."""
         return EmailMessage(
             to=self.to,
             subject=self.subject,

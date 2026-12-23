@@ -24,25 +24,25 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="login")
 
 
 def verify_token(token: str, redis_client=None):
-    """校验token是否合法
+    """Verify whether a JWT token is valid.
 
     :param token: JWT token
-    :param redis_client: Redis客户端，用于检查黑名单
-    :return: 解码后的payload
+    :param redis_client: Redis client used to check the blacklist and token version
+    :return: Decoded payload
     """
     try:
-        # 先解码token获取payload
+        # Decode token payload first
         decode_payload = jwt.decode(
             token, app_settings.jwt.secret_key, algorithms=[app_settings.jwt.algorithm]
         )
 
-        # 检查token是否在黑名单中
+        # Check if the token is blacklisted
         if redis_client:
             token_blacklist_key = f"blacklist_token:{token}"
             if redis_client.exists(token_blacklist_key):
                 raise AuthorizationError("Token已被撤销")
 
-            # 检查用户token版本是否有效
+            # Check if the user's token version is still valid
             user_id = decode_payload.get("sub")
             token_version = decode_payload.get("token_version", 0)
             if user_id and not check_user_token_version(user_id, token_version, redis_client):
@@ -68,12 +68,12 @@ async def check_token(
     token: str = Depends(oauth2_scheme),
     client_ip: str = Depends(get_client_ip_dependency),
 ):
-    """检测token是否合法
+    """Verify token validity as a FastAPI dependency.
 
-    :param request: FastAPI请求对象
+    :param request: FastAPI request object
     :param token: JWT token
-    :param client_ip: 客户端IP
-    :return: token payload
+    :param client_ip: Client IP address
+    :return: Decoded token payload
     """
     try:
         if getattr(request.state, "is_authenticated", False):
@@ -108,14 +108,14 @@ async def check_token(
 
 
 def revoke_token(token: str, redis_client, expire_time: int | None = None):
-    """撤销token（加入黑名单）
+    """Revoke a token by adding it to the blacklist.
 
-    :param token: 要撤销的JWT token
-    :param redis_client: Redis客户端
-    :param expire_time: 黑名单过期时间（秒），默认使用token的剩余有效期
+    :param token: JWT token to revoke
+    :param redis_client: Redis client
+    :param expire_time: Blacklist TTL in seconds; defaults to the token's remaining lifetime
     """
     try:
-        # 解码token获取过期时间
+        # Decode token to read its expiration time
         decode_payload = jwt.decode(
             token, app_settings.jwt.secret_key, algorithms=[app_settings.jwt.algorithm]
         )
@@ -123,13 +123,13 @@ def revoke_token(token: str, redis_client, expire_time: int | None = None):
         token_blacklist_key = f"blacklist_token:{token}"
 
         if expire_time is None:
-            # 计算token剩余有效期
+            # Compute remaining token lifetime
             current_time = int(time.time())
             token_exp = decode_payload.get("exp", current_time)
             expire_time = max(token_exp - current_time, 0)
 
-        # 将token加入黑名单，设置过期时间
-        # TODO exp、current_time、redis_client.set ex单位需要对齐
+        # Add token to the blacklist with an expiration time
+        # TODO: align units between exp, current_time, and redis_client.set ex
         started_at = time.perf_counter()
         redis_client.set(token_blacklist_key, "revoked", ex=expire_time)
         elapsed_ms = (time.perf_counter() - started_at) * 1000
@@ -147,16 +147,16 @@ def revoke_token(token: str, redis_client, expire_time: int | None = None):
 
 
 def revoke_user_tokens(user_id: str, redis_client):
-    """撤销用户的所有token（通过用户版本号机制）
+    """Revoke all tokens for a user by incrementing their token version.
 
-    :param user_id: 用户ID
-    :param redis_client: Redis客户端
+    :param user_id: User ID
+    :param redis_client: Redis client
     """
     try:
-        # 增加用户的token版本号
+        # Increment the user's token version
         user_token_version_key = f"user_token_version:{user_id}"
         redis_client.incr(user_token_version_key)
-        # 设置版本号过期时间（应该大于token的最大有效期）
+        # Set version key TTL longer than the maximum token lifetime
         redis_client.expire(user_token_version_key, app_settings.jwt.refresh_expire_time * 2)
         logger.info(f"用户 {user_id} 的所有token已失效")
     except Exception as e:
@@ -164,23 +164,23 @@ def revoke_user_tokens(user_id: str, redis_client):
 
 
 def check_user_token_version(user_id: str, token_version: int, redis_client) -> bool:
-    """检查用户token版本是否有效
+    """Check whether the user's token version is valid.
 
-    :param user_id: 用户ID
-    :param token_version: token中的版本号
-    :param redis_client: Redis客户端
-    :return: 版本是否有效
+    :param user_id: User ID
+    :param token_version: Version embedded in the token
+    :param redis_client: Redis client
+    :return: True if valid, False otherwise
     """
     try:
         user_token_version_key = f"user_token_version:{user_id}"
         current_version = redis_client.get(user_token_version_key)
 
         if current_version is None:
-            # 如果没有版本记录，认为是有效的
+            # Treat as valid when no version record exists
             return True
 
         current_version = int(current_version.decode("utf-8"))
         return token_version >= current_version
     except Exception as e:
         logger.warning(f"检查用户token版本失败: {e}")
-        return True  # 出错时默认认为有效
+        return True  # Default to valid on error

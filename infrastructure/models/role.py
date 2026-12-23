@@ -5,7 +5,7 @@
 @File    : role.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 角色数据模型（含闭包表）
+@Desc    : Role and role closure table ORM models
 """
 
 from sqlalchemy import JSON, Column, Integer, String
@@ -19,9 +19,7 @@ ADMIN_ROLE_CODE = "super_admin"
 
 
 class Role(Base):
-    """
-    角色数据模型类
-    """
+    """Role ORM model."""
 
     __tablename__ = "roles"
     id = Column(Integer, primary_key=True, autoincrement=True)
@@ -32,17 +30,13 @@ class Role(Base):
 
 
 class RoleClosure(Base):
-    """
-    角色层级闭包表模型 用于存储角色间的层级关系
+    """Role hierarchy closure table ORM model storing ancestor-descendant relationships.
 
-    属性:
-        __tablename__ (str): 数据库表名，对应'role_closure'表
-        ancestor (Column): 祖先角色ID（复合主键），关联roles表的id
-        descendant (Column): 后代角色ID（复合主键），关联roles表的id
-        depth (Column): 层级深度，表示两个角色间的继承层级数
-
-    方法:
-        __repr__: 返回对象的格式化字符串表示
+    Attributes:
+        __tablename__ (str): Database table name (`role_closure`).
+        ancestor (Column): Ancestor role entity ID (composite primary key).
+        descendant (Column): Descendant role entity ID (composite primary key).
+        depth (Column): Hierarchy depth between ancestor and descendant roles.
     """
 
     __tablename__ = "role_closure"

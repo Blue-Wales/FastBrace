@@ -2,15 +2,11 @@
 
 FastBrace is an open source project under the MIT license. If it has helped you or your team, you are welcome to support the project's continued development and maintenance through sponsorship.
 
-
-
 ## Contact the Author
 
 Scan the QR code to add the author on WeChat — buy the author a coffee ☕, and feel free to ask questions or discuss tech:
 
 ![Author WeChat QR code](/author.jpg)
-
-
 
 ## How Sponsorship Is Used
 

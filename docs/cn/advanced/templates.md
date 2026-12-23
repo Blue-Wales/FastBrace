@@ -7,6 +7,7 @@ FastBrace 内置了基于 **Jinja2** 的模板引擎系统，通过 `TemplateRen
 ### 为什么需要模板系统？
 
 在业务系统中，许多场景需要动态生成内容：
+
 - **邮件通知**：用户注册后发送欢迎邮件，内容包含用户名、密码等动态信息
 - **消息通知**：系统通知、审批提醒等
 - **报告生成**：定期生成的数据报告
@@ -24,8 +25,6 @@ FastBrace 内置了基于 **Jinja2** 的模板引擎系统，通过 `TemplateRen
 ```
 
 项目根目录通过标识文件（`main.py`、`pyproject.toml`、`README.md`）自动向上查找。
-
-
 
 ## 使用步骤
 
@@ -81,8 +80,6 @@ body = template_render.render_template(
 )
 ```
 
-
-
 ### 第三步：结合事件系统发送邮件
 
 框架中的邮件事件处理器 `EmailSendEventHandler` 展示了完整的模板使用流程：
@@ -118,8 +115,6 @@ class EmailTemplateManager:
 
 当用户创建事件触发时，自动渲染邮件模板并通过 SMTP 发送。
 
-
-
 ## 邮件配置
 
 在 `infrastructure/config/settings.dev.yaml` 中配置 SMTP：
@@ -135,11 +130,9 @@ email:
   company_name: "FastBrace"
 ```
 
-
-
 ## 扩展：添加新的模板主题
 
 1. 在 `templates/` 下创建新的主题目录（如 `templates/notification/`）
-2. 添加 Jinja2 模板文件
-3. 在代码中创建 `TemplateRender(topic="notification")` 实例
-4. 调用 `render_template()` 渲染模板
+1. 添加 Jinja2 模板文件
+1. 在代码中创建 `TemplateRender(topic="notification")` 实例
+1. 调用 `render_template()` 渲染模板

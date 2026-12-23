@@ -5,7 +5,7 @@
 @File    : user_response.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 用户相关响应体模型
+@Desc    : User response body models
 """
 
 from pydantic import BaseModel, Field, field_validator
@@ -14,7 +14,7 @@ from api.response_body.common_response import FileResponse
 
 
 class UserItemResponse(BaseModel):
-    """用户列表信息响应体"""
+    """User list item response body."""
 
     name: str = Field(title="用户名")
     nick_name: str | None = Field(title="昵称", default=None)
@@ -28,21 +28,21 @@ class UserItemResponse(BaseModel):
     @field_validator("roles", mode="before")
     @classmethod
     def roles_validator(cls, value):
-        """将角色实体列表转换为角色名称列表"""
+        """Convert role entity dicts to a list of role names."""
         return [role.get("name") for role in value]
 
 
     @field_validator("update_time", mode="before")
     @classmethod
     def update_time_validator(cls, value):
-        """将时间格式化为 YYYY-MM-DD HH:MM:SS 字符串"""
+        """Format datetime as YYYY-MM-DD HH:MM:SS string."""
         if value is not None:
             return value.strftime("%Y-%m-%d %H:%M:%S")
         return None
 
 
 class UserRoleInfo(BaseModel):
-    """用户角色信息响应体"""
+    """User role info response body."""
 
     role_id: int = Field(title="角色ID", coerce_numbers_to_str=True, alias="entity_id")
     code: str = Field(title="角色唯一编码")
@@ -51,7 +51,7 @@ class UserRoleInfo(BaseModel):
 
 
 class UserExtraInfoResponse(BaseModel):
-    """用户额外信息响应体"""
+    """Detailed user info response body."""
 
     username: str = Field(title="用户名")
     name: str | None = Field(title="用户名")
@@ -71,14 +71,14 @@ class UserExtraInfoResponse(BaseModel):
     @field_validator("update_time", mode="before")
     @classmethod
     def update_time_validator(cls, value):
-        """将时间格式化为 YYYY-MM-DD HH:MM:SS 字符串"""
+        """Format datetime as YYYY-MM-DD HH:MM:SS string."""
         if value is not None:
             return value.strftime("%Y-%m-%d %H:%M:%S")
         return None
 
 
 class CurrentUserInfo(BaseModel):
-    """当前用户信息响应体"""
+    """Current user info response body."""
 
     name: str | None = Field(title="用户名")
     nick_name: str | None = Field(title="昵称")
@@ -89,7 +89,7 @@ class CurrentUserInfo(BaseModel):
 
 
 class UserResponse(BaseModel):
-    """用户基础信息响应体"""
+    """Basic user info response body."""
 
     user_id: int = Field(title="用户id", coerce_numbers_to_str=True, alias="entity_id")
     name: str = Field(title="用户名")

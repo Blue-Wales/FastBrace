@@ -11,47 +11,47 @@ from fastapi import Request
 
 
 def get_client_ip(request: Request) -> str:
-    """获取客户端真实IP地址
+    """Extract the real client IP address from the request.
 
-    优先级：
-    1. X-Forwarded-For (负载均衡器/代理服务器)
-    2. X-Real-IP (Nginx代理)
-    3. X-Original-Forwarded-For (某些CDN)
-    4. request.client.host (直连)
+    Priority order:
+    1. X-Forwarded-For (load balancer / proxy)
+    2. X-Real-IP (Nginx proxy)
+    3. X-Original-Forwarded-For (certain CDNs)
+    4. request.client.host (direct connection)
 
-    :param request: FastAPI Request对象
-    :return: 客户端IP地址
+    :param request: FastAPI Request object
+    :return: Client IP address
     """
-    # 1. 检查 X-Forwarded-For 头部（最常用）
+    # 1. Check X-Forwarded-For header (most common)
     forwarded_for = request.headers.get("X-Forwarded-For")
     if forwarded_for:
-        # X-Forwarded-For 可能包含多个IP，格式: "client, proxy1, proxy2"
-        # 取第一个IP作为真实客户端IP
+        # X-Forwarded-For may contain multiple IPs: "client, proxy1, proxy2"
+        # Take the first IP as the original client IP
         return forwarded_for.split(",")[0].strip()
 
-    # 2. 检查 X-Real-IP 头部（Nginx常用）
+    # 2. Check X-Real-IP header (commonly set by Nginx)
     real_ip = request.headers.get("X-Real-IP")
     if real_ip:
         return real_ip.strip()
 
-    # 3. 检查其他可能的头部
+    # 3. Check other possible proxy headers
     original_forwarded = request.headers.get("X-Original-Forwarded-For")
     if original_forwarded:
         return original_forwarded.split(",")[0].strip()
 
-    # 4. 直连情况，从client获取
+    # 4. Direct connection fallback from request.client
     if request.client:
         return request.client.host
 
-    # 5. 默认返回未知
+    # 5. Default fallback when IP cannot be determined
     return "unknown"
 
 
 def get_client_info(request: Request) -> dict:
-    """获取完整的客户端信息
+    """Collect full client information from the request.
 
-    :param request: FastAPI Request对象
-    :return: 包含IP、User-Agent、端口等信息的字典
+    :param request: FastAPI Request object
+    :return: Dictionary containing IP, User-Agent, port, and request metadata
     """
     return {
         "ip": get_client_ip(request),
@@ -72,20 +72,20 @@ def get_client_info(request: Request) -> dict:
 
 
 def is_internal_ip(ip: str) -> bool:
-    """判断是否为内网IP
+    """Check whether an IP address belongs to an internal/private range.
 
-    :param ip: IP地址
-    :return: True表示内网IP
+    :param ip: IP address string
+    :return: True if the IP is internal, False otherwise
     """
     if ip == "unknown":
         return False
 
-    # 内网IP范围
+    # Internal/private IP prefixes
     internal_ranges = [
-        "127.",  # 127.0.0.0/8  - 本地回环
-        "10.",  # 10.0.0.0/8   - A类私有地址
-        "192.168.",  # 192.168.0.0/16 - C类私有地址
-        "172.16.",  # 172.16.0.0/12 - B类私有地址开始
+        "127.",  # 127.0.0.0/8 - loopback
+        "10.",  # 10.0.0.0/8 - Class A private range
+        "192.168.",  # 192.168.0.0/16 - Class C private range
+        "172.16.",  # 172.16.0.0/12 - Class B private range start
         "172.17.",
         "172.18.",
         "172.19.",
@@ -100,32 +100,32 @@ def is_internal_ip(ip: str) -> bool:
         "172.28.",
         "172.29.",
         "172.30.",
-        "172.31.",  # B类私有地址结束
-        "169.254.",  # 169.254.0.0/16 - 链路本地地址
-        "::1",  # IPv6 本地回环
-        "fc00:",  # IPv6 唯一本地地址
-        "fe80:",  # IPv6 链路本地地址
+        "172.31.",  # Class B private range end
+        "169.254.",  # 169.254.0.0/16 - link-local
+        "::1",  # IPv6 loopback
+        "fc00:",  # IPv6 unique local address
+        "fe80:",  # IPv6 link-local address
     ]
 
     return any(ip.startswith(prefix) for prefix in internal_ranges)
 
 
 def get_real_client_ip(request: Request, trusted_proxies: list | None = None) -> str:
-    """获取真实客户端IP（高级版本，支持可信代理配置）
+    """Get the real client IP while honoring only trusted proxies.
 
-    :param request: FastAPI Request对象
-    :param trusted_proxies: 可信代理服务器IP列表
-    :return: 真实的客户端IP地址
+    :param request: FastAPI Request object
+    :param trusted_proxies: List of trusted proxy IP addresses
+    :return: Real client IP address
     """
     if trusted_proxies is None:
         trusted_proxies = ["127.0.0.1", "localhost", "::1"]
 
-    # 获取直连IP
+    # Get direct peer IP
     direct_ip = request.client.host if request.client else "unknown"
 
-    # 如果直连IP不在可信代理列表中，直接返回
+    # Return direct IP if peer is not a trusted proxy
     if direct_ip not in trusted_proxies:
         return direct_ip
 
-    # 如果是可信代理，则查看代理头部
+    # Trust forwarding headers when behind a trusted proxy
     return get_client_ip(request)

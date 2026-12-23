@@ -5,14 +5,14 @@
 @File    : permission_request.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 权限相关请求体模型
+@Desc    : Permission request body models
 """
 
 from pydantic import BaseModel, Field
 
 
 class SaveRolePermissionsRequest(BaseModel):
-    """保存角色权限请求体"""
+    """Request body for saving role permissions."""
 
     role_id: int = Field(title="角色ID", description="要设置权限的角色ID")
     permissions: dict[str, list[int]] = Field(
@@ -21,19 +21,19 @@ class SaveRolePermissionsRequest(BaseModel):
 
 
 class GetRolePermissionsRequest(BaseModel):
-    """获取角色权限请求体"""
+    """Request body for retrieving role permissions."""
 
     role_id: int = Field(title="角色ID", description="要获取权限的角色ID")
 
 
 class GetDetailedPermissionsRequest(BaseModel):
-    """获取细粒度权限请求体"""
+    """Request body for retrieving detailed permissions."""
 
     role_id: int = Field(title="角色ID", description="要获取细粒度权限的角色ID")
 
 
 class ValidatePermissionRequest(BaseModel):
-    """验证权限请求体"""
+    """Request body for validating permissions."""
 
     module_code: str = Field(title="模块代码", description="要验证的模块代码")
     required_level: int = Field(

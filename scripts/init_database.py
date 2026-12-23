@@ -5,9 +5,9 @@
 @File    : init_database.py
 @Author  : Blue-Wales
 @Date    : 2026-08-25
-@Desc    : 数据库初始化脚本，创建数据库、表结构并初始化管理员用户
+@Desc    : Database initialization script to create the database, tables, and default admin user
 
-用法:
+Usage:
     python scripts/init_database.py
 """
 
@@ -15,7 +15,7 @@ import os
 import sys
 from pathlib import Path
 
-# 保证从任意目录运行脚本时都能导入项目内的 infrastructure 包
+# Ensure project packages (e.g., infrastructure) are importable from any working directory
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import pymysql
@@ -51,7 +51,7 @@ from infrastructure.utils.password_utils import hash_password
 
 
 def load_all_models() -> None:
-    """加载所有模型，确保 Base.metadata 包含全部表定义。"""
+    """Load all ORM models so Base.metadata contains every table definition."""
     try:
         auto_load_modules(base_packages=["infrastructure.models"])
         table_names = list(database.Base.metadata.tables.keys())
@@ -61,7 +61,7 @@ def load_all_models() -> None:
 
 
 def get_alembic_config() -> Config:
-    """构建 Alembic 配置。"""
+    """Build the Alembic configuration object."""
     project_root = Path(__file__).resolve().parent.parent
     config = Config(str(project_root / "alembic.ini"))
     config.set_main_option("script_location", str(project_root / "infrastructure" / "migrations"))
@@ -70,19 +70,19 @@ def get_alembic_config() -> Config:
 
 
 def create_model_tables(engine) -> None:
-    """按当前模型创建缺失表，适用于全新环境初始化。"""
+    """Create any missing tables from current models for fresh environment initialization."""
     logger.info("开始创建模型表结构...")
     database.Base.metadata.create_all(bind=engine)
     logger.info("模型表结构检查完成")
 
 
 def has_alembic_version(engine) -> bool:
-    """检查数据库是否已有 Alembic 版本表。"""
+    """Check whether the database already has an Alembic version table."""
     return inspect(engine).has_table("alembic_version")
 
 
 def create_database_if_not_exists() -> None:
-    """创建数据库（如果不存在）。"""
+    """Create the target database if it does not exist."""
     logger.info(f"尝试连接 MySQL 服务器: {app_settings.db.host}:{app_settings.db.port}")
 
     conn = None
@@ -128,7 +128,7 @@ def create_database_if_not_exists() -> None:
 
 
 def run_migrations() -> bool:
-    """运行数据库迁移。"""
+    """Run Alembic database migrations to head."""
     logger.info("开始运行数据库迁移...")
     try:
         command.upgrade(get_alembic_config(), "head")
@@ -140,7 +140,7 @@ def run_migrations() -> bool:
 
 
 def check_tables() -> bool:
-    """检查关键表结构是否就绪。"""
+    """Verify that core database tables exist."""
     logger.info("开始检查数据库表结构...")
 
     if database.session_maker_local is None:
@@ -164,7 +164,7 @@ def check_tables() -> bool:
 
 
 def init_admin_user() -> bool:
-    """使用 SQLAlchemy ORM 初始化超级管理员用户，支持断点续跑。"""
+    """Initialize the super admin user via SQLAlchemy ORM; safe to re-run."""
     logger.info("开始初始化超级管理员用户...")
 
     if database.session_maker_local is None:
@@ -173,13 +173,13 @@ def init_admin_user() -> bool:
 
     db = database.session_maker_local()
     try:
-        # 角色已存在视为已初始化过
+        # Treat an existing admin role as already initialized
         admin_role = db.query(Role).filter(Role.entity_id == ADMIN_ROLE_ID).first()
         if admin_role:
             logger.info("超级管理员角色已存在，跳过初始化")
             return True
 
-        # 1. 创建超级管理员角色
+        # 1. Create super admin role
         permissions = {
             permission.value: [
                 PermissionLevel.VIEW.value,
@@ -198,7 +198,7 @@ def init_admin_user() -> bool:
         )
         logger.info("创建超级管理员角色")
 
-        # 2. 创建角色层级关系（超级管理员为根角色）
+        # 2. Create role hierarchy closure (super admin as root role)
         if not db.query(RoleClosure).filter(
             RoleClosure.ancestor == ADMIN_ROLE_ID,
             RoleClosure.descendant == ADMIN_ROLE_ID,
@@ -206,7 +206,7 @@ def init_admin_user() -> bool:
             db.add(RoleClosure(ancestor=ADMIN_ROLE_ID, descendant=ADMIN_ROLE_ID, depth=0))
             logger.info("创建角色层级关系")
 
-        # 3. 创建超级管理员用户
+        # 3. Create super admin user
         if not db.query(User).filter(User.entity_id == ADMIN_ROLE_ID).first():
             db.add(
                 User(
@@ -223,7 +223,7 @@ def init_admin_user() -> bool:
             )
             logger.info("创建超级管理员用户")
 
-        # 4. 创建用户角色关联
+        # 4. Create user-role association
         if not db.query(UserRoleRelations).filter(
             UserRoleRelations.user_id == ADMIN_ROLE_ID,
             UserRoleRelations.role_id == ADMIN_ROLE_ID,
@@ -252,26 +252,26 @@ def init_admin_user() -> bool:
 
 
 def main() -> int:
-    """数据库初始化脚本入口。"""
+    """CLI entrypoint for database initialization."""
     try:
         logger.info("FastBrace - 数据库初始化")
         logger.info(f"环境: {os.getenv('ENV')}")
         logger.info(f"数据库: {app_settings.db.database}")
         logger.info(f"主机: {app_settings.db.host}:{app_settings.db.port}")
 
-        # 1. 创建数据库（如果不存在）
+        # 1. Create database if it does not exist
         create_database_if_not_exists()
 
-        # 2. 加载所有模型
+        # 2. Load all ORM models
         load_all_models()
 
-        # 3. 初始化数据库连接池
+        # 3. Initialize database connection pool
         engine = database.init_database(app_settings.db)
 
-        # 4. 创建缺失表。当前框架迁移链不是完整空库基线，空库应先按模型建表。
+        # 4. Create missing tables; migrations do not form a full baseline for empty DBs.
         create_model_tables(engine)
 
-        # 5. 数据库迁移。空库建表后直接标记为最新版本；已有版本表则执行增量迁移。
+        # 5. Run migrations if alembic_version exists; otherwise stamp current schema as head.
         if has_alembic_version(engine):
             if not run_migrations():
                 return 1
@@ -279,11 +279,11 @@ def main() -> int:
             logger.info("未发现 Alembic 版本表，标记当前模型结构为 head")
             command.stamp(get_alembic_config(), "head")
 
-        # 6. 检查表结构
+        # 6. Verify table structure
         if not check_tables():
             return 1
 
-        # 7. 初始化管理员用户
+        # 7. Initialize admin user
         if not init_admin_user():
             return 1
 

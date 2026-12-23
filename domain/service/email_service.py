@@ -5,7 +5,7 @@
 @File    : email_service.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 邮件领域服务（调用三方 SMTP 服务）
+@Desc    : Email domain service backed by third-party SMTP
 """
 
 from domain.repo.base import BaseRepository
@@ -18,14 +18,14 @@ from infrastructure.utils.email_utils import EmailSender
 
 @domain_service_factory.autowire("email_domain_service", scope=BeanScope.PROTOTYPE.value)
 class SMTPEmailService(BaseService):
-    """基于SMTP的邮件服务实现"""
+    """SMTP-based email domain service implementation."""
 
     def __init__(self, repo: BaseRepository | None = None):
         super().__init__(repo)
         self.email_sender = EmailSender()
 
     def send_email(self, email: EmailMessage) -> bool:
-        """发送邮件"""
+        """Send an email message."""
         return self.email_sender.send_email(
             to=[str(addr) for addr in email.to],
             subject=email.subject,

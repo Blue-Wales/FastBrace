@@ -5,5 +5,5 @@
 @File    : __init__.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : API 接口层包初始化
+@Desc    : API layer package initialization
 """

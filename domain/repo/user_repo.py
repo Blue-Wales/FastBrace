@@ -5,7 +5,7 @@
 @File    : user_repo.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 用户仓储实现
+@Desc    : User repository implementation
 """
 
 import builtins
@@ -29,7 +29,7 @@ def save_origin_entity_id(
     exist_users_dict: dict | None = None,
     include_columns: list[str] | None = None,
 ) -> dict[str, Any]:
-    """批量导入时复用已有用户 ID 并裁剪模型字段。"""
+    """Reuse existing user entity IDs during batch import and filter to table columns."""
     if exist_users_dict and user_entity.username in exist_users_dict:
         user_entity.entity_id = exist_users_dict[user_entity.username]
     include_set = set(include_columns) if include_columns else None
@@ -38,32 +38,32 @@ def save_origin_entity_id(
 
 @repository_factory.autowire("user_repo", scope=BeanScope.PROTOTYPE.value)
 class UserRepository(BaseRepository):
-    """基于 SQLAlchemy 的用户仓储实现。"""
+    """SQLAlchemy-based user repository implementation."""
 
     async def get_by_id(self, user_id: int | str, id_type="entity_id") -> UserEntity:
-        """按调用方指定的模型字段查询用户。"""
+        """Query a user by the caller-specified model column."""
         user_obj = self.db.query(User).filter(getattr(User, id_type) == user_id).first()
         if not user_obj:
             raise NotFoundError("用户不存在")
         return self._to_entity(user_obj, UserEntity)
 
     async def get_by_username(self, username: str) -> UserEntity | None:
-        """按唯一用户名查询并转换用户实体。"""
+        """Query a user by unique username and convert to an entity."""
         user_obj = self.db.query(User).filter(User.username == username).first()
         if not user_obj:
             return None
         return self._to_entity(user_obj, UserEntity)
 
     async def add(self, user_entity: UserEntity):
-        """将用户实体转换为 ORM 模型后加入会话。"""
+        """Convert a user entity to an ORM model and add it to the session."""
         self.db.add(self._to_model(User, user_entity))
 
     async def delete(self, user_id: int) -> int:
-        """删除用户"""
+        """Delete a user by entity ID."""
         return self.db.query(User).filter(User.entity_id == user_id).delete()
 
     async def batch_add(self, user_entity_list: list[UserEntity]):
-        """复用已有 ID 后批量 upsert 用户。"""
+        """Batch upsert users while reusing existing entity IDs."""
         exist_users_list = self.db.query(User.username, User.entity_id).all()
         exist_users_dict = {row[0]: row[1] for row in exist_users_list}
         include_columns = [column.name for column in User.__table__.columns]
@@ -91,7 +91,7 @@ class UserRepository(BaseRepository):
         status: bool | None = None,
         excluded: bool = False,
     ) -> tuple[list[UserEntity], int]:
-        """组合筛选条件并按需执行分页查询。"""
+        """Combine filter criteria and execute optional pagination."""
         query = self.db.query(User).order_by(User.entity_id.desc())
         total = 0
         if status is not None:
@@ -115,7 +115,7 @@ class UserRepository(BaseRepository):
     async def user_role_relations(
         self, user_ids: builtins.list[int]
     ) -> dict[int, builtins.list[int]]:
-        """查询并聚合用户到角色 ID 的映射。"""
+        """Query and aggregate user-to-role ID mappings."""
         relations = self.db.query(UserRoleRelations).filter(UserRoleRelations.user_id.in_(user_ids))
         user_role_map = defaultdict(list)
         for relation in relations:
@@ -123,7 +123,7 @@ class UserRepository(BaseRepository):
         return user_role_map
 
     async def has_role(self, user_id: int, role_id: int) -> bool:
-        """通过关联记录是否存在判断用户角色关系。"""
+        """Check user-role membership by testing association record existence."""
         relations = (
             self.db.query(UserRoleRelations)
             .filter(UserRoleRelations.user_id == user_id, UserRoleRelations.role_id == role_id)
@@ -132,7 +132,7 @@ class UserRepository(BaseRepository):
         return relations is not None
 
     async def save(self, user_entity: UserEntity):
-        """裁剪为表字段后更新非空用户属性。"""
+        """Update non-null user attributes restricted to table columns."""
         update_data = user_entity.model_dump(
             include={c.name for c in User.__table__.columns},
             exclude={"entity_id"},
@@ -145,7 +145,7 @@ class UserRepository(BaseRepository):
     async def change_status(
         self, user_id_list: builtins.list[int], status: bool, current_user_name: str
     ) -> int:
-        """变更用户状态"""
+        """Update user status in bulk."""
         return (
             self.db.query(User)
             .filter(User.entity_id.in_(user_id_list))
@@ -153,22 +153,22 @@ class UserRepository(BaseRepository):
         )
 
     async def update_related_roles(self, user_id: int, role_ids: builtins.list[int]):
-        """删除旧关联后重建用户角色关系。"""
-        # 先删除用户关联的角色
+        """Rebuild user-role relations after removing existing associations."""
+        # Delete existing role associations for the user
         delete_result = (
             self.db.query(UserRoleRelations).filter(UserRoleRelations.user_id == user_id).delete()
         )
         user_role_list = [
             UserRoleRelations(user_id=user_id, role_id=role_id) for role_id in role_ids
         ]
-        # 再重新添加用户关联的角色
+        # Re-insert updated role associations for the user
         if len(user_role_list) != 0:
             self.db.add_all(user_role_list)
-        # 返回删除结果
+        # Return count of deleted rows
         return delete_result
 
     async def name_list(self, name=None, status=True):
-        """投影用户 ID 和名称并应用状态、名称筛选。"""
+        """Project user IDs and names with status and name filters."""
         query = self.db.query(User.entity_id, User.name).filter(User.status == status)
         if name is not None:
             query = query.filter(User.name.like(f"%{name}%"))
@@ -176,7 +176,7 @@ class UserRepository(BaseRepository):
         return [{"user_id": str(entity_id), "name": name} for entity_id, name in result]
 
     async def get_default_role_id(self, user_id: int) -> int:
-        """沿用关联查询顺序选取首个角色。"""
+        """Select the first role ID returned by the user-role relation query."""
         user_role_info = await self.user_role_relations(user_ids=[user_id])
         role_ids = user_role_info.get(user_id)
         if not role_ids:
@@ -184,7 +184,7 @@ class UserRepository(BaseRepository):
         return role_ids[0]
 
     async def get_summary_info(self, entity_id: int):
-        """投影启用用户的摘要字段。"""
+        """Project summary fields for an enabled user."""
         stmt = select(User.entity_id, User.name).where(
             User.entity_id == entity_id, User.status == 1
         )
@@ -192,12 +192,12 @@ class UserRepository(BaseRepository):
         result = self.db.execute(stmt).first()
 
         if result is None:
-            raise NotFoundError(message=f"顾问不存在，或者已禁用: id={entity_id}")
+            raise NotFoundError(message=f"用户不存在或已禁用: id={entity_id}")
 
         return self._to_entity(result, UserSummaryVO)
 
     async def get_user_mobile_by_id(self, entity_id: int):
-        """投影启用用户的手机号信息。"""
+        """Project mobile info for an enabled user."""
         stmt = select(User.entity_id, User.name, User.mobile).where(
             User.entity_id == entity_id, User.status == 1
         )
@@ -205,12 +205,12 @@ class UserRepository(BaseRepository):
         result = self.db.execute(stmt).first()
 
         if result is None:
-            raise NotFoundError(message=f"顾问不存在，或者已禁用: id={entity_id}")
+            raise NotFoundError(message=f"用户不存在或已禁用: id={entity_id}")
 
         return self._to_entity(result, UserMobileVO)
 
     async def get_user_by_mobile(self, mobile: str):
-        """按手机号投影未删除用户的顾问信息。"""
+        """Project active user info by mobile number."""
         query = select(
             User.entity_id,
             User.name,
@@ -224,7 +224,7 @@ class UserRepository(BaseRepository):
         return self._to_entity(row, UserInfoVO)
 
     async def get_all_normal_users(self):
-        """投影全部未删除用户 ID。"""
+        """Project entity IDs for all non-deleted users."""
         query = select(User.entity_id).where(User.status != 2)
         result = self.db.execute(query)
         return result.mappings().all()

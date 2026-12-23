@@ -11,10 +11,10 @@ CI/CD（持续集成 / 持续部署）流水线是一段在代码仓库中声明
 流水线的作用：
 
 1. **一键发布**：代码合并到 `main` 后，在 GitHub 页面手动触发一次 workflow，构建镜像、推送仓库、同步部署文件、重启服务、健康检查全部自动完成，无需登录服务器手工操作。
-2. **环境一致**：应用及其全部依赖打包进同一个 Docker 镜像，构建与生产运行的环境完全一致，避免「本地能跑、线上不行」。
-3. **版本可追溯**：每次发布的镜像以流水线运行序号 `run-N` 打标签，线上运行的镜像与 GitHub Actions 运行记录一一对应，出问题可快速定位、回滚。
-4. **发布即验证**：部署后自动轮询健康检查接口，失败会打印容器日志并让流水线失败，第一时间暴露问题。
-5. **自动清理**：每次部署自动清理悬空镜像与旧版本镜像，避免服务器磁盘被占满。
+1. **环境一致**：应用及其全部依赖打包进同一个 Docker 镜像，构建与生产运行的环境完全一致，避免「本地能跑、线上不行」。
+1. **版本可追溯**：每次发布的镜像以流水线运行序号 `run-N` 打标签，线上运行的镜像与 GitHub Actions 运行记录一一对应，出问题可快速定位、回滚。
+1. **发布即验证**：部署后自动轮询健康检查接口，失败会打印容器日志并让流水线失败，第一时间暴露问题。
+1. **自动清理**：每次部署自动清理悬空镜像与旧版本镜像，避免服务器磁盘被占满。
 
 ## 流水线概览
 
@@ -26,11 +26,11 @@ build-and-push（构建并推送镜像） ┐
 upload-deploy-files（上传部署文件）┘
 ```
 
-| Job | 作用 | 与其他 job 的关系 |
-| --- | --- | --- |
-| `build-and-push` | 在 GitHub runner 上构建 Docker 镜像并推送到阿里云 ACR | 与 upload 并行执行 |
-| `upload-deploy-files` | 通过 SSH 把 `deploy/` 目录（compose 文件等）同步到服务器 | 与 build 并行执行 |
-| `deploy` | SSH 登录服务器，拉取新镜像、重启服务、执行健康检查 | 必须等前两个 job 都成功 |
+| Job                   | 作用                                                     | 与其他 job 的关系       |
+| --------------------- | -------------------------------------------------------- | ----------------------- |
+| `build-and-push`      | 在 GitHub runner 上构建 Docker 镜像并推送到阿里云 ACR    | 与 upload 并行执行      |
+| `upload-deploy-files` | 通过 SSH 把 `deploy/` 目录（compose 文件等）同步到服务器 | 与 build 并行执行       |
+| `deploy`              | SSH 登录服务器，拉取新镜像、重启服务、执行健康检查       | 必须等前两个 job 都成功 |
 
 涉及三方协作：
 
@@ -60,13 +60,13 @@ concurrency:
 
 ### Job 1：build-and-push（构建并推送镜像）
 
-| 步骤 | 说明 |
-| --- | --- |
-| `actions/checkout@v4` | 拉取 `main` 分支代码 |
-| 生成镜像名 | 拼接镜像地址：`<ACR_REGISTRY>/<ACR_NAMESPACE>/<ACR_REPO，默认 backend>:run-<运行序号>` |
-| `docker/login-action@v3` | 使用 `ACR_USERNAME` / `ACR_PASSWORD` 登录阿里云 ACR |
-| `docker/setup-buildx-action@v3` | 启用 Buildx（BuildKit 构建器） |
-| `docker/build-push-action@v6` | 按 `deploy/Dockerfile` 构建镜像并推送 |
+| 步骤                            | 说明                                                                                   |
+| ------------------------------- | -------------------------------------------------------------------------------------- |
+| `actions/checkout@v4`           | 拉取 `main` 分支代码                                                                   |
+| 生成镜像名                      | 拼接镜像地址：`<ACR_REGISTRY>/<ACR_NAMESPACE>/<ACR_REPO，默认 backend>:run-<运行序号>` |
+| `docker/login-action@v3`        | 使用 `ACR_USERNAME` / `ACR_PASSWORD` 登录阿里云 ACR                                    |
+| `docker/setup-buildx-action@v3` | 启用 Buildx（BuildKit 构建器）                                                         |
+| `docker/build-push-action@v6`   | 按 `deploy/Dockerfile` 构建镜像并推送                                                  |
 
 构建步骤的关键配置：
 
@@ -81,11 +81,12 @@ concurrency:
 服务器上不需要应用源码，但需要 Docker Compose 文件等运行时配置。该 job 执行：
 
 1. **配置 SSH**：写入 `DEPLOY_SSH_PRIVATE_KEY` 私钥（权限 `600`），通过 `ssh-keyscan` 把服务器指纹写入 `known_hosts`，防止中间人攻击。
-2. **创建部署目录**：在服务器上创建 `$DEPLOY_PATH/deploy`。
+
+1. **创建部署目录**：在服务器上创建 `$DEPLOY_PATH/deploy`。
 
    > compose 文件中通过 `env_file: ../.env` 引用环境变量文件，因此 compose 文件必须位于 `$DEPLOY_PATH/deploy/` 下，`.env` 位于 `$DEPLOY_PATH/.env`。
 
-3. **通过 SSH 管道同步 `deploy/` 目录**：
+1. **通过 SSH 管道同步 `deploy/` 目录**：
 
    ```bash
    tar -C deploy --exclude='Dockerfile*' --exclude='deploy.sh' -czf - . \
@@ -99,24 +100,22 @@ concurrency:
 通过 `needs: [build-and-push, upload-deploy-files]` 确保镜像已推送、部署文件已同步后才执行。随后 SSH 登录服务器依次执行：
 
 1. **登录 ACR**：`docker login`，使服务器有权限拉取私有镜像；
-2. **写入环境变量**：`APP_ENV_VARS` 先在 runner 上 base64 编码，传到服务器后再解码写入 `$DEPLOY_PATH/.env`，避免多行文本与特殊字符在 SSH 传输中被转义破坏；
-3. **拉取新镜像**：`docker pull <镜像>:run-N`；
-4. **停止旧服务**：`docker compose down --remove-orphans`（通过 `HOUSE_IMAGE` 环境变量把新镜像地址传给 compose）；
-5. **清理旧镜像**：`docker image prune -f` 清理悬空镜像，并删除同一仓库下除最近 2 个版本外的旧镜像；
-6. **启动新服务**：`HOUSE_IMAGE=<新镜像> docker compose -f deploy/docker-compose.yml up -d`，启动 `api`、`event-bus`、`cron_jobs`、`dozzle` 四个容器；
-7. **健康检查**：轮询最多 20 次、每次间隔 5 秒（共约 100 秒），请求 `http://127.0.0.1:${CONFIG_PORT:-8888}/health`，响应中包含 `"status":"healthy"` 即视为部署成功；超时则打印 `api` 容器最近 50 行日志并让流水线失败。
+1. **写入环境变量**：`APP_ENV_VARS` 先在 runner 上 base64 编码，传到服务器后再解码写入 `$DEPLOY_PATH/.env`，避免多行文本与特殊字符在 SSH 传输中被转义破坏；
+1. **拉取新镜像**：`docker pull <镜像>:run-N`；
+1. **停止旧服务**：`docker compose down --remove-orphans`（通过 `FASTBRACE_IMAGE` 环境变量把新镜像地址传给 compose）；
+1. **清理旧镜像**：`docker image prune -f` 清理悬空镜像，并删除同一仓库下除最近 2 个版本外的旧镜像；
+1. **启动新服务**：`FASTBRACE_IMAGE=<新镜像> docker compose -f deploy/docker-compose.yml up -d`，启动 `api`、`event-bus`、`cron_jobs`、`dozzle` 四个容器；
+1. **健康检查**：轮询最多 20 次、每次间隔 5 秒（共约 100 秒），请求 `http://127.0.0.1:${CONFIG_PORT:-8888}/health`，响应中包含 `"status":"healthy"` 即视为部署成功；超时则打印 `api` 容器最近 50 行日志并让流水线失败。
 
 SSH 连接额外设置了 `ServerAliveInterval=15` / `ServerAliveCountMax=40`，防止拉取大镜像时长连接被断开。
 
 > `deploy/deploy.sh` 是与上述部署流程等价的**本地手动调试脚本**，正式部署由流水线自动完成，无需手动执行。
 
-
-
 ## 日常发布流程
 
 1. 将代码合并到 `main` 分支
-2. 打开仓库 `Actions` → 选择 `backend-ci-cd` → 点击 `Run workflow` → 选择 `main`
-3. 等待 `构建并推送镜像`、`上传部署文件` 和 `部署生产环境` 三个 job 全部成功
+1. 打开仓库 `Actions` → 选择 `backend-ci-cd` → 点击 `Run workflow` → 选择 `main`
+1. 等待 `构建并推送镜像`、`上传部署文件` 和 `部署生产环境` 三个 job 全部成功
 
 **预期耗时：**
 
@@ -125,35 +124,31 @@ SSH 连接额外设置了 `ServerAliveInterval=15` / `ServerAliveCountMax=40`，
 | 构建并推送         | 8-12 min | 3-5 min              | 1-2 min              |
 | 部署（含拉取镜像） | 3-5 min  | 2-3 min              | 2-3 min              |
 
-
-
 ## 回滚
 
-服务器上保留最近 2 个版本的镜像。如需回滚，SSH 登录服务器，将 `HOUSE_IMAGE` 指定为旧版本镜像后重启服务即可：
+服务器上保留最近 2 个版本的镜像。如需回滚，SSH 登录服务器，将 `FASTBRACE_IMAGE` 指定为旧版本镜像后重启服务即可：
 
 ```bash
 cd $DEPLOY_PATH
-HOUSE_IMAGE="<ACR_REGISTRY>/<ACR_NAMESPACE>/<backend>:run-<旧序号>" \
+FASTBRACE_IMAGE="<ACR_REGISTRY>/<ACR_NAMESPACE>/<backend>:run-<旧序号>" \
   docker compose -f deploy/docker-compose.yml up -d
 ```
-
-
 
 ## 常见问题
 
 **Q: 登录阿里云 ACR 步骤失败**
 
 1. 确保 `ACR_USERNAME`、`ACR_PASSWORD`、`ACR_REGISTRY` 均有填写
-2. `ACR_USERNAME`：进入 ACR，在「访问凭证」模块复制登录实例下的用户名，一般为阿里云账号登录名
-3. `ACR_PASSWORD`：在「访问凭证」模块设置固定密码，然后填写该固定密码
-4. `ACR_REGISTRY`：在「访问凭证」模块复制登录实例下用户名后面的地址信息
+1. `ACR_USERNAME`：进入 ACR，在「访问凭证」模块复制登录实例下的用户名，一般为阿里云账号登录名
+1. `ACR_PASSWORD`：在「访问凭证」模块设置固定密码，然后填写该固定密码
+1. `ACR_REGISTRY`：在「访问凭证」模块复制登录实例下用户名后面的地址信息
 
 **Q: 构建阶段出现 `push access denied` 错误**
 
 问题详情：`failed to push xx/xx/xx:run-31: push access denied, repository does not exist or may require authorization: server message: insufficient_scope: authorization failed`
 
 1. `ACR_REGISTRY` 需进入 ACR，在「访问凭证」模块复制登录实例下用户名后面的地址信息
-2. 确认 ACR 中已创建对应的命名空间与镜像仓库（默认名 `backend`），且账号有推送权限（推荐使用 RAM 子账号并授予 `AliyunContainerRegistryFullAccess`）
+1. 确认 ACR 中已创建对应的命名空间与镜像仓库（默认名 `backend`），且账号有推送权限（推荐使用 RAM 子账号并授予 `AliyunContainerRegistryFullAccess`）
 
 **Q: 推送镜像时报 `unknown manifest class`**
 
@@ -162,13 +157,13 @@ HOUSE_IMAGE="<ACR_REGISTRY>/<ACR_NAMESPACE>/<backend>:run-<旧序号>" \
 **Q: SSH 连接失败 `Permission denied (publickey)`**
 
 1. `DEPLOY_SSH_PRIVATE_KEY` 填的是私钥（不是 `.pub` 文件）且内容完整（含首尾行）
-2. 对应公钥已追加到服务器 `~/.ssh/authorized_keys`
-3. 服务器 `~/.ssh` 权限为 `700`，`authorized_keys` 权限为 `600`
-4. 本机验证：`ssh -i ./deploy_key -p 22 user@server "whoami"`
+1. 对应公钥已追加到服务器 `~/.ssh/authorized_keys`
+1. 服务器 `~/.ssh` 权限为 `700`，`authorized_keys` 权限为 `600`
+1. 本机验证：`ssh -i ./deploy_key -p 22 user@server "whoami"`
 
 **Q: 部署 job 健康检查超时 / 失败**
 
-健康检查失败说明服务器上的服务未正常启动，常见原因是数据库连接失败、`APP_ENV_VARS` 配置有误、端口不一致等。服务端排查方法见[部署指南 - 常见问题](./deployment-guide#常见问题)。
+健康检查失败说明服务器上的服务未正常启动，常见原因是数据库连接失败、`APP_ENV_VARS` 配置有误、端口不一致等。服务端排查方法见[部署指南 - 常见问题](./deployment-guide#%E5%B8%B8%E8%A7%81%E9%97%AE%E9%A2%98)。
 
 ## 相关文档
 

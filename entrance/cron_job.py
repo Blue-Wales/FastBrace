@@ -5,6 +5,7 @@
 @File    : cron_job.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
+@Desc    : Celery Beat cron scheduler entrypoint
 """
 
 import traceback
@@ -18,12 +19,9 @@ from infrastructure.cron.celery_beat import create_celery_beat
 
 
 def _start_celery_beat() -> None:
-    """
-    启动定时任务
-    :return:
-    """
+    """Launch the Celery Beat scheduler."""
     try:
-        # 初始化 Celery 应用
+        # Initialize Celery application
         click.echo("正在启动 Celery Beat 定时任务调度器...")
         create_celery_beat()
     except Exception as e:
@@ -34,10 +32,10 @@ def _start_celery_beat() -> None:
 
 
 def start_cron_job():
-    """启动定时任务"""
+    """Preload modules and launch cron jobs."""
     init_logger(ModulesForLogger.CRON_JOB)
 
-    # 预加载modules
+    # Preload business and infrastructure modules
     auto_load_modules(
         base_packages=[
             "application.file_app",

@@ -9,8 +9,6 @@ Repositories **only do database operations**: CRUD and batch writes. They contai
 - Business rules live in entities and domain services;
 - The repository's core job is database operations.
 
-
-
 ## Directory Structure
 
 ```text
@@ -38,8 +36,6 @@ domain/repo/
 
 Implementation classes inherit from it and only add the query methods specific to their own module.
 
-
-
 ## Interface/Implementation Separation (interfaces/)
 
 `interfaces/` defines the **persistence contracts** (`Protocol`) that the domain layer depends on — a stable boundary:
@@ -48,15 +44,11 @@ Implementation classes inherit from it and only add the query methods specific t
 - Callers (application services, domain services) depend on interface types; factories return implementation classes;
 - When adding a query method, update the interface and implementation together and keep the signatures consistent.
 
-
-
 ## Writing Conventions
 
 - Register each implementation class with `@repository_factory.autowire("{module}_repo", scope=BeanScope.PROTOTYPE.value)`;
 - Query methods return domain entities or value objects, never ORM objects directly;
 - Do database operations only; business checks inside repositories are forbidden.
-
-
 
 ## Flow for Adding a New Repository
 

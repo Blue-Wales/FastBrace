@@ -8,13 +8,14 @@ The FastBrace logging system is built on **Loguru** and managed uniformly throug
 
 The framework configures a separate log channel for each of the three core processes:
 
-| Process | Log Config | Log Directory |
-|---------|------------|---------------|
-| API service | `api_log` | `logs/FastBrace/api/` |
-| Event bus | `event_log` | `logs/FastBrace/event/` |
-| Cron jobs | `cron_log` | `logs/FastBrace/cron/` |
+| Process     | Log Config  | Log Directory           |
+| ----------- | ----------- | ----------------------- |
+| API service | `api_log`   | `logs/FastBrace/api/`   |
+| Event bus   | `event_log` | `logs/FastBrace/event/` |
+| Cron jobs   | `cron_log`  | `logs/FastBrace/cron/`  |
 
 Each channel independently writes two log files:
+
 - `{name}.log`: full logs (DEBUG/INFO/WARNING/ERROR)
 - `{name}_error.log`: WARNING and above only
 
@@ -50,16 +51,16 @@ cron_log:
 
 **Configuration options:**
 
-| Option | Description | Default |
-|--------|-------------|---------|
-| `log_dir` | Log file output directory | - |
-| `log_name` | Log file name prefix | - |
-| `debug` | Whether DEBUG level is enabled | `false` |
-| `log_rotation` | Main log rotation threshold (size or time based) | `"200 MB"` |
-| `log_retention` | Number of main log files to keep | `5` |
-| `error_log_rotation` | Error log rotation threshold | `"100 MB"` |
-| `error_log_retention` | Number of error log files to keep | `3` |
-| `use_async_logging` | Whether to use the async queue | `false` |
+| Option                | Description                                      | Default    |
+| --------------------- | ------------------------------------------------ | ---------- |
+| `log_dir`             | Log file output directory                        | -          |
+| `log_name`            | Log file name prefix                             | -          |
+| `debug`               | Whether DEBUG level is enabled                   | `false`    |
+| `log_rotation`        | Main log rotation threshold (size or time based) | `"200 MB"` |
+| `log_retention`       | Number of main log files to keep                 | `5`        |
+| `error_log_rotation`  | Error log rotation threshold                     | `"100 MB"` |
+| `error_log_retention` | Number of error log files to keep                | `3`        |
+| `use_async_logging`   | Whether to use the async queue                   | `false`    |
 
 ## Usage
 

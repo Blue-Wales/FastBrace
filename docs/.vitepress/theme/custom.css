@@ -1,9 +1,9 @@
-/* ========== 导航栏 Logo 样式 ========== */
+/* ========== Navbar Logo Styles ========== */
 .VPNavBar .logo {
   height: 36px !important;
 }
 
-/* ========== Hero 区域 Logo 3D 立体效果 ========== */
+/* ========== Hero Logo 3D Effect ========== */
 .VPHero .image-src {
   max-width: 420px !important;
   max-height: 420px !important;
@@ -18,7 +18,7 @@
   filter: drop-shadow(0 16px 40px rgba(0, 180, 255, 0.5));
 }
 
-/* 暗色模式下的光晕效果 */
+/* Dark mode glow effect */
 .dark .VPHero .image-src {
   filter: drop-shadow(0 8px 24px rgba(0, 200, 255, 0.4));
 }
@@ -27,7 +27,7 @@
   filter: drop-shadow(0 16px 40px rgba(0, 200, 255, 0.6));
 }
 
-/* ========== 首页特性卡片与现代化图标样式 ========== */
+/* ========== Home Feature Cards & Icon Styles ========== */
 .VPFeature {
   border: 1px solid var(--vp-c-divider) !important;
   transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease !important;
@@ -61,7 +61,7 @@
   transform: scale(1.1);
 }
 
-/* ========== 响应式适配 ========== */
+/* ========== Responsive Adjustments ========== */
 @media (max-width: 768px) {
   .VPHero .image-src {
     max-width: 300px !important;

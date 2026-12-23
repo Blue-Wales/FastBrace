@@ -5,15 +5,15 @@
 @File    : database_util.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 数据库工具模块
+@Desc    : Database utility module
 """
 
 from infrastructure.core.settings import app_settings
 
 
 def get_database_url(escape_percent=False):
-    """从YAML配置文件中获取数据库URL"""
-    # 构建数据库URL
+    """Build the database URL from YAML configuration settings."""
+    # Construct database URL
     db_config = app_settings.db
 
     db_config.username = db_config.username.replace("@", "%40")
@@ -22,7 +22,7 @@ def get_database_url(escape_percent=False):
 
     database_url = f"{db_config.drivername}://{db_config.username}:{db_config.password}@{db_config.host}:{db_config.port}/{db_config.database}"
 
-    # 处理特殊字符编码问题
+    # Append charset parameter for MySQL drivers
     if "mysql" in db_config.drivername:
         database_url += "?charset=utf8mb4"
 

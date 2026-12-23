@@ -31,7 +31,7 @@ async def get_token(form_data: OAuth2PasswordRequestForm = Depends()):
                 datetime.datetime.utcnow()
                 + datetime.timedelta(seconds=app_settings.jwt.expire_time)
             ),
-            "user_name": "李聪",
+            "user_name": "李聪",            
         },
         key=app_settings.jwt.secret_key,
         algorithm=app_settings.jwt.algorithm,

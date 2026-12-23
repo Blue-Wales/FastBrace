@@ -1,4 +1,4 @@
-"""静态规范检查器的正反用例，不启动应用或连接数据库。"""
+"""Positive and negative AST tests for check_layer_style.py."""
 
 import importlib.util
 from pathlib import Path
@@ -18,7 +18,7 @@ router = APIRouter()
 
 @router.post("/item")
 async def create(request: RequestModel, db: Annotated[Session, Depends(get_db)]):
-    """创建条目。"""
+    """Create item."""
 
     app = factory.get_bean("item", db=db)
 
@@ -38,7 +38,7 @@ def test_valid_multiline_route_and_dependency_forms():
     assert not codes(VALID)
     assert not codes(VALID.replace("db: Annotated[Session, Depends(get_db)]", "db: Session = Depends(get_db)"))
     assert not codes(VALID.replace("JSONResponse", "Json").replace("import Json", "import JSONResponse as Json"))
-    assert not codes(VALID.replace('"创建条目。"', '"创建 # 条目。"'))
+    assert not codes(VALID.replace('"Create item."', '"Create # item."'))
 
 
 def test_parameter_and_return_contract_errors():
@@ -48,18 +48,83 @@ def test_parameter_and_return_contract_errors():
     assert "FB002" in codes(VALID.replace("return JSONResponse(status_code=HTTP_200_OK, content=result)", "return result"))
 
 
+def test_path_params_and_health_probe_protocol():
+    """Verify REST path params and health probe exemption."""
+    path_route = '''from fastapi import APIRouter, Depends
+from starlette.responses import JSONResponse
+from starlette.status import HTTP_200_OK
+router = APIRouter()
+
+
+@router.get("/items/{item_id}")
+async def get_item(item_id: int, db: Session = Depends(get_db)):
+    """Get item by ID."""
+
+    result = await app.get(item_id=item_id)
+
+    return JSONResponse(status_code=HTTP_200_OK, content=result)
+'''
+    assert not codes(path_route)
+    assert "FB001" in codes(path_route.replace("/items/{item_id}", "/items"))
+
+    health_route = '''from fastapi import APIRouter
+router = APIRouter()
+
+
+@router.get("/health/live")
+async def liveness():
+    """Liveness probe."""
+
+    return {"status": "alive"}
+'''
+    assert not codes(health_route)
+
+
+def test_cross_layer_import_direction_guardrails():
+    """Verify FB010-FB012 cross-layer import checks."""
+    domain_issues = CHECKER.check_layer_imports(
+        "from api.user import user_router\nfrom application.user_app import UserAppService\n",
+        Path("domain/service/user_service.py"),
+    )
+    assert {code for _, code, _ in domain_issues} == {"FB010"}
+
+    app_bad = CHECKER.check_layer_imports(
+        "from api.user import user_router\nfrom entrance.api_server import start_api_server\n",
+        Path("application/user_app.py"),
+    )
+    assert {code for _, code, _ in app_bad} == {"FB011"}
+
+    app_ok = CHECKER.check_layer_imports(
+        "from api.request_body.user_request import CreateUserRequest\n",
+        Path("application/user_app.py"),
+    )
+    assert not app_ok
+
+    infra_bad = CHECKER.check_layer_imports(
+        "from application.user_app import UserAppService\n",
+        Path("infrastructure/utils/helper.py"),
+    )
+    assert {code for _, code, _ in infra_bad} == {"FB012"}
+
+    infra_router_ok = CHECKER.check_layer_imports(
+        "from api.user import user_router\n",
+        Path("infrastructure/core/routers.py"),
+    )
+    assert not infra_router_ok
+
+
 def test_docstrings_comments_and_spacing():
-    assert "FB003" in codes(VALID.replace('    """创建条目。"""\n\n', ""))
-    assert "FB004" in codes(VALID.replace("    result =", "    # 操作\n    result ="))
+    assert "FB003" in codes(VALID.replace('    """Create item."""\n\n', ""))
+    assert "FB004" in codes(VALID.replace("    result =", "    # Action\n    result ="))
     assert "FB005" in codes(VALID.replace("\n\n    result =", "\n    result ="))
     assert not codes(VALID.replace('"item", db=db', '"#item", db=db'))
 
 
 def test_interface_contract_presence_and_private_helpers():
     source = '''class Repo:
-    """仓储职责。"""
+    """Repository contract."""
     def get(self):
-        """获取记录；参数：无；返回：记录；异常：不存在。"""
+        """Fetch record."""
     def _helper(self):
         pass
 '''
@@ -75,7 +140,7 @@ def test_helper_functions_are_not_routes_and_syntax_errors_are_reported():
 def test_decorated_routes_keep_two_blank_lines():
     second = '''\n\n\n@router.get("/other")
 async def other():
-    """另一个接口。"""
+    """Another endpoint."""
 
     result = await app.get()
 

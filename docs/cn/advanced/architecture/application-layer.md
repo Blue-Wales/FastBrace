@@ -11,8 +11,6 @@ api/        → 调用 application 层接口（依赖抽象，不依赖实现）
 application → 编排 domain 层仓储与服务，返回组装后的响应
 ```
 
-
-
 ## 通用文件结构
 
 | 文件          | 职责                                                                |
@@ -21,8 +19,6 @@ application → 编排 domain 层仓储与服务，返回组装后的响应
 | `user_app.py` | 用户用例：登录 / token / 用户 CRUD / 密码 / 状态 / 角色切换         |
 | `role_app.py` | 角色用例：角色 CRUD、角色-用户关系维护                              |
 | `file_app.py` | 文件用例：OSS 上传                                                  |
-
-
 
 ## 注册与获取
 
@@ -45,16 +41,12 @@ auto_load_modules(base_packages=[
 ])
 ```
 
-
-
 ## 编写约定
 
 - 继承 `BaseApplicationService`，获得 `generate_response` / `generate_page_response` / `generate_list_response` / `transaction` 通用能力；
 - 继承基类的类只需简短描述，不重复基类文档（例如 `UserAppService` 仅写「用户应用服务」）；
 - 用例方法返回 `dict`（`data.model_dump()`），由 API 层包装为统一 JSON 响应；
 - 异常抛出领域异常（`NotFoundError`、`InvalidInputError` 等），由全局异常处理器统一转换。
-
-
 
 ## 新增应用服务流程
 

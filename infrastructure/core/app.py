@@ -5,7 +5,7 @@
 @File    : app.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : Application Factory
+@Desc    : FastAPI application factory
 """
 
 import importlib
@@ -28,7 +28,7 @@ from infrastructure.utils.openapi_examples import install_openapi_examples
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """应用生命周期管理,确保数据库连接和redis连接池在应用关闭时被正确释放"""
+    """Application lifespan manager that disposes database and Redis pools on shutdown."""
     yield
 
     app.state.engine.dispose()
@@ -37,10 +37,10 @@ async def lifespan(app: FastAPI):
 
 
 def create_app(app_settings: AppSettings) -> FastAPI:
-    """创建并配置Fastapi应用实例"""
+    """Create and configure the FastAPI application instance."""
     init_logger(ModulesForLogger.API)
 
-    # 预加载modules
+    # Preload modules to register beans and event handlers
     auto_load_modules(
         base_packages=[
             "application.file_app",
@@ -64,11 +64,10 @@ def create_app(app_settings: AppSettings) -> FastAPI:
             "event_handlers.email_send_handler",
         ]
     )
-    # 初始化数据库
+    # Initialize database engine and Redis pool
     db_engine = init_database(app_settings.db)
-    # 初始化redis
     redis_db = init_cache(app_settings.redis_db)
-    # 创建服务实例
+    # Create FastAPI instance
     app = FastAPI(
         title=app_settings.service_name,
         version=app_settings.service_version,
@@ -101,7 +100,7 @@ def create_app(app_settings: AppSettings) -> FastAPI:
 
 
 def auto_load_modules(base_packages: list[str]):
-    """自动发现并加载模块"""
+    """Auto-discover and import modules under the given base packages."""
     for base_pkg in base_packages:
         try:
             pkg = importlib.import_module(base_pkg)

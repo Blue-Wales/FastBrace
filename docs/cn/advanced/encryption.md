@@ -7,6 +7,7 @@ FastBrace 支持 **RSA-OAEP-SHA256** 非对称加密保护登录密码传输。�
 ### 为什么需要 RSA 加密？
 
 传统的 HTTPS 可以保护传输层安全，但在以下场景中仍需要应用层加密：
+
 - 反向代理（如 Nginx）终止 TLS 后，内部网络明文传输
 - 前端日志或调试工具可能记录请求体
 - 满足等保合规要求
@@ -16,11 +17,10 @@ FastBrace 支持 **RSA-OAEP-SHA256** 非对称加密保护登录密码传输。�
 ![RSA](https://picgocloud.com/m/fb7c6c5e-bc3d-4a63-bd9d-1a93b340f525.png)
 
 **关键设计决策：**
+
 - 公钥从私钥自动推导，无需单独配置公钥
 - 支持通过配置动态开关加密（`rsa.enabled`），前端据此决定加密策略
 - 使用 OAEP + SHA256 填充方案，安全性优于 PKCS1 v1.5
-
-
 
 ## 配置步骤
 
@@ -129,8 +129,8 @@ curl http://localhost:8000/security/public-key
 
 ## 常见问题
 
-| 错误 | 原因 | 解决方案 |
-|------|------|----------|
-| `RSA解密失败` | 私钥未配置或格式错误 | 检查环境变量 `RSA__PRIVATE_KEY` |
-| `RSA加密已启用，请使用encrypted_password` | 前端发送了明文密码 | 改用 `encrypted_password` 字段 |
-| 公钥接口 500 错误 | 私钥格式不正确 | 确保包含完整的 `BEGIN/END PRIVATE KEY` 头尾 |
+| 错误                                      | 原因                 | 解决方案                                    |
+| ----------------------------------------- | -------------------- | ------------------------------------------- |
+| `RSA解密失败`                             | 私钥未配置或格式错误 | 检查环境变量 `RSA__PRIVATE_KEY`             |
+| `RSA加密已启用，请使用encrypted_password` | 前端发送了明文密码   | 改用 `encrypted_password` 字段              |
+| 公钥接口 500 错误                         | 私钥格式不正确       | 确保包含完整的 `BEGIN/END PRIVATE KEY` 头尾 |

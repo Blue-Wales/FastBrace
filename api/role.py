@@ -5,10 +5,12 @@
 @File    : role.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 角色管理接口
+@Desc    : Role management endpoints
 """
 
-from fastapi import APIRouter, Depends
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 from starlette.responses import JSONResponse
 from starlette.status import HTTP_200_OK
@@ -41,6 +43,12 @@ from infrastructure.utils.response_model_generator import (
     generate_response_model,
 )
 
+
+def parse_role_id(role_id: int = Query(..., description="角色 ID / Role ID")) -> int:
+    """Parse role_id query parameter."""
+    return role_id
+
+
 role_router = APIRouter()
 
 
@@ -50,14 +58,14 @@ role_router = APIRouter()
     response_model=generate_response_model(BaseResponseModel, "role_add"),
     dependencies=[Depends(require_admin())],
 )
-async def add_role(request_data: CreateRole, db: Session = Depends(get_db)):
-    """添加角色"""
+async def add_role(request: CreateRole, db: Session = Depends(get_db)):
+    """Create a new role."""
 
     app_service = application_factory.get_bean("role_app_service", db=db)
 
     role_repo = repository_factory.get_bean("role_repo", db=app_service.db)
 
-    result = await app_service.create_role(role_data=request_data, role_repo=role_repo)
+    result = await app_service.create_role(role_data=request, role_repo=role_repo)
 
     return JSONResponse(status_code=HTTP_200_OK, content=result)
 
@@ -75,8 +83,11 @@ async def add_role(request_data: CreateRole, db: Session = Depends(get_db)):
         )
     ],
 )
-async def get_role_tree(role_id: int, db: Session = Depends(get_db)):
-    """获取角色树"""
+async def get_role_tree(
+    role_id: Annotated[int, Depends(parse_role_id)],
+    db: Session = Depends(get_db),
+):
+    """Get the hierarchical role tree."""
 
     app_service = application_factory.get_bean("role_app_service", db=db)
 
@@ -93,14 +104,14 @@ async def get_role_tree(role_id: int, db: Session = Depends(get_db)):
     response_model=generate_response_model(BaseResponseModel, "role_edit"),
     dependencies=[Depends(require_admin())],
 )
-async def edit_role(request_data: UpdateRole, db: Session = Depends(get_db)):
-    """编辑角色"""
+async def edit_role(request: UpdateRole, db: Session = Depends(get_db)):
+    """Update role attributes."""
 
     app_service = application_factory.get_bean("role_app_service", db=db)
 
     role_repo = repository_factory.get_bean("role_repo", db=app_service.db)
 
-    result = await app_service.update_role(role_data=request_data, role_repo=role_repo)
+    result = await app_service.update_role(role_data=request, role_repo=role_repo)
 
     return JSONResponse(status_code=HTTP_200_OK, content=result)
 
@@ -118,8 +129,8 @@ async def edit_role(request_data: UpdateRole, db: Session = Depends(get_db)):
         )
     ],
 )
-async def get_role_user_list(request_data: GetRoleUsersByPage, db: Session = Depends(get_db)):
-    """获取角色相关用户列表"""
+async def get_role_user_list(request: GetRoleUsersByPage, db: Session = Depends(get_db)):
+    """List users associated with (or unassigned to) a role."""
 
     role_app_service = application_factory.get_bean("role_app_service", db=db)
 
@@ -136,12 +147,12 @@ async def get_role_user_list(request_data: GetRoleUsersByPage, db: Session = Dep
         user_domain_service=user_domain_service,
         role_repo=role_repo,
         user_repo=user_repo,
-        role_id=request_data.role_id,
-        name=request_data.name,
-        mobile=request_data.mobile,
-        unregistered=request_data.unregistered,
-        page=request_data.page,
-        page_size=request_data.page_size,
+        role_id=request.role_id,
+        name=request.name,
+        mobile=request.mobile,
+        unregistered=request.unregistered,
+        page=request.page,
+        page_size=request.page_size,
     )
 
     return JSONResponse(status_code=HTTP_200_OK, content=result)
@@ -160,8 +171,11 @@ async def get_role_user_list(request_data: GetRoleUsersByPage, db: Session = Dep
         )
     ],
 )
-async def get_role_info(role_id: int, db: Session = Depends(get_db)):
-    """获取角色信息"""
+async def get_role_info(
+    role_id: Annotated[int, Depends(parse_role_id)],
+    db: Session = Depends(get_db),
+):
+    """Get role details by ID."""
 
     app_service = application_factory.get_bean("role_app_service", db=db)
 
@@ -178,8 +192,11 @@ async def get_role_info(role_id: int, db: Session = Depends(get_db)):
     response_model=generate_response_model(BaseResponseModel, "role_delete"),
     dependencies=[Depends(require_admin())],
 )
-async def delete_role(role_id: int, db: Session = Depends(get_db)):
-    """删除角色"""
+async def delete_role(
+    role_id: Annotated[int, Depends(parse_role_id)],
+    db: Session = Depends(get_db),
+):
+    """Delete a role by ID."""
 
     app_service = application_factory.get_bean("role_app_service", db=db)
 
@@ -196,16 +213,16 @@ async def delete_role(role_id: int, db: Session = Depends(get_db)):
     response_model=generate_response_model(BaseResponseModel, "role_add_users"),
     dependencies=[Depends(require_admin())],
 )
-async def add_users_to_role(request_data: EditRoleUsers, db: Session = Depends(get_db)):
-    """添加用户到角色"""
+async def add_users_to_role(request: EditRoleUsers, db: Session = Depends(get_db)):
+    """Assign users to a role."""
 
     app_service = application_factory.get_bean("role_app_service", db=db)
 
     role_repo = repository_factory.get_bean("role_repo", db=app_service.db)
 
     result = await app_service.add_users_to_role(
-        role_id=request_data.role_id,
-        user_ids=request_data.user_ids,
+        role_id=request.role_id,
+        user_ids=request.user_ids,
         role_repo=role_repo,
     )
 
@@ -218,16 +235,16 @@ async def add_users_to_role(request_data: EditRoleUsers, db: Session = Depends(g
     response_model=generate_response_model(BaseResponseModel, "role_delete_users"),
     dependencies=[Depends(require_admin())],
 )
-async def delete_users_from_role(request_data: EditRoleUsers, db: Session = Depends(get_db)):
-    """从角色中删除用户"""
+async def delete_users_from_role(request: EditRoleUsers, db: Session = Depends(get_db)):
+    """Remove users from a role."""
 
     app_service = application_factory.get_bean("role_app_service", db=db)
 
     role_repo = repository_factory.get_bean("role_repo", db=app_service.db)
 
     result = await app_service.remove_users_from_role(
-        role_id=request_data.role_id,
-        user_ids=request_data.user_ids,
+        role_id=request.role_id,
+        user_ids=request.user_ids,
         role_repo=role_repo,
     )
 

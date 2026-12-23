@@ -18,12 +18,15 @@
 | 编号  | 自动检查                                                                                                            |
 | ----- | ------------------------------------------------------------------------------------------------------------------- |
 | FB000 | 目标文件无法解析                                                                                                    |
-| FB001 | 非 `request` 参数必须用 Depends 注入；禁止可变参数                                                                  |
-| FB002 | 每个 return 使用 `JSONResponse(status_code=HTTP_200_OK, content=result)` 的 AST 结构，关键字顺序不影响判定          |
+| FB001 | 非 `request` 与路由路径参数 `{param}` 外的参数必须用 Depends 注入；禁止可变参数                                     |
+| FB002 | 每个 return 使用 `JSONResponse(status_code=HTTP_200_OK, content=result)`（`/health` 及 `/health/*` 探针契约豁免）   |
 | FB003 | 路由必须有非空 docstring                                                                                            |
 | FB004 | 路由函数体不得包含注释 token，字符串中的 `#` 不视为注释                                                             |
 | FB005 | 路由同级完整语句之间恰好一个空行（含 docstring 后）；相邻顶层函数之间恰好两个空行，装饰器计入函数；不拆开多行表达式 |
 | FB006 | 接口类和公开方法必须有非空 docstring                                                                                |
+| FB010 | `domain/**` 不得反向导入 `api`、`application`、`entrance` 或 `event_handlers`                                       |
+| FB011 | `application/**` 不得导入 `entrance`、`event_handlers` 或 `api` 路由模块                                            |
+| FB012 | `infrastructure/**` 不得反向导入业务上层（显式路由装配入口 `infrastructure/core/routers.py` 除外）                  |
 
 检查器不自动重命名参数或重写返回值，避免改变接口契约。无需请求参数的接口可只接收依赖。FB001 仅验证签名形状，不能证明 `request` 类型符合业务需求；FB006 仅验证文档存在，不能证明契约完整。
 

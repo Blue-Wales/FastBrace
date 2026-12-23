@@ -5,7 +5,7 @@
 @File    : user_app.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 用户应用服务
+@Desc    : User application service
 """
 
 from typing import Any, Protocol
@@ -37,6 +37,7 @@ from domain.service.user_service import UserService
 from infrastructure.core.container import application_factory
 from infrastructure.core.enum_var import BeanScope
 from infrastructure.core.error_handler import (
+    AuthorizationError,
     InvalidInputError,
     NotFoundError,
     PermissionDeniedError,
@@ -64,17 +65,17 @@ from infrastructure.utils.password_utils import (
 
 
 class IUserAppService(IBaseApplicationService, Protocol):
-    """用户应用服务接口"""
+    """User application service protocol."""
 
     async def login(
         self, username: str, password_hash: str, user_repo: IUserRepository
     ) -> tuple[str, int]:
-        """用户登录"""
+        """Authenticate a user and issue tokens."""
         ...
 
 
     async def refresh_token(self, refresh_token: str) -> tuple[str, int]:
-        """刷新 token"""
+        """Refresh an access token."""
         ...
 
 
@@ -86,7 +87,7 @@ class IUserAppService(IBaseApplicationService, Protocol):
         file_repo: FileRepository,
         user_id: int,
     ) -> dict[str, Any]:
-        """获取用户详细信息"""
+        """Get detailed user information."""
         ...
 
 
@@ -96,7 +97,7 @@ class IUserAppService(IBaseApplicationService, Protocol):
         file_repo: FileRepository,
         request_data: CreateUserRequest,
     ) -> dict[str, Any]:
-        """新增用户"""
+        """Create a new user."""
         ...
 
 
@@ -106,7 +107,7 @@ class IUserAppService(IBaseApplicationService, Protocol):
         user_repo: IUserRepository,
         file_repo: IFileRepository,
     ):
-        """删除用户"""
+        """Delete a user."""
         ...
 
 
@@ -123,7 +124,7 @@ class IUserAppService(IBaseApplicationService, Protocol):
         page: int = 1,
         page_size: int = 10,
     ) -> dict[str, Any]:
-        """获取用户列表"""
+        """List users with optional filters and pagination."""
         ...
 
 
@@ -134,7 +135,7 @@ class IUserAppService(IBaseApplicationService, Protocol):
         file_repo: FileRepository,
         request_data: EditUserRequest,
     ) -> dict[str, Any]:
-        """编辑用户"""
+        """Update user details."""
         ...
 
 
@@ -145,7 +146,7 @@ class IUserAppService(IBaseApplicationService, Protocol):
         role_repo: RoleRepository,
         file_repo: FileRepository,
     ) -> dict[str, Any]:
-        """获取当前用户信息"""
+        """Get the current authenticated user's details."""
         ...
 
 
@@ -154,7 +155,7 @@ class IUserAppService(IBaseApplicationService, Protocol):
         user_repo: IUserRepository,
         request_data: EditUserStatusRequest,
     ) -> dict[str, Any]:
-        """变更用户状态"""
+        """Update user status."""
         ...
 
 
@@ -164,7 +165,7 @@ class IUserAppService(IBaseApplicationService, Protocol):
         user_repo: IUserRepository,
         request_data: EditUserPasswordRequest,
     ) -> dict[str, Any]:
-        """修改用户密码"""
+        """Change a user's password."""
         ...
 
 
@@ -173,27 +174,27 @@ class IUserAppService(IBaseApplicationService, Protocol):
         user_repo: IUserRepository,
         request_data: EditUserPasswordRequest,
     ) -> dict[str, Any]:
-        """修改当前用户密码"""
+        """Change the current user's password."""
         ...
 
 
     async def delete_refresh_token(self, user_id: int):
-        """删除 refresh_token"""
+        """Delete a user's refresh token."""
         ...
 
 
     async def logout(self, refresh_token: str):
-        """用户退出登录"""
+        """Log out the current user."""
         ...
 
 
     async def revoke_all_user_tokens(self, user_id: int):
-        """撤销用户的所有 token（用于禁用用户或强制下线）"""
+        """Revoke all tokens for a user (e.g., when disabling or forcing sign-out)."""
         ...
 
 
     async def get_user_roles(self, username: str, user_repo: IUserRepository) -> list[int]:
-        """获取用户角色列表"""
+        """Get role IDs assigned to a user."""
         ...
 
 
@@ -203,7 +204,7 @@ class IUserAppService(IBaseApplicationService, Protocol):
         user_repo: IUserRepository,
         role_repo: RoleRepository,
     ) -> tuple[str, int]:
-        """切换用户角色"""
+        """Switch the current user's active role."""
         ...
 
 
@@ -215,18 +216,18 @@ class IUserAppService(IBaseApplicationService, Protocol):
         role_repo: RoleRepository,
         role_id: int | None = None,
     ) -> tuple[str, int]:
-        """带角色选择的用户登录"""
+        """Authenticate a user with role selection."""
         ...
 
 
 @application_factory.autowire("user_app_service", scope=BeanScope.PROTOTYPE.value)
 class UserAppService(BaseApplicationService):
-    """用户应用服务"""
+    """User application service."""
 
     async def login(
         self, username: str, password_hash: str, user_repo: IUserRepository
     ) -> tuple[str, str]:
-        """用户登录"""
+        """Authenticate a user and issue tokens."""
 
         user: UserEntity | None = await user_repo.get_by_username(username)
         if not user:
@@ -259,7 +260,7 @@ class UserAppService(BaseApplicationService):
         role_repo: RoleRepository,
         role_id: int | None = None,
     ) -> tuple[str, str]:
-        """带角色选择的用户登录"""
+        """Authenticate a user with role selection."""
         user: UserEntity | None = await user_repo.get_by_username(username)
         if not user:
             raise NotFoundError("用户不存在")
@@ -303,7 +304,7 @@ class UserAppService(BaseApplicationService):
         user_repo: IUserRepository,
         role_repo: RoleRepository,
     ) -> tuple[str, int]:
-        """切换用户角色"""
+        """Switch the current user's active role."""
         user_id = get_current_user_id()
         user = await user_repo.get_by_id(user_id)
         if not user:
@@ -332,20 +333,20 @@ class UserAppService(BaseApplicationService):
 
 
     async def get_user_roles(self, username: str, user_repo: IUserRepository) -> list[int]:
-        """获取用户角色列表"""
+        """Get role IDs assigned to a user."""
         user = await user_repo.get_by_username(username)
         if not user:
             raise NotFoundError("用户不存在")
 
-        # 获取用户角色
+        # Fetch user roles
         user_roles = await user_repo.user_role_relations(user_ids=[user.entity_id])
         return user_roles.get(user.entity_id, [])
 
 
     async def refresh_token(self, refresh_token: str) -> tuple[str, int]:
-        """刷新token"""
+        """Refresh an access token."""
         payload = verify_token(refresh_token, redis_client=self.redis_client)
-        # 生成新的access_token
+        # Issue a new access token
         access_token = create_access_token(payload, redis_client=self.redis_client)
         return access_token, app_settings.jwt.expire_time
 
@@ -358,15 +359,15 @@ class UserAppService(BaseApplicationService):
         file_repo: FileRepository,
         user_id: int,
     ):
-        """获取指定用户的完整信息（包含角色信息和附件信息）"""
+        """Get complete user details including roles and attachments."""
 
         role_info = await role_domain_service.get_role_info(role_repo=role_repo)
 
-        user_entity = await user_repo.get_by_id(user_id)  # 基础用户实体
-        user_role_map = await user_repo.user_role_relations(user_ids=[user_id])  # 用户-角色关联关系
+        user_entity = await user_repo.get_by_id(user_id)  # Base user entity
+        user_role_map = await user_repo.user_role_relations(user_ids=[user_id])  # User-role relations
         file_vo_list = await file_repo.get(
             master_id=user_entity.entity_id, file_types=user_entity.get_file_type_list()
-        )  # 用户关联的附件列表
+        )  # User attachments
 
         user_entity.add_roles_info(user_role_map.get(user_entity.entity_id, []), role_info)
         user_entity.add_attachments(file_vo_list)
@@ -380,13 +381,13 @@ class UserAppService(BaseApplicationService):
         file_repo: FileRepository,
         request_data: CreateUserRequest,
     ):
-        """新增用户"""
-        # 保存明文密码用于邮件通知
+        """Create a new user."""
+        # Keep plaintext password for email notification
         plain_password = request_data.password or generate_random_password()
         if not request_data.password:
             request_data.password = plain_password
 
-        # 保存用户数据
+        # Persist user data
         user_entity = UserEntity(
             **request_data.model_dump(
                 include={
@@ -411,19 +412,19 @@ class UserAppService(BaseApplicationService):
 
         await user_repo.add(user_entity)
 
-        # 保存角色数据
+        # Persist role associations
         role_ids = request_data.roles
         if len(role_ids) != 0:
             await user_repo.update_related_roles(user_entity.entity_id, role_ids)
 
-        # 保存附件数据
+        # Persist attachments
         file_vo_list = user_entity.get_file_vo_list()
         if len(file_vo_list) != 0:
             await file_repo.save(file_vo_list)
 
         user_repo.flush()
 
-        # 发布用户创建事件
+        # Publish user-created domain event
         user_created_event = UserCreatedEvent(
             event_data={
                 "user_id": user_entity.entity_id,
@@ -437,7 +438,7 @@ class UserAppService(BaseApplicationService):
         )
         EventBusService.get_instance().publish_async(user_created_event)
 
-        # 返回结果
+        # Return response
         data = await self.generate_response(data=str(user_entity.entity_id))
 
         return data.model_dump()
@@ -449,11 +450,11 @@ class UserAppService(BaseApplicationService):
         user_repo: IUserRepository,
         file_repo: IFileRepository,
     ):
-        """删除用户"""
+        """Delete a user."""
         if user_id == ADMIN_USER_ID:
             raise PermissionDeniedError("超级管理员用户无法删除或编辑")
 
-        # 删除关联的角色
+        # Remove associated roles
 
 
         await user_repo.update_related_roles(user_id, [])
@@ -486,13 +487,13 @@ class UserAppService(BaseApplicationService):
         page: int = 1,
         page_size: int = 10,
     ) -> dict[str, Any]:
-        """获取用户列表"""
+        """List users with optional filters and pagination."""
         role_ids = role_ids or []
         role_info_dict = await role_domain_service.get_role_info(role_repo=role_repo)
         relation_user_id_list = await role_domain_service.get_relation_users(
             role_repo=role_repo, role_ids=role_ids
         )
-        # 添加了角色筛选 但是没有角色相关用户
+        # Role filter was provided, but no users match those roles
         if len(role_ids) != 0 and len(relation_user_id_list) == 0:
             result = await self.generate_page_response(
                 page=page or 1,
@@ -532,7 +533,7 @@ class UserAppService(BaseApplicationService):
         file_repo: FileRepository,
         request_data: EditUserRequest,
     ):
-        """编辑用户"""
+        """Update user details."""
         if user_id == ADMIN_USER_ID:
             raise PermissionDeniedError("超级管理员用户无法删除或编辑")
 
@@ -564,7 +565,7 @@ class UserAppService(BaseApplicationService):
         if len(file_vo_list) != 0:
             await file_repo.save(file_vo_list)
 
-        # 保存角色数据
+        # Persist role associations
         if request_data.roles is not None:
             await user_repo.update_related_roles(user_entity.entity_id, request_data.roles)
 
@@ -582,22 +583,24 @@ class UserAppService(BaseApplicationService):
         role_repo: RoleRepository,
         file_repo: FileRepository,
     ):
-        """获取指定用户的完整信息（包含角色信息和附件信息）"""
+        """Get complete details for the current authenticated user, including roles and attachments."""
 
         user_id = get_current_user_id()
+        if user_id is None:
+            raise AuthorizationError("未获取到当前登录用户")
 
         role_info = await role_domain_service.get_role_info(role_repo=role_repo)
 
-        # 核心用户数据获取流程
-        user_entity: UserEntity = await user_repo.get_by_id(user_id)  # 基础用户实体
-        user_role_map = await user_repo.user_role_relations(user_ids=[user_id])  # 用户-角色关联关系
+        # Core user data loading flow
+        user_entity: UserEntity = await user_repo.get_by_id(user_id)  # Base user entity
+        user_role_map = await user_repo.user_role_relations(user_ids=[user_id])  # User-role relations
         file_vo_list = await file_repo.get(
             master_id=user_entity.entity_id, file_types=user_entity.get_file_type_list()
-        )  # 用户关联的附件列表
+        )  # User attachments
 
         user_entity.add_roles_info(user_role_map.get(user_entity.entity_id, []), role_info)
         user_entity.add_attachments(file_vo_list)
-        # 将领域对象转换为响应模型并序列化
+        # Convert domain entity to response model and serialize
         data = await self.generate_response(user_entity, CurrentUserInfo)
         return data.model_dump()
 
@@ -605,7 +608,7 @@ class UserAppService(BaseApplicationService):
     async def get_user_name_list(
         self, user_repo: IUserRepository, name: str | None = None
     ) -> dict[str, Any]:
-        """获取用户名称列表"""
+        """Get a list of user names."""
         user_name_list = await user_repo.name_list(name=name)
 
         data = ResponseListModel(data=user_name_list)
@@ -614,7 +617,7 @@ class UserAppService(BaseApplicationService):
 
 
     async def logout(self, refresh_token: str):
-        """用户退出登录"""
+        """Log out the current user."""
         token = get_current_token()
         if not self.redis_client:
             logger.warning("redis连接尚未初始化")
@@ -638,12 +641,12 @@ class UserAppService(BaseApplicationService):
 
 
     async def revoke_all_user_tokens(self, user_id: int):
-        """撤销用户的所有token（用于禁用用户或强制下线）"""
+        """Revoke all tokens for a user (e.g., when disabling or forcing sign-out)."""
         if not self.redis_client:
             logger.warning("redis连接尚未初始化")
             return
 
-        # 撤销用户所有token
+        # Revoke all tokens for this user
         revoke_user_tokens(str(user_id), self.redis_client)
 
 
@@ -652,7 +655,7 @@ class UserAppService(BaseApplicationService):
         user_repo: IUserRepository,
         request_data: EditUserStatusRequest,
     ) -> dict[str, Any]:
-        """变更用户状态"""
+        """Update user status."""
         if ADMIN_USER_ID in request_data.entity_id_list:
             raise PermissionDeniedError("超级管理员用户无法禁用")
 
@@ -660,7 +663,7 @@ class UserAppService(BaseApplicationService):
             request_data.entity_id_list, request_data.status, get_username() or ""
         )
 
-        # 变更完用户状态之后，若用户被禁用，那么需要撤销所有token
+        # Revoke all tokens when disabling users
         if not request_data.status:
             for user_id in request_data.entity_id_list:
                 await self.revoke_all_user_tokens(user_id)
@@ -675,7 +678,7 @@ class UserAppService(BaseApplicationService):
         user_repo: IUserRepository,
         request_data: EditUserPasswordRequest,
     ) -> dict[str, Any]:
-        """修改用户密码"""
+        """Change a user's password."""
         user_entity: UserEntity = await user_repo.get_by_id(user_id)
         if not user_entity:
             raise NotFoundError("用户不存在")
@@ -694,7 +697,7 @@ class UserAppService(BaseApplicationService):
         )
         await user_repo.save(user_entity_update)
 
-        # 修改密码后，撤销用户所有token，强制重新登录
+        # Revoke all user tokens after password change to force re-login
         await self.revoke_all_user_tokens(user_id)
 
         user_repo.flush()
@@ -709,7 +712,7 @@ class UserAppService(BaseApplicationService):
         user_repo: IUserRepository,
         request_data: EditUserPasswordRequest,
     ) -> dict[str, Any]:
-        """修改当前用户密码"""
+        """Change the current user's password."""
         return await self.change_user_password(
             user_id=get_current_user_id(),
             user_repo=user_repo,
@@ -719,5 +722,5 @@ class UserAppService(BaseApplicationService):
 
     @staticmethod
     def get_refresh_token_key(user_id: int) -> str:
-        """获取刷新token的键"""
+        """Build the Redis key for a user's refresh token."""
         return f"refresh_token:{user_id}"

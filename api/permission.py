@@ -5,7 +5,7 @@
 @File    : permission.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 权限相关接口
+@Desc    : Permission tree and validation endpoints
 """
 
 from fastapi import APIRouter, Depends
@@ -42,7 +42,7 @@ permission_router = APIRouter()
     response_model=generate_response_model(list[PermissionTreeNodeResponse], "permission_tree"),
 )
 async def get_permission_tree(db: Session = Depends(get_db)):
-    """获取权限树"""
+    """Get the full module permission tree."""
 
     permission_app_service = application_factory.get_bean("permission_app_service", db=db)
 
@@ -71,7 +71,7 @@ async def get_permission_tree(db: Session = Depends(get_db)):
     ),
 )
 async def get_role_permission_tree(role_id: int, db: Session = Depends(get_db)):
-    """获取角色权限树"""
+    """Get the permission tree with selections for a role."""
 
     permission_app_service = application_factory.get_bean("permission_app_service", db=db)
 
@@ -100,9 +100,9 @@ async def get_role_permission_tree(role_id: int, db: Session = Depends(get_db)):
     response_model=generate_response_model(SavePermissionResponse, "save_permission_result"),
 )
 async def save_role_permissions(
-    request_data: SaveRolePermissionsRequest, db: Session = Depends(get_db)
+    request: SaveRolePermissionsRequest, db: Session = Depends(get_db)
 ):
-    """保存角色权限"""
+    """Save permission assignments for a role."""
 
     permission_app_service = application_factory.get_bean("permission_app_service", db=db)
 
@@ -119,8 +119,8 @@ async def save_role_permissions(
     )
 
     result = await permission_app_service.save_role_permissions(
-        role_id=request_data.role_id,
-        permissions=request_data.permissions,
+        role_id=request.role_id,
+        permissions=request.permissions,
         permission_service=permission_service,
     )
 
@@ -135,7 +135,7 @@ async def save_role_permissions(
     ),
 )
 async def get_role_detailed_permissions(role_id: int, db: Session = Depends(get_db)):
-    """获取角色细粒度权限"""
+    """Get detailed menu and action permissions for a role."""
 
     permission_app_service = application_factory.get_bean("permission_app_service", db=db)
 
@@ -167,7 +167,7 @@ async def get_role_detailed_permissions(role_id: int, db: Session = Depends(get_
     dependencies=[Depends(oauth2_scheme)],
 )
 async def get_user_detailed_permissions(db: Session = Depends(get_db)):
-    """获取当前用户细粒度权限"""
+    """Get detailed menu and action permissions for the current user."""
 
     permission_app_service = application_factory.get_bean("permission_app_service", db=db)
 
@@ -198,9 +198,9 @@ async def get_user_detailed_permissions(db: Session = Depends(get_db)):
     ),
 )
 async def validate_permission(
-    request_data: ValidatePermissionRequest, db: Session = Depends(get_db)
+    request: ValidatePermissionRequest, db: Session = Depends(get_db)
 ):
-    """验证权限"""
+    """Validate whether user permissions satisfy a module and level."""
 
     permission_app_service = application_factory.get_bean("permission_app_service", db=db)
 
@@ -217,9 +217,9 @@ async def validate_permission(
     )
 
     result = await permission_app_service.validate_permission(
-        user_permissions=request_data.user_permissions,
-        module_code=request_data.module_code,
-        required_level=request_data.required_level,
+        user_permissions=request.user_permissions,
+        module_code=request.module_code,
+        required_level=request.required_level,
         permission_service=permission_service,
     )
 
@@ -232,7 +232,7 @@ async def validate_permission(
     response_model=generate_response_model(PermissionSystemInfoResponse, "permission_system_info"),
 )
 async def get_permission_system_info(db: Session = Depends(get_db)):
-    """获取权限系统信息"""
+    """Get permission system metadata and counts."""
 
     permission_app_service = application_factory.get_bean("permission_app_service", db=db)
 

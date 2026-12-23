@@ -2,8 +2,6 @@
 
 FastBrace 集成了基于 **Celery Beat + RedBeat** 的定时任务系统，支持通过装饰器声明调度规则，任务自动注册到 Redis 进行分布式调度。
 
-
-
 ## 核心概念
 
 - **Celery Beat**：Celery 的定时任务调度器，按 crontab 规则触发任务
@@ -12,19 +10,15 @@ FastBrace 集成了基于 **Celery Beat + RedBeat** 的定时任务系统，支�
 - **自动发现**：`TaskManager` 自动扫描指定模块下的所有 Celery Task，读取装饰器中的调度规则并注册
 - **装饰器调度**：使用 `@TaskManager.scheduled()` 装饰器在任务函数上声明 crontab 规则
 
-
-
 ## 文件位置
 
-| 文件 | 说明 |
-|------|------|
-| `infrastructure/cron/celery_beat.py` | Celery Beat 创建与启动 |
-| `infrastructure/cron/cron_task_config.py` | 定时任务配置模型 |
-| `infrastructure/cron/task_loader.py` | 任务自动发现与注册 |
-| `entrance/cron_job.py` | 定时任务启动入口 |
-| `main.py` | CLI 命令 `server cron_jobs` |
-
-
+| 文件                                      | 说明                        |
+| ----------------------------------------- | --------------------------- |
+| `infrastructure/cron/celery_beat.py`      | Celery Beat 创建与启动      |
+| `infrastructure/cron/cron_task_config.py` | 定时任务配置模型            |
+| `infrastructure/cron/task_loader.py`      | 任务自动发现与注册          |
+| `entrance/cron_job.py`                    | 定时任务启动入口            |
+| `main.py`                                 | CLI 命令 `server cron_jobs` |
 
 ## 使用方式
 
@@ -45,8 +39,6 @@ def daily_report():
     ...
 ```
 
-
-
 ### 2. 启动定时任务
 
 > [!NOTE]
@@ -56,10 +48,6 @@ def daily_report():
 > ```
 > python main.py server events
 > ```
->
-> 
-
-
 
 ```bash
 python main.py server cron_jobs
@@ -67,17 +55,15 @@ python main.py server cron_jobs
 
 启动后，`TaskManager` 会自动扫描 `module_path` 下的所有 Celery Task，读取 `@TaskManager.scheduled()` 装饰器中的 crontab 规则，并注册到 RedBeat（Redis）。
 
-
-
 ### crontab 参数说明
 
-| 参数 | 说明 | 默认值 |
-|------|------|--------|
-| `minute` | 分钟（0-59 或 `*`） | `*` |
-| `hour` | 小时（0-23 或 `*`） | `*` |
-| `day_of_week` | 星期（0-6，0=周一） | `*` |
-| `day_of_month` | 日期（1-31） | `*` |
-| `month_of_year` | 月份（1-12） | `*` |
+| 参数            | 说明                | 默认值 |
+| --------------- | ------------------- | ------ |
+| `minute`        | 分钟（0-59 或 `*`） | `*`    |
+| `hour`          | 小时（0-23 或 `*`） | `*`    |
+| `day_of_week`   | 星期（0-6，0=周一） | `*`    |
+| `day_of_month`  | 日期（1-31）        | `*`    |
+| `month_of_year` | 月份（1-12）        | `*`    |
 
 ## 常见业务场景
 

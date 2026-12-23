@@ -1,0 +1,70 @@
+# Open-source Continuous Integration workflow
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-and-tests:
+    name: Lint, Layer Guard & Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python ${{ matrix.python-version }}
+        run: uv python install ${{ matrix.python-version }}
+
+      - name: Sync dependencies
+        run: uv sync --python ${{ matrix.python-version }} --all-extras --frozen
+
+      - name: Run Ruff lint
+        run: uv run ruff check api application domain entrance event_handlers infrastructure main.py tests scripts/check_layer_style.py
+
+      - name: Run Mypy type check
+        run: uv run mypy api application domain entrance event_handlers infrastructure main.py tests scripts/check_layer_style.py
+
+      - name: Run AST layer style & import guard
+        run: uv run python scripts/check_layer_style.py
+
+      - name: Run pytest suite
+        run: uv run pytest -v -W error::pydantic.warnings.PydanticDeprecatedSince20
+
+  docs-build:
+    name: VitePress Docs Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: docs/package-lock.json
+
+      - name: Install docs dependencies
+        working-directory: docs
+        run: npm ci
+
+      - name: Build VitePress site
+        working-directory: docs
+        run: npm run docs:build

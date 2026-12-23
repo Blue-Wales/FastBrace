@@ -12,7 +12,7 @@ Before starting, make sure you have the following two things ready:
 
 - **Node.js 20+ and pnpm**: Vben uses a monorepo layout and requires `pnpm` for installing dependencies.
 
----
+______________________________________________________________________
 
 ## Step 1: Clone and Start vue-vben-admin
 
@@ -27,7 +27,7 @@ pnpm dev:antd
 
 Open `http://localhost:5555` in your browser. Seeing the default login page confirms the frontend is running.
 
----
+______________________________________________________________________
 
 ## Step 2: Connect Frontend and Backend
 
@@ -93,20 +93,20 @@ client.addResponseInterceptor(
 > [!TIP]
 > Notice `res?.data !== undefined ? res.data : res`: FastBrace's standard business endpoints (such as `/role/tree`) place payloads inside `data`, while auth endpoints (such as `/login`) return `access_token` directly at the top level. This handles both response shapes cleanly.
 
----
+______________________________________________________________________
 
 ## Step 3: Implement Dynamic Menus, Role Tree, and Permissions
 
 Next, call FastBrace's built-in endpoints directly:
 
-| Feature | FastBrace Endpoint | Input / Output |
-| :--- | :--- | :--- |
-| Get current user menus | `GET /permissions/user/detailed` | Returns the menu tree with routes, icons, and action permission codes |
-| Get role hierarchy tree | `GET /role/tree?role_id=1` | Expands all roles starting from the super-admin root node |
-| Create / Edit / Delete role | `POST /role/add`, `POST /role/edit`, `DELETE /role/delete` | Manage role details and parent-child hierarchy |
-| Get role permissions | `GET /permissions/role/{role_id}` | Returns the currently selected permission levels for each module |
-| Save role permissions | `POST /permissions/role/save` | Send `{ role_id, permissions }`; changes take effect immediately |
-| Manage role members | `POST /role/user_list`, `POST /role/add_users`, `DELETE /role/delete_users` | Paginated member listing with batch assign and remove |
+| Feature                     | FastBrace Endpoint                                                          | Input / Output                                                        |
+| :-------------------------- | :-------------------------------------------------------------------------- | :-------------------------------------------------------------------- |
+| Get current user menus      | `GET /permissions/user/detailed`                                            | Returns the menu tree with routes, icons, and action permission codes |
+| Get role hierarchy tree     | `GET /role/tree?role_id=1`                                                  | Expands all roles starting from the super-admin root node             |
+| Create / Edit / Delete role | `POST /role/add`, `POST /role/edit`, `DELETE /role/delete`                  | Manage role details and parent-child hierarchy                        |
+| Get role permissions        | `GET /permissions/role/{role_id}`                                           | Returns the currently selected permission levels for each module      |
+| Save role permissions       | `POST /permissions/role/save`                                               | Send `{ role_id, permissions }`; changes take effect immediately      |
+| Manage role members         | `POST /role/user_list`, `POST /role/add_users`, `DELETE /role/delete_users` | Paginated member listing with batch assign and remove                 |
 
 Create `apps/web-antd/src/api/system/role.ts` with the following code:
 
@@ -170,17 +170,17 @@ Switch to the **Members** tab to view all users bound to the selected role. Clic
 
 *Image path: `docs/assets/vben-admin/04-role-members.png` (replace the file with the same name to update).*
 
----
+______________________________________________________________________
 
 ## FAQ
 
 1. **Login still hits mock data after updating the config?**
    Check that `VITE_NITRO_MOCK` in `apps/web-antd/.env.development` is set to `false`, and restart `pnpm dev:antd` after saving.
 
-2. **Menus appear in the sidebar, but clicking one shows a blank page or 404?**
+1. **Menus appear in the sidebar, but clicking one shows a blank page or 404?**
    Verify that the `component` path returned by FastBrace matches an actual `.vue` file under `apps/web-antd/src/views/` (for example, `/system/role/index` maps to `src/views/system/role/index.vue`).
 
-3. **Why can't the super-admin role be deleted?**
+1. **Why can't the super-admin role be deleted?**
    FastBrace protects the built-in super-admin role so you cannot accidentally lock yourself out. Create a regular child role first when testing updates and deletion.
 
 ## Next Steps

@@ -57,6 +57,7 @@ class UserCreatedEvent(_BaseUserEvent):
 ```
 
 **Key fields:**
+
 - `aggregate_type`: aggregate root name, used for event classification
 - `event_type`: event type identifier; handlers dispatch on it
 - `is_local`: `True` processes locally only, `False` also sends to the cross-domain bus
@@ -136,7 +137,7 @@ class EmailSendEventHandler(BaseEventHandler):
 ## Extending: Adding a New Event Type
 
 1. Define the new event class under `domain/events/`
-2. Create a handler under `event_handlers/` and declare its `SUPPORTED_EVENT_TYPES`
-3. Register it to the target domain with `@EventBusService.subscribe()`
-4. Add the new module path to `auto_load_modules` in `entrance/event_bus.py`
-5. Restart the event bus service
+1. Create a handler under `event_handlers/` and declare its `SUPPORTED_EVENT_TYPES`
+1. Register it to the target domain with `@EventBusService.subscribe()`
+1. Add the new module path to `auto_load_modules` in `entrance/event_bus.py`
+1. Restart the event bus service

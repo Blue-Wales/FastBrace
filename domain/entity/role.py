@@ -5,10 +5,10 @@
 @File    : role.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 角色领域实体
+@Desc    : Role domain entity
 """
 
-from pydantic import Field
+from pydantic import ConfigDict, Field
 
 from domain.entity.base import Entity
 from infrastructure.core.error_handler import DeleteError, PermissionDeniedError
@@ -16,18 +16,15 @@ from infrastructure.models.role import ADMIN_ROLE_CODE, ADMIN_ROLE_ID, ADMIN_ROL
 
 
 class RoleEntity(Entity):
-    """
-    角色实体
-    """
+    """Role domain entity."""
+
+    model_config = ConfigDict(from_attributes=True)
 
     name: str = Field(title="角色名称")
     code: str = Field(title="角色唯一编码")
     permissions: dict[str, list[int]] = Field(title="权限配置信息", default_factory=dict)
     child_role: list["RoleEntity"] | None = Field(title="子角色", default_factory=list)
     related_users: list[int] | None = Field(title="关联用户", default_factory=list)
-
-    class Config:
-        from_attributes = True
 
     def permission_check(self):
         if (

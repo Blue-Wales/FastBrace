@@ -12,13 +12,13 @@ FastBrace integrates a scheduled task system based on **Celery Beat + RedBeat**.
 
 ## File Locations
 
-| File | Description |
-|------|------|
-| `infrastructure/cron/celery_beat.py` | Celery Beat creation and startup |
+| File                                      | Description                                            |
+| ----------------------------------------- | ------------------------------------------------------ |
+| `infrastructure/cron/celery_beat.py`      | Celery Beat creation and startup                       |
 | `infrastructure/cron/cron_task_config.py` | Scheduled task configuration model (RedBeatTaskConfig) |
-| `infrastructure/cron/task_loader.py` | Task auto-discovery and registration (TaskManager) |
-| `entrance/cron_job.py` | Scheduled task startup entry point |
-| `main.py` | CLI command `server cron_jobs` |
+| `infrastructure/cron/task_loader.py`      | Task auto-discovery and registration (TaskManager)     |
+| `entrance/cron_job.py`                    | Scheduled task startup entry point                     |
+| `main.py`                                 | CLI command `server cron_jobs`                         |
 
 ## Usage
 
@@ -48,8 +48,6 @@ def daily_report():
 > ```
 > python main.py server events
 > ```
->
->
 
 ```bash
 python main.py server cron_jobs
@@ -59,13 +57,13 @@ Once started, `TaskManager` automatically scans all Celery tasks under `module_p
 
 ### crontab Parameters
 
-| Parameter | Description | Default |
-|------|------|--------|
-| `minute` | Minute (0-59 or `*`) | `*` |
-| `hour` | Hour (0-23 or `*`) | `*` |
-| `day_of_week` | Day of week (0-6, 0=Monday) | `*` |
-| `day_of_month` | Day of month (1-31) | `*` |
-| `month_of_year` | Month (1-12) | `*` |
+| Parameter       | Description                 | Default |
+| --------------- | --------------------------- | ------- |
+| `minute`        | Minute (0-59 or `*`)        | `*`     |
+| `hour`          | Hour (0-23 or `*`)          | `*`     |
+| `day_of_week`   | Day of week (0-6, 0=Monday) | `*`     |
+| `day_of_month`  | Day of month (1-31)         | `*`     |
+| `month_of_year` | Month (1-12)                | `*`     |
 
 ## Common Business Scenarios
 

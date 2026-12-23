@@ -1,4 +1,4 @@
-# 兼容 pip 部署场景；日常开发请优先使用 pyproject.toml 与 uv。
+# Compatibility file for pip deployments; prefer pyproject.toml and uv for development.
 PyYAML==6.0.2
 pydantic-settings==2.8.1
 SQLAlchemy==2.0.40

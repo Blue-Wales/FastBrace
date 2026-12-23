@@ -5,7 +5,7 @@
 @File    : permission_app.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 权限应用服务
+@Desc    : Permission application service
 """
 
 from api.response_body.json_response import ResponseModel
@@ -27,10 +27,10 @@ from infrastructure.utils.context import get_user_permissions
 
 @application_factory.autowire("permission_app_service", scope=BeanScope.PROTOTYPE.value)
 class PermissionApplicationService(BaseApplicationService):
-    """权限应用服务"""
+    """Permission application service."""
 
     async def get_permission_tree(self, permission_service: IPermissionService):
-        """获取权限树"""
+        """Get the permission tree."""
         tree = await permission_service.get_permission_tree_for_role_creation()
 
         response_data = [PermissionTreeNodeResponse.model_validate(node) for node in tree]
@@ -40,7 +40,7 @@ class PermissionApplicationService(BaseApplicationService):
         return data.model_dump()
 
     async def get_role_permission_tree(self, role_id: int, permission_service: IPermissionService):
-        """获取角色权限树"""
+        """Get the permission tree for a specific role."""
         tree = await permission_service.get_role_permission_tree(role_id)
 
         response_data = [PermissionTreeNodeResponse.model_validate(node) for node in tree]
@@ -55,7 +55,7 @@ class PermissionApplicationService(BaseApplicationService):
         permissions: dict[str, list[int]],
         permission_service: IPermissionService,
     ):
-        """保存角色权限"""
+        """Save role permissions."""
         success = await permission_service.save_role_permissions(role_id, permissions)
 
         response_data = SavePermissionResponse(
@@ -75,7 +75,7 @@ class PermissionApplicationService(BaseApplicationService):
     async def get_role_detailed_permissions(
         self, role_id: int, permission_service: IPermissionService
     ):
-        """获取角色细粒度权限"""
+        """Get fine-grained permissions for a role."""
         detailed_permissions = await permission_service.get_filtered_detailed_permissions_for_frontend(
             role_id
         )
@@ -89,7 +89,7 @@ class PermissionApplicationService(BaseApplicationService):
         return data.model_dump()
 
     async def get_user_detailed_permissions(self, permission_service: IPermissionService):
-        """获取当前用户细粒度权限"""
+        """Get fine-grained permissions for the current user."""
         user_permissions = get_user_permissions()
 
         detailed_permissions = await permission_service.get_user_filtered_detailed_permissions(
@@ -111,7 +111,7 @@ class PermissionApplicationService(BaseApplicationService):
         required_level: int,
         permission_service: IPermissionService,
     ):
-        """验证权限"""
+        """Validate user permission."""
         has_permission = await permission_service.validate_user_permission(
             user_permissions, module_code, required_level
         )
@@ -132,7 +132,7 @@ class PermissionApplicationService(BaseApplicationService):
         return data.model_dump()
 
     async def get_permission_system_info(self, permission_repo: IPermissionResourceRepository):
-        """获取权限系统信息"""
+        """Get permission system metadata."""
         modules = await permission_repo.get_modules_only()
         actions = await permission_repo.get_actions_only()
 

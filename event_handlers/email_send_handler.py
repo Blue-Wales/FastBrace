@@ -2,7 +2,7 @@
 """
 @Author: lt
 @Date: 2025-06-23
-@Desc: 发送邮件事件处理器
+@Desc: Email sending event handler
 """
 
 from typing import ClassVar
@@ -19,7 +19,7 @@ from infrastructure.utils.template_render import TemplateRender
 
 
 class EmailTemplateManager:
-    """邮件模板管理器"""
+    """Email template manager."""
 
     EMAIL_TYPE_MAP: ClassVar[dict] = {
         UserEventType.CREATED.value: {
@@ -46,14 +46,14 @@ class EmailTemplateManager:
 
     @classmethod
     def _extract_params(cls, event_type: str, position: str, event_data: dict) -> dict:
-        """提取事件数据中的参数"""
+        """Extract template parameters from event data."""
         params = {}
         for key, value in cls.EMAIL_TYPE_MAP[event_type][position]["params"].items():
             params[key] = event_data[value]
         return params
 
     def render_template(self, event_type: str, event_data: dict) -> tuple[str, str]:
-        """渲染邮件模板"""
+        """Render email subject and body templates."""
         try:
             subject_params = self._extract_params(event_type, "subject", event_data)
             body_params = self._extract_params(event_type, "body", event_data)
@@ -73,20 +73,20 @@ class EmailTemplateManager:
 
 @EventBusService.subscribe("Email", is_local=False)
 class EmailSendEventHandler(BaseEventHandler):
-    """发送邮件事件处理器"""
+    """Email sending event handler."""
 
     __type__ = "email_send_handler"
     SUPPORTED_EVENT_TYPES: ClassVar[list[str]] = [UserEventType.CREATED.value]
 
     def __init__(self):
-        # 定义支持的事件类型
+        # Initialize base event handler with supported event types
         super().__init__()
 
         self.email_service: IEmailService = domain_service_factory.get_bean("email_domain_service")
         self.email_template_manager = EmailTemplateManager()
 
     def _handle_event(self, event: DomainEvent) -> None:
-        """处理用户相关事件"""
+        """Handle user-related events by sending emails."""
         subject, body = self.email_template_manager.render_template(
             event.event_type, event.event_data
         )

@@ -5,7 +5,7 @@
 @File    : user_res_model.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 用户相关响应模型
+@Desc    : User response models
 """
 
 from typing import Any
@@ -16,7 +16,7 @@ from api.response_model.common_res_model import FileResModel
 
 
 class UserItemModel(BaseModel):
-    """用户列表信息响应模型"""
+    """User list item response model."""
 
     name: str = Field(title="用户名")
     nick_name: str | None = Field(title="昵称", default=None)
@@ -29,7 +29,7 @@ class UserItemModel(BaseModel):
 
 
 class UserRoleModel(BaseModel):
-    """用户角色信息响应模型"""
+    """User role info response model."""
 
     role_id: int = Field(title="角色ID", coerce_numbers_to_str=True)
     code: str = Field(title="角色唯一编码")
@@ -38,7 +38,7 @@ class UserRoleModel(BaseModel):
 
 
 class UserInfoModel(BaseModel):
-    """用户详细信息响应模型"""
+    """Detailed user info response model."""
 
     username: str = Field(title="用户名")
     name: str | None = Field(title="姓名", default=None)
@@ -57,7 +57,7 @@ class UserInfoModel(BaseModel):
 
 
 class CurrentUserRoleModel(BaseModel):
-    """当前用户角色信息响应模型"""
+    """Current user role info response model."""
 
     role_id: int = Field(title="角色ID", coerce_numbers_to_str=True, alias="entity_id")
     code: str = Field(title="角色唯一编码")
@@ -66,7 +66,7 @@ class CurrentUserRoleModel(BaseModel):
 
 
 class CurrentUserModel(BaseModel):
-    """当前用户信息响应模型"""
+    """Current user info response model."""
 
     name: str | None = Field(title="用户名", default=None)
     nick_name: str | None = Field(title="昵称", default=None)
@@ -77,14 +77,14 @@ class CurrentUserModel(BaseModel):
 
 
 class UserResModel(BaseModel):
-    """用户名称响应模型"""
+    """User name choice response model."""
 
     user_id: str = Field(title="用户id")
     name: str = Field(title="用户名")
 
 
 class LoginTokenModel(BaseModel):
-    """登录令牌响应模型"""
+    """Login token response model."""
 
     code: int = Field(title="状态码")
     access_token: str = Field(title="访问令牌")
@@ -92,7 +92,7 @@ class LoginTokenModel(BaseModel):
 
 
 class AccessTokenModel(BaseModel):
-    """访问令牌响应模型"""
+    """Access token response model."""
 
     code: int = Field(title="状态码")
     access_token: str = Field(title="访问令牌")
@@ -100,21 +100,21 @@ class AccessTokenModel(BaseModel):
 
 
 class UserRolesModel(BaseModel):
-    """用户角色响应模型"""
+    """User roles response model."""
 
     code: int = Field(title="状态码")
     roles: list[int] = Field(title="角色id列表")
 
 
 class LogoutModel(BaseModel):
-    """退出登录响应模型"""
+    """Logout response model."""
 
     code: int = Field(title="状态码")
     message: str = Field(title="提示信息")
 
 
 class CurrentRoleModel(BaseModel):
-    """当前角色响应模型"""
+    """Current role response model."""
 
     code: int = Field(title="状态码")
     role_id: str = Field(title="角色ID")

@@ -14,6 +14,7 @@ Skill way:       write once → all AI tools follow automatically
 ```
 
 The essence of a Skill is **standardized accumulation of project knowledge**:
+
 - **Task-oriented**: each Skill solves one specific category of problems (the current FastBrace focuses on engineering-oriented backend module development)
 - **Standardized process**: a Skill defines clear execution steps and acceptance criteria
 - **Reusable**: defined once, reused across sessions and tools — not limited to any single AI coding tool
@@ -40,15 +41,15 @@ skills/
 
 The **`references/`** directory holds business detail documents that the AI loads progressively as tasks require:
 
-| Document | Responsibility |
-|------|------|
-| `project.md` | Tech stack, layering, directories, naming, file headers, and SQL conventions |
-| `code-style.md` | Thinking, simplification, precise-change and logging principles (inspired by: https://github.com/multica-ai/andrej-karpathy-skills) |
-| `modules.md` | Business module implementation order and layer responsibilities |
-| `file-resource.md` | File and resource handling |
-| `permission.md` | Permission system |
-| `scripts.md` | Maintenance scripts |
-| `version-iter-template.md` | Version iteration note template |
+| Document                   | Responsibility                                                                                                                      |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `project.md`               | Tech stack, layering, directories, naming, file headers, and SQL conventions                                                        |
+| `code-style.md`            | Thinking, simplification, precise-change and logging principles (inspired by: https://github.com/multica-ai/andrej-karpathy-skills) |
+| `modules.md`               | Business module implementation order and layer responsibilities                                                                     |
+| `file-resource.md`         | File and resource handling                                                                                                          |
+| `permission.md`            | Permission system                                                                                                                   |
+| `scripts.md`               | Maintenance scripts                                                                                                                 |
+| `version-iter-template.md` | Version iteration note template                                                                                                     |
 
 ## Integrate into AI Coding Tools
 
@@ -64,8 +65,9 @@ The **`references/`** directory holds business detail documents that the AI load
 
    ![Screenshot 2026-08-31 17.48.40](https://picgocloud.com/m/fcc0d7b2-aa3e-42d8-8813-b002e3110903.png)
 
-2. After the skill is created, you can find the plugin in the left sidebar, then locate the created skill in the skills section
-3. You can then reference the skill in any specific project
+1. After the skill is created, you can find the plugin in the left sidebar, then locate the created skill in the skills section
+
+1. You can then reference the skill in any specific project
 
 ⚠️: Since Codex supports displaying a skill logo, the prompt above includes the logo image. Normally, a skill can be generated without uploading a logo image.
 

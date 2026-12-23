@@ -5,7 +5,7 @@
 @File    : openapi_examples.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : OpenAPI 文档示例增强
+@Desc    : OpenAPI documentation example enrichment
 """
 
 from copy import deepcopy

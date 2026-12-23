@@ -5,6 +5,7 @@
 @File    : permissions_limit.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
+@Desc    : Route permission and role guard dependencies
 """
 
 import typing as t
@@ -27,23 +28,16 @@ def require_permission(
     permission_module: Permissions | None = None,
     required_permissions: list[PermissionLevel] | None = None,
 ) -> t.Callable:
-    """
-    依赖注入函数：检查功能权限
-
-    :param permission_module: 权限模块名称
-    :param required_permissions: 需要的权限操作列表
-    :return: 用户信息字典
-    :raises: HTTPException: 如果权限不足
-    """
+    """FastAPI dependency checking module-level functional permissions."""
     def _check_permission(request: Request) -> dict[str, t.Any]:
-        # 获取用户信息
+        # Retrieve current user info
         user_info = get_current_user(request)
         if not user_info or not is_authenticated(request):
             raise PermissionDeniedError("系统认证配置错误，请联系管理员")
 
         logger.debug(f"user_info: {user_info}")
 
-        # 检查功能权限
+        # Check functional permissions
         if permission_module is not None and required_permissions is not None:
             permissions = user_info.get("permissions", {})
             logger.debug(
@@ -52,12 +46,12 @@ def require_permission(
                 f"required permissions: {required_permissions}"
             )
 
-            # 获取用户在该模块的权限列表
+            # Get user's permission levels for this module
             user_module_permissions = permissions.get(permission_module.value, [])
             if not isinstance(user_module_permissions, list):
                 user_module_permissions = []
 
-            # 检查用户是否拥有所有required_permissions中的权限
+            # Verify user holds all required_permissions
             missing_permissions = []
             for required_perm in required_permissions:
                 if required_perm.value not in user_module_permissions:
@@ -75,20 +69,14 @@ def require_permission(
 
 
 def require_role(*role_ids: int) -> t.Callable:
-    """
-    依赖注入函数：检查角色权限
-
-    :param role_ids: 允许的角色ID列表
-    :return: 用户信息字典
-    :raises: HTTPException: 如果角色权限不足
-    """
+    """FastAPI dependency checking active role IDs."""
     def _check_role(request: Request) -> dict[str, t.Any]:
-        # 获取用户信息
+        # Retrieve current user info
         user_info = get_current_user(request)
         if not user_info or not is_authenticated(request):
             raise PermissionDeniedError("系统认证配置错误，请联系管理员")
 
-        # 检查角色权限
+        # Check active role permission
         current_role_id = user_info.get("role_id")
         if current_role_id not in role_ids:
             raise PermissionDeniedError("角色权限不足")
@@ -99,32 +87,21 @@ def require_role(*role_ids: int) -> t.Callable:
 
 
 def require_admin() -> t.Callable:
-    """
-    依赖注入函数：要求超级管理员权限
-
-    :return: 用户信息字典
-    :raises: HTTPException: 如果不是超级管理员
-    """
+    """FastAPI dependency requiring the super-admin role."""
     return require_role(ADMIN_ROLE_ID)
 
 
 def require_permission_expression(permission_expression) -> t.Callable:
-    """
-    依赖注入函数：基于Permission表达式的权限检查
-
-    :param permission_expression: Permission表达式对象
-    :return: 用户信息字典
-    :raises: HTTPException: 如果权限不足
-    """
+    """FastAPI dependency evaluating composite permission expressions."""
     def _check_permission_expression(request: Request) -> dict[str, t.Any]:
-        # 检查用户认证
+        # Verify user authentication
         user_info = get_current_user(request)
         if not user_info or not is_authenticated(request):
             raise PermissionDeniedError("系统认证配置错误，请联系管理员")
 
         logger.debug(f"用户信息: {user_info}")
 
-        # 获取用户权限，格式化为Permission对象需要的格式
+        # Retrieve user permissions formatted for PermissionChecker
         formatted_permissions = get_user_permissions(request)
         logger.debug(f"格式化后的权限: {formatted_permissions}")
         logger.debug(f"检查权限表达式: {permission_expression}")
@@ -142,36 +119,28 @@ def require_permission_expression(permission_expression) -> t.Callable:
     return _check_permission_expression
 
 
-# 组合权限检查函数
+# Combined permission and role guard
 def require_permission_and_role(
     permission_module: Permissions | None = None,
     required_permissions: list[PermissionLevel] | None = None,
     role_ids: tuple[int, ...] | None = None,
 ) -> t.Callable:
-    """
-    依赖注入函数：同时检查功能权限和角色权限
-
-    :param permission_module: 权限模块名称
-    :param required_permissions: 需要的权限操作列表
-    :param role_ids: 允许的角色ID列表
-    :return: 用户信息字典
-    :raises: HTTPException: 如果权限不足
-    """
+    """FastAPI dependency checking both module permissions and active roles."""
     def _check_permission_and_role(request: Request) -> dict[str, t.Any]:
-        # 获取用户信息
+        # Retrieve current user info
         user_info = get_current_user(request)
         if not user_info or not is_authenticated(request):
             raise PermissionDeniedError("系统认证配置错误，请联系管理员")
 
         logger.debug(f"user_info: {user_info}")
 
-        # 检查角色权限
+        # Check active role permission
         if role_ids is not None:
             current_role_id = user_info.get("role_id")
             if current_role_id not in role_ids:
                 raise PermissionDeniedError("角色权限不足")
 
-        # 检查功能权限
+        # Check functional permissions
         if permission_module is not None and required_permissions is not None:
             permissions = user_info.get("permissions", {})
             logger.debug(
@@ -180,12 +149,12 @@ def require_permission_and_role(
                 f"required permissions: {required_permissions}"
             )
 
-            # 获取用户在该模块的权限列表
+            # Get user's permission levels for this module
             user_module_permissions = permissions.get(permission_module.value, [])
             if not isinstance(user_module_permissions, list):
                 user_module_permissions = []
 
-            # 检查用户是否拥有所有required_permissions中的权限
+            # Verify user holds all required_permissions
             missing_permissions = []
             for required_perm in required_permissions:
                 if required_perm.value not in user_module_permissions:

@@ -5,5 +5,5 @@
 @File    : __init__.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : API 响应体层包初始化
+@Desc    : API response body layer package initialization
 """

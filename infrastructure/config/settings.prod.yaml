@@ -1,6 +1,6 @@
-# FastBrace - development configuration
+# FastBrace - Production Configuration
 # =================================================
-# Sensitive values must be injected with environment variables, for example:
+# Sensitive values must be injected via environment variables, e.g.:
 # JWT__SECRET_KEY, RSA__PRIVATE_KEY, DB__PASSWORD, REDIS_DB__PASSWORD,
 # OBJECT_STORAGE__ACCESS_KEY, OBJECT_STORAGE__SECRET_KEY, EMAIL__PASSWORD.
 
@@ -8,6 +8,8 @@ service_name: "FastBrace"
 service_version: "v2.0.0"
 login_url: "https://example.com/login"
 exclude_path: ['/login', '/health']
+# Allowed CORS origins (restrict to frontend domains in production)
+cors_origins: ["*"]
 
 # JWT authentication
 jwt:
@@ -95,12 +97,12 @@ email:
 event_bus:
   local_transport_type: "memory"
   cross_domain_transport_type: "celery"
-  name: "vben-fastapi-framework"
+  name: "FastBrace"
   enable_event_store: true
   local_event_bus_concurrency: 0
   cross_domain_event_bus_concurrency: 1
 
-# Celery
+# Celery task queue
 celery:
   result_expires: 86400
   task_serializer: "json"
@@ -120,7 +122,7 @@ celery:
     scheduler: "redbeat.RedBeatScheduler"
     beat_max_loop_interval: 30
     beat_sync_every: 5
-    key_prefix: "vben_fastapi_framework_prod_beat"
+    key_prefix: "FastBrace_prod_beat"
     module_path: "application.tasks"
 
 # SMS

@@ -10,16 +10,16 @@ const { frontmatter } = useData()
 
 <template>
   <DefaultTheme.Layout>
-    <!-- 首页：Star 支持模态框（拦截「快速开始」按钮） -->
+    <!-- Home page: Star support modal (intercepts Getting Started button) -->
     <template v-if="frontmatter.layout === 'home'" #home-hero-after>
       <StarModal />
     </template>
-    <!-- 首页：features 下方的媒体分发平台 -->
+    <!-- Home page: media channels section below features -->
     <template v-if="frontmatter.layout === 'home'" #home-features-after>
       <MediaChannels />
     </template>
   </DefaultTheme.Layout>
 
-  <!-- 全站客服聊天挂件：右侧头像，点击展开聊天 -->
+  <!-- Site-wide floating support chat widget -->
   <ChatWidget />
 </template>

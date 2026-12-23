@@ -5,7 +5,7 @@
 @File    : file.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 文件上传下载接口
+@Desc    : File upload & management endpoints
 """
 
 from typing import Annotated
@@ -32,15 +32,13 @@ file_router = APIRouter()
     response_model=generate_response_model(FileResModel, "upload_file"),
 )
 async def upload_file(
-    request_data: Annotated[UploadFileRequest, Form()],
+    request: Annotated[UploadFileRequest, Form()],
     db: Session = Depends(get_db),
 ):
-    """上传文件"""
+    """Upload a file attachment."""
 
     app_service = application_factory.get_bean("file_app_service", db=db)
 
-    result = await app_service.upload_file(
-        file_obj=request_data.file, file_type=request_data.file_type
-    )
+    result = await app_service.upload_file(file_obj=request.file, file_type=request.file_type)
 
     return JSONResponse(status_code=HTTP_200_OK, content=result)

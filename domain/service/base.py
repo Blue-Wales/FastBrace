@@ -5,7 +5,7 @@
 @File    : base.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 基础领域服务
+@Desc    : Base domain service
 """
 
 from domain.repo.base import BaseRepository

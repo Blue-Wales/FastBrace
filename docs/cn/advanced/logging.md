@@ -8,23 +8,20 @@ FastBrace 日志系统基于 **Loguru** 构建，采用单例模式的 `LoggerMa
 
 框架为三个核心进程分别配置独立的日志通道：
 
-| 进程 | 日志配置 | 日志目录 |
-|------|----------|----------|
-| API 服务 | `api_log` | `logs/FastBrace/api/` |
+| 进程     | 日志配置    | 日志目录                |
+| -------- | ----------- | ----------------------- |
+| API 服务 | `api_log`   | `logs/FastBrace/api/`   |
 | 事件总线 | `event_log` | `logs/FastBrace/event/` |
-| 定时任务 | `cron_log` | `logs/FastBrace/cron/` |
+| 定时任务 | `cron_log`  | `logs/FastBrace/cron/`  |
 
 每个通道独立输出两个日志文件：
+
 - `{name}.log`：全量日志（DEBUG/INFO/WARNING/ERROR）
 - `{name}_error.log`：仅 WARNING 及以上级别
-
-
 
 ### 异步日志策略
 
 生产环境自动启用异步日志队列（`enqueue=True`），日志写入由后台线程处理，不阻塞业务线程。开发环境使用同步模式，便于调试。
-
-
 
 ## 配置
 
@@ -54,16 +51,16 @@ cron_log:
 
 **配置项说明：**
 
-| 配置项 | 说明 | 默认值 |
-|--------|------|--------|
-| `log_dir` | 日志文件输出目录 | - |
-| `log_name` | 日志文件名前缀 | - |
-| `debug` | 是否开启 DEBUG 级别 | `false` |
-| `log_rotation` | 主日志轮转阈值（按大小或时间） | `"200 MB"` |
-| `log_retention` | 主日志保留文件数 | `5` |
-| `error_log_rotation` | 错误日志轮转阈值 | `"100 MB"` |
-| `error_log_retention` | 错误日志保留文件数 | `3` |
-| `use_async_logging` | 是否使用异步队列 | `false` |
+| 配置项                | 说明                           | 默认值     |
+| --------------------- | ------------------------------ | ---------- |
+| `log_dir`             | 日志文件输出目录               | -          |
+| `log_name`            | 日志文件名前缀                 | -          |
+| `debug`               | 是否开启 DEBUG 级别            | `false`    |
+| `log_rotation`        | 主日志轮转阈值（按大小或时间） | `"200 MB"` |
+| `log_retention`       | 主日志保留文件数               | `5`        |
+| `error_log_rotation`  | 错误日志轮转阈值               | `"100 MB"` |
+| `error_log_retention` | 错误日志保留文件数             | `3`        |
+| `use_async_logging`   | 是否使用异步队列               | `false`    |
 
 ## 使用方式
 

@@ -15,50 +15,48 @@ from infrastructure.core.enum_var import PermissionLevel, Permissions
 
 
 class PermissionExpression(ABC):
-    """权限表达式抽象基类"""
+    """Abstract base class for permission expressions."""
 
     @abstractmethod
     def evaluate(self, user_permissions: dict[str, list[int]]) -> bool:
-        """评估权限表达式"""
+        """Evaluate the permission expression."""
         pass
 
     @abstractmethod
     def __str__(self) -> str:
-        """字符串表示"""
+        """Return string representation."""
         pass
 
     def __and__(self, other: "PermissionExpression") -> "AndExpression":
-        """与操作"""
+        """Logical AND operator."""
         return AndExpression(self, other)
 
     def __or__(self, other: "PermissionExpression") -> "OrExpression":
-        """或操作"""
+        """Logical OR operator."""
         return OrExpression(self, other)
 
 
 class Permission(PermissionExpression):
-    """单个权限类"""
+    """Single permission requirement."""
 
     def __init__(self, module_name: Permissions, level: PermissionLevel):
-        """
-        初始化权限
+        """Initialize a permission requirement.
 
-        :param module_name: 模块名称
-        :param level: 权限级别 (1-查看, 2-编辑, 3-导出)
+        :param module_name: Module name
+        :param level: Permission level (1: view, 2: edit, 3: export)
         """
         self.module_name = module_name.value
         self.level = level.value
 
-        # 验证权限级别
+        # Validate permission level
         if self.level not in [1, 2, 3]:
             raise ValueError(f"无效的权限级别: {level}, 必须是1、2或3")
 
     def evaluate(self, user_permissions: dict[str, list[int]]) -> bool:
-        """
-        评估用户是否有此权限
+        """Evaluate whether the user has this permission.
 
-        :param user_permissions: 用户权限字典，格式：{"模块名": [级别列表]}
-        :return: 是否有权限
+        :param user_permissions: User permissions dict in the format {"module_name": [levels]}
+        :return: True if permitted, False otherwise
         """
         if self.module_name not in user_permissions:
             return False
@@ -66,7 +64,7 @@ class Permission(PermissionExpression):
         return self.level in user_permissions[self.module_name]
 
     def __str__(self) -> str:
-        """字符串表示"""
+        """Return string representation."""
         level_names = {1: "查看", 2: "编辑", 3: "导出"}
         level_name = level_names.get(self.level, f"级别{self.level}")
         return f"Permission({self.module_name}, {level_name})"
@@ -76,14 +74,14 @@ class Permission(PermissionExpression):
 
 
 class AndExpression(PermissionExpression):
-    """与表达式"""
+    """Logical AND permission expression."""
 
     def __init__(self, left: PermissionExpression, right: PermissionExpression):
         self.left = left
         self.right = right
 
     def evaluate(self, user_permissions: dict[str, list[int]]) -> bool:
-        """与操作：两个表达式都为真才返回真"""
+        """Return True only if both expressions evaluate to True."""
         return self.left.evaluate(user_permissions) and self.right.evaluate(user_permissions)
 
     def __str__(self) -> str:
@@ -91,14 +89,14 @@ class AndExpression(PermissionExpression):
 
 
 class OrExpression(PermissionExpression):
-    """或表达式"""
+    """Logical OR permission expression."""
 
     def __init__(self, left: PermissionExpression, right: PermissionExpression):
         self.left = left
         self.right = right
 
     def evaluate(self, user_permissions: dict[str, list[int]]) -> bool:
-        """或操作：任一表达式为真就返回真"""
+        """Return True if either expression evaluates to True."""
         return self.left.evaluate(user_permissions) or self.right.evaluate(user_permissions)
 
     def __str__(self) -> str:
@@ -106,16 +104,15 @@ class OrExpression(PermissionExpression):
 
 
 class PermissionChecker:
-    """权限检查器"""
+    """Permission expression evaluator."""
 
     @staticmethod
     def check(expression: PermissionExpression, user_permissions: dict[str, list[int]]) -> bool:
-        """
-        检查权限表达式
+        """Evaluate a permission expression against user permissions.
 
-        :param expression: 权限表达式
-        :param user_permissions: 用户权限字典
-        :return: 是否有权限
+        :param expression: Permission expression
+        :param user_permissions: User permissions dictionary
+        :return: True if permitted, False otherwise
         """
         try:
             result = expression.evaluate(user_permissions)
@@ -127,11 +124,10 @@ class PermissionChecker:
 
     @staticmethod
     def get_required_permissions(expression: PermissionExpression) -> set[str]:
-        """
-        获取表达式中涉及的所有模块名称
+        """Collect all module names referenced in the expression.
 
-        :param expression: 权限表达式
-        :return: 模块名称集合
+        :param expression: Permission expression
+        :return: Set of module names
         """
         def _extract_modules(expr: PermissionExpression) -> set[str]:
             if isinstance(expr, Permission):
@@ -143,14 +139,14 @@ class PermissionChecker:
         return _extract_modules(expression)
 
 
-# 便捷函数
+# Convenience helpers
 def P(module_name: Permissions, level: PermissionLevel) -> Permission:
-    """创建权限的便捷函数"""
+    """Shorthand helper to construct a Permission."""
     return Permission(module_name, level)
 
 
 def check_permission(
     expression: PermissionExpression, user_permissions: dict[str, list[int]]
 ) -> bool:
-    """检查权限的便捷函数"""
+    """Shorthand helper to evaluate a permission expression."""
     return PermissionChecker.check(expression, user_permissions)

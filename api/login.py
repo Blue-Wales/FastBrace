@@ -5,7 +5,7 @@
 @File    : login.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 认证登录接口
+@Desc    : Authentication and session endpoints
 """
 
 from fastapi import APIRouter, Depends
@@ -37,8 +37,8 @@ login_router = APIRouter()
     summary="用户名密码登录",
     response_model=LoginTokenModel,
 )
-async def login(request_data: LoginRequest, db: Session = Depends(get_db)):
-    """用户名密码登录"""
+async def login(request: LoginRequest, db: Session = Depends(get_db)):
+    """Authenticate with username and password."""
 
     user_app_service = application_factory.get_bean("user_app_service", db=db)
 
@@ -47,17 +47,16 @@ async def login(request_data: LoginRequest, db: Session = Depends(get_db)):
     role_repo = repository_factory.get_bean("role_repo", db=user_app_service.db)
 
     access_token, refresh_token = await user_app_service.login_with_role(
-        username=request_data.username,
-        password_hash=request_data.password,
-        role_id=request_data.role_id,
+        username=request.username,
+        password_hash=request.password,
+        role_id=request.role_id,
         user_repo=user_repo,
         role_repo=role_repo,
     )
 
-    return JSONResponse(
-        status_code=HTTP_200_OK,
-        content={"code": 200, "access_token": access_token, "refresh_token": refresh_token},
-    )
+    result = {"code": 200, "access_token": access_token, "refresh_token": refresh_token}
+
+    return JSONResponse(status_code=HTTP_200_OK, content=result)
 
 
 @login_router.post(
@@ -66,8 +65,8 @@ async def login(request_data: LoginRequest, db: Session = Depends(get_db)):
     response_model=AccessTokenModel,
     dependencies=[Depends(check_token)],
 )
-async def switch_role(request_data: RoleLoginRequest, db: Session = Depends(get_db)):
-    """切换用户角色"""
+async def switch_role(request: RoleLoginRequest, db: Session = Depends(get_db)):
+    """Switch the active role and issue a new access token."""
 
     user_app_service = application_factory.get_bean("user_app_service", db=db)
 
@@ -76,15 +75,14 @@ async def switch_role(request_data: RoleLoginRequest, db: Session = Depends(get_
     role_repo = repository_factory.get_bean("role_repo", db=user_app_service.db)
 
     access_token, expires_in = await user_app_service.switch_user_role(
-        new_role_id=request_data.role_id,
+        new_role_id=request.role_id,
         user_repo=user_repo,
         role_repo=role_repo,
     )
 
-    return JSONResponse(
-        status_code=HTTP_200_OK,
-        content={"code": 200, "access_token": access_token, "expires_in": expires_in},
-    )
+    result = {"code": 200, "access_token": access_token, "expires_in": expires_in}
+
+    return JSONResponse(status_code=HTTP_200_OK, content=result)
 
 
 @login_router.get(
@@ -93,7 +91,7 @@ async def switch_role(request_data: RoleLoginRequest, db: Session = Depends(get_
     response_model=UserRolesModel,
 )
 async def get_user_roles(username: str, db: Session = Depends(get_db)):
-    """获取用户角色列表"""
+    """List role IDs assigned to a username."""
 
     user_app_service = application_factory.get_bean("user_app_service", db=db)
 
@@ -101,7 +99,9 @@ async def get_user_roles(username: str, db: Session = Depends(get_db)):
 
     roles = await user_app_service.get_user_roles(username=username, user_repo=user_repo)
 
-    return JSONResponse(status_code=HTTP_200_OK, content={"code": 200, "roles": roles})
+    result = {"code": 200, "roles": roles}
+
+    return JSONResponse(status_code=HTTP_200_OK, content=result)
 
 
 @login_router.post(
@@ -109,17 +109,16 @@ async def get_user_roles(username: str, db: Session = Depends(get_db)):
     summary="刷新token",
     response_model=AccessTokenModel,
 )
-async def refresh_token(request_data: RefreshTokenRequest, db: Session = Depends(get_db)):
-    """刷新token"""
+async def refresh_token(request: RefreshTokenRequest, db: Session = Depends(get_db)):
+    """Refresh the access token using a refresh token."""
 
     user_app_service = application_factory.get_bean("user_app_service", db=db)
 
-    access_token, expires_in = await user_app_service.refresh_token(request_data.refresh_token)
+    access_token, expires_in = await user_app_service.refresh_token(request.refresh_token)
 
-    return JSONResponse(
-        status_code=HTTP_200_OK,
-        content={"code": 200, "access_token": access_token, "expires_in": expires_in},
-    )
+    result = {"code": 200, "access_token": access_token, "expires_in": expires_in}
+
+    return JSONResponse(status_code=HTTP_200_OK, content=result)
 
 
 @login_router.post(
@@ -128,14 +127,16 @@ async def refresh_token(request_data: RefreshTokenRequest, db: Session = Depends
     response_model=LogoutModel,
     dependencies=[Depends(oauth2_scheme)],
 )
-async def logout(request_data: RefreshTokenRequest, db: Session = Depends(get_db)):
-    """退出登录"""
+async def logout(request: RefreshTokenRequest, db: Session = Depends(get_db)):
+    """Revoke current access and refresh tokens."""
 
     user_app_service = application_factory.get_bean("user_app_service", db=db)
 
-    await user_app_service.logout(request_data.refresh_token)
+    await user_app_service.logout(request.refresh_token)
 
-    return JSONResponse(status_code=HTTP_200_OK, content={"code": 200, "message": "退出登录成功"})
+    result = {"code": 200, "message": "退出登录成功"}
+
+    return JSONResponse(status_code=HTTP_200_OK, content=result)
 
 
 @login_router.get(
@@ -145,7 +146,7 @@ async def logout(request_data: RefreshTokenRequest, db: Session = Depends(get_db
     dependencies=[Depends(check_token)],
 )
 async def get_current_role(db: Session = Depends(get_db)):
-    """获取当前用户角色"""
+    """Get the currently active role for the authenticated user."""
 
     role_app_service = application_factory.get_bean("role_app_service", db=db)
 

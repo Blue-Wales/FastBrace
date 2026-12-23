@@ -5,17 +5,19 @@
 @File    : base.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 领域实体基类
+@Desc    : Base domain entity
 """
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from infrastructure.core.enum_var import FileType
 from infrastructure.utils.id_generator import SnowflakeIDGenerator
 
 
 class Entity(BaseModel):
-    """可变的实体基类"""
+    """Mutable base domain entity."""
+
+    model_config = ConfigDict(validate_assignment=True, arbitrary_types_allowed=True)
 
     entity_id: int = Field(default_factory=SnowflakeIDGenerator())
 
@@ -25,25 +27,14 @@ class Entity(BaseModel):
             return cls.model_fields["entity_id"].default_factory()
         return value
 
-    class Config:
-        validate_assignment = True 
-        arbitrary_types_allowed = True 
-
     def add_attachments(self, file_vo_list):
-        """
-        绑定附件
-        :param file_vo_list:
-        :return:
-        """
+        """Attach file value objects to matching entity fields."""
         for file_vo in file_vo_list:
             if hasattr(self, FileType(file_vo.file_type).name):
                 getattr(self, FileType(file_vo.file_type).name).append(file_vo.model_dump())
 
     def get_file_vo_list(self):
-        """
-        获取文件值对象列表
-        :return:
-        """
+        """Return non-empty file attachment payloads for this entity."""
         file_vo_list = []
         for key in self.__dict__:
             if key in FileType.__members__:
@@ -60,10 +51,7 @@ class Entity(BaseModel):
         return file_vo_list
 
     def get_file_vo_empty_list(self):
-        """
-        获取空文件值对象列表
-        :return:
-        """
+        """Return descriptors for empty file attachment fields on this entity."""
         file_vo_list = []
         for key in self.__dict__:
             if key in FileType.__members__ and (
@@ -78,10 +66,7 @@ class Entity(BaseModel):
         return file_vo_list
 
     def get_file_type_list(self):
-        """
-        获取文件类型列表
-        :return:
-        """
+        """Return all file type codes supported by this entity."""
         file_type_list = []
         for key in self.__dict__:
             if key in FileType.__members__:

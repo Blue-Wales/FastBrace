@@ -5,7 +5,7 @@
 @File    : role_repo.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 角色仓储实现（基于 SQLAlchemy 与闭包表）
+@Desc    : Role repository implementation using SQLAlchemy and a closure table
 """
 
 from collections import defaultdict
@@ -25,10 +25,10 @@ from infrastructure.models.user import UserRoleRelations
 
 @repository_factory.autowire("role_repo", scope=BeanScope.PROTOTYPE.value)
 class RoleRepository(BaseRepository):
-    """基于 SQLAlchemy 和闭包表的角色仓储实现。"""
+    """Role repository implementation backed by SQLAlchemy and a closure table."""
 
     async def add(self, parent_role_id, role_entity: RoleEntity):
-        """写入角色并批量补齐自身及祖先闭包关系。"""
+        """Insert a role and populate its self and ancestor closure relations."""
         try:
             role_obj = self._to_model(Role, role_entity)
             role_closure_relations = (
@@ -52,7 +52,7 @@ class RoleRepository(BaseRepository):
         return str(role_obj.entity_id)
 
     async def get_tree(self, root_id: int = 1):
-        """基于直接父子闭包关系迭代构建角色树。"""
+        """Iteratively build a role tree from direct parent-child closure relations."""
         role_relations = (
             self.db.query(RoleClosure)
             .filter(RoleClosure.depth == 1)
@@ -77,30 +77,30 @@ class RoleRepository(BaseRepository):
 
         while stack:
             node, parent = stack.pop()
-            # 如果是根节点，则直接加入最终树
+            # Attach root node directly as the tree root
             if parent is None and node.entity_id == root_id:
                 tree = node
 
-            # 添加当前节点作为其父节点的子节点
+            # Append current node as a child of its parent
             if parent is not None:
                 if parent.child_role is None:
                     parent.child_role = []
                 parent.child_role.append(node)
 
-            # 如果当前节点有子节点，则将这些子节点按任意顺序（这里选择升序）压入栈中
+            # Push child nodes onto the stack in iteration order
             for child_id in child_map.get(node.entity_id, []):
                 stack.append((role_info_dict[child_id], node))
         return tree
 
     async def save(self, role_entity: RoleEntity):
-        """按实体字段更新角色记录。"""
+        """Update role record fields from the entity."""
         update_data = role_entity.model_dump(exclude={"entity_id", "child_role", "related_users"})
         return (
             self.db.query(Role).filter(Role.entity_id == role_entity.entity_id).update(update_data)
         )
 
     async def user_id_list(self, role_ids: list[int]):
-        """查询角色关联用户并去重。"""
+        """Query deduplicated user IDs associated with the given roles."""
         user_id_list = (
             self.db.query(UserRoleRelations.user_id)
             .filter(UserRoleRelations.role_id.in_(role_ids))
@@ -109,12 +109,12 @@ class RoleRepository(BaseRepository):
         return list(set(chain(*user_id_list)))
 
     async def all_role_map(self):
-        """查询并构建角色实体 ID 映射。"""
+        """Query and build a mapping of role entities keyed by entity ID."""
         role_info = self.db.query(Role).all()
         return {role.entity_id: self._to_entity(role, RoleEntity) for role in role_info}
 
     async def get_by_id(self, role_id) -> RoleEntity:
-        """查询角色并回填关联用户和子角色。"""
+        """Query a role and populate its associated users and child roles."""
         role_info = self.db.query(Role).filter(Role.entity_id == role_id).first()
         if not role_info:
             raise NotFoundError("角色不存在")
@@ -131,7 +131,7 @@ class RoleRepository(BaseRepository):
         return role_entity
 
     async def remove(self, role_id: int):
-        """删除角色及其作为后代的闭包关系。"""
+        """Delete a role and its closure relations as a descendant."""
         role_result = self.db.query(Role).filter(Role.entity_id == role_id).delete()
         closure_result = (
             self.db.query(RoleClosure).filter(RoleClosure.descendant == role_id).delete()
@@ -139,7 +139,7 @@ class RoleRepository(BaseRepository):
         return all([role_result, closure_result])
 
     async def add_users(self, role_id: int, user_ids: list[int]):
-        """批量 upsert 角色用户关联。"""
+        """Batch upsert role-user associations."""
         role_user_dict = [{"role_id": role_id, "user_id": user_id} for user_id in user_ids]
         return self.batch_upsert(
             UserRoleRelations,
@@ -148,7 +148,7 @@ class RoleRepository(BaseRepository):
         )
 
     async def remove_users(self, role_id: int, user_ids: list[int]):
-        """批量删除角色用户关联。"""
+        """Batch delete role-user associations."""
         return (
             self.db.query(UserRoleRelations)
             .filter(
@@ -159,7 +159,7 @@ class RoleRepository(BaseRepository):
         )
 
     async def child_role_user_id_list(self, role_id: int, depth: int | None = None):
-        """通过闭包表子查询获取后代角色的关联用户。"""
+        """Query user IDs associated with descendant roles via a closure-table subquery."""
         query = select(RoleClosure.descendant).where(RoleClosure.ancestor == role_id)
 
         if depth is not None:
@@ -179,10 +179,10 @@ class RoleRepository(BaseRepository):
         return result.scalars().all()
 
     async def ancestor_role_user_id_list(self, role_ids: list[int]):
-        """通过闭包表查询祖先角色并复用用户关联查询。"""
+        """Query ancestor roles via the closure table and reuse user lookup."""
         if not role_ids:
             return []
-        # 查 ancestor role id 列表
+        # Query ancestor role IDs
         query = select(RoleClosure.ancestor).where(
             RoleClosure.descendant.in_(role_ids), RoleClosure.depth > 0
         )
@@ -190,10 +190,10 @@ class RoleRepository(BaseRepository):
         ancestor_role_ids = list(set(result.scalars().all()))
         if not ancestor_role_ids:
             return []
-        # 复用已有方法，获取这些角色对应的 user_id 列表
+        # Reuse existing lookup to fetch user IDs for these ancestor roles
         return await self.user_id_list(ancestor_role_ids)
 
     async def get_user_role_names(self, user_id: int) -> list[UserRoleRelations]:
-        """查询用户关联的角色 ID 行。"""
+        """Query role ID rows associated with a user."""
         stmt = select(UserRoleRelations.role_id).where(UserRoleRelations.user_id == user_id)
         return self.db.execute(stmt).all()

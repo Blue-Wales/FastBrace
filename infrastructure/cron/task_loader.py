@@ -26,16 +26,16 @@ from infrastructure.cron.cron_task_config import RedBeatTaskConfig
 class TaskManager:
     @classmethod
     def scheduled(cls, minute="*", hour="*", day_of_week="*", day_of_month="*", month_of_year="*"):
-        """
-        装饰器：用于在 Celery Task 上设置调度规则
-        示例：
+        """Decorator to attach a crontab schedule to a Celery task.
+
+        Example:
             @shared_task
             @TaskManager.scheduled(minute="30", hour="2")
             def daily_report():
                 ...
         """
         def decorator(func: Callable):
-            """添加任务调度规则"""
+            """Attach crontab schedule metadata to the task function."""
             func.schedule = crontab(
                 minute=minute,
                 hour=hour,
@@ -54,12 +54,12 @@ class TaskManager:
 
     @classmethod
     def create_config(cls, task, enabled: bool = True) -> RedBeatTaskConfig:
-        """
-        根据 Celery Task 函数动态创建 RedBeatTaskConfig
-        支持从装饰器中读取调度规则
+        """Dynamically create a RedBeatTaskConfig from a Celery task function.
+
+        Reads the crontab schedule attached by the `@TaskManager.scheduled` decorator.
         """
         module_path = f"{task.__module__}.{task.__name__}"
-        # 获取调度规则
+        # Read schedule metadata attached by the decorator
         schedule = getattr(task.__wrapped__, "schedule", {})
         return RedBeatTaskConfig(
             name=task.__name__, task=module_path, cron=schedule, enabled=enabled
@@ -67,11 +67,9 @@ class TaskManager:
 
     @classmethod
     def load_tasks(cls, package_path: str) -> list[RedBeatTaskConfig]:
-        """
-        加载指定模块下的所有 Celery Task 并生成配置
-        """
+        """Discover all Celery tasks under the specified package and build their configs."""
         try:
-            # 导入主模块
+            # Import the root package
             package = importlib.import_module(package_path)
             logger.info(f"成功导入主模块: {package_path}")
 
@@ -109,17 +107,13 @@ class TaskManager:
 
     @classmethod
     def register_tasks(cls, celery_app, overwrite: bool = True) -> list[str]:
-        """
-        加载并注册任务到 RedBeat（Celery Beat Redis 调度器）
-        """
+        """Load and register scheduled tasks into RedBeat (Celery Beat Redis scheduler)."""
         task_configs = cls.load_tasks(celery_app.conf.module_path)
         return cls._register_configs(celery_app, task_configs, overwrite)
 
     @classmethod
     def _register_configs(cls, celery_app, task_configs, overwrite=True) -> list[str]:
-        """
-        将 RedBeatTaskConfig 列表注册到 RedBeat（Celery Beat Redis 调度器）
-        """
+        """Register a list of RedBeatTaskConfig objects into RedBeat."""
         loaded_tasks = []
 
         for config in task_configs:
@@ -128,7 +122,7 @@ class TaskManager:
                 continue
 
             try:
-                # 创建调度条目
+                # Create scheduler entry
                 entry = RedBeatSchedulerEntry(
                     name=config.name,
                     task=config.task,
@@ -138,7 +132,7 @@ class TaskManager:
                     app=celery_app,
                 )
 
-                # 检查是否已存在该任务
+                # Check whether the task already exists
                 if not overwrite:
                     try:
                         RedBeatSchedulerEntry.from_key(
@@ -149,7 +143,7 @@ class TaskManager:
                     except KeyError:
                         pass
 
-                # 保存到 Redis
+                # Persist entry to Redis
                 entry.save()
                 logger.info(f"任务 {config.name} 已注册: {config.task}, 调度规则: {config.cron}")
                 loaded_tasks.append(config.name)

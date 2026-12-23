@@ -2,8 +2,6 @@
 
 FastBrace 内置了基于**领域事件**的事件总线系统，支持本地事件和跨域事件两种模式，实现领域间的松耦合通信。
 
-
-
 ## 核心概念
 
 - **领域事件**：继承自 `DomainEvent` 基类，包含聚合类型、事件类型、事件数据等字段
@@ -12,21 +10,17 @@ FastBrace 内置了基于**领域事件**的事件总线系统，支持本地事
 - **跨域事件**：基于 Celery + Redis 实现（`CeleryEventBus`），适用于跨服务/跨领域的异步事件处理
 - **事件总线服务**：`EventBusService` 采用单例模式，统一管理本地和跨域事件总线的注册、订阅和发布
 
-
-
 ## 文件位置
 
-| 文件 | 说明 |
-|------|------|
-| `infrastructure/events/base.py` | 事件基类（DomainEvent、BaseEventHandler、BaseEventBus） |
-| `infrastructure/events/event_bus_service.py` | 事件总线服务（单例，核心调度） |
-| `infrastructure/events/memory.py` | 内存事件总线实现 |
-| `infrastructure/events/celery.py` | Celery 事件总线实现 |
-| `domain/events/user_events.py` | 用户领域事件定义 |
-| `event_handlers/email_send_handler.py` | 邮件事件处理器示例 |
-| `entrance/event_bus.py` | 事件总线启动入口 |
-
-
+| 文件                                         | 说明                                                    |
+| -------------------------------------------- | ------------------------------------------------------- |
+| `infrastructure/events/base.py`              | 事件基类（DomainEvent、BaseEventHandler、BaseEventBus） |
+| `infrastructure/events/event_bus_service.py` | 事件总线服务（单例，核心调度）                          |
+| `infrastructure/events/memory.py`            | 内存事件总线实现                                        |
+| `infrastructure/events/celery.py`            | Celery 事件总线实现                                     |
+| `domain/events/user_events.py`               | 用户领域事件定义                                        |
+| `event_handlers/email_send_handler.py`       | 邮件事件处理器示例                                      |
+| `entrance/event_bus.py`                      | 事件总线启动入口                                        |
 
 ## 使用方式
 
@@ -42,8 +36,6 @@ class UserCreatedEvent(DomainEvent):
     event_type: str = "user.created"
     is_local: bool = False  # 跨域事件
 ```
-
-
 
 ### 2. 创建事件处理器
 
@@ -63,8 +55,6 @@ class EmailSendEventHandler(BaseEventHandler):
         ...
 ```
 
-
-
 ### 3. 发布事件
 
 在业务逻辑中通过 `EventBusService` 发布事件：
@@ -75,8 +65,6 @@ event_bus.publish_async(UserCreatedEvent(
     event_data={"name": "张三", "email": "zhangsan@example.com"}
 ))
 ```
-
-
 
 ### 4. 启动事件总线
 

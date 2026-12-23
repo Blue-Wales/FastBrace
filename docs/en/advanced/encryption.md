@@ -7,6 +7,7 @@ FastBrace supports **RSA-OAEP-SHA256** asymmetric encryption to protect login pa
 ### Why RSA Encryption?
 
 Traditional HTTPS protects the transport layer, but application-layer encryption is still needed in the following scenarios:
+
 - After a reverse proxy (e.g., Nginx) terminates TLS, traffic travels in plaintext inside the internal network
 - Frontend logs or debugging tools may record request bodies
 - Compliance with MLPS (Multi-Level Protection Scheme) requirements
@@ -16,6 +17,7 @@ Traditional HTTPS protects the transport layer, but application-layer encryption
 ![rsa-flow](https://picgocloud.com/m/866da8df-ce1e-463c-b28a-a49f26d05573.png)
 
 **Key design decisions:**
+
 - The public key is derived automatically from the private key — no separate public key configuration needed
 - Encryption can be toggled dynamically via configuration (`rsa.enabled`); the frontend decides its strategy accordingly
 - Uses the OAEP + SHA256 padding scheme, which is more secure than PKCS1 v1.5
@@ -127,8 +129,8 @@ Success means `encryption_enabled: true` and a non-empty `public_key` in the res
 
 ## Common Issues
 
-| Error | Cause | Solution |
-|-------|-------|----------|
-| `RSA decryption failed` | Private key not configured or malformed | Check the `RSA__PRIVATE_KEY` environment variable |
-| `RSA encryption is enabled, please use encrypted_password` | Frontend sent a plaintext password | Use the `encrypted_password` field instead |
-| Public key endpoint returns 500 | Incorrect private key format | Make sure the full `BEGIN/END PRIVATE KEY` header and footer are present |
+| Error                                                      | Cause                                   | Solution                                                                 |
+| ---------------------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------ |
+| `RSA decryption failed`                                    | Private key not configured or malformed | Check the `RSA__PRIVATE_KEY` environment variable                        |
+| `RSA encryption is enabled, please use encrypted_password` | Frontend sent a plaintext password      | Use the `encrypted_password` field instead                               |
+| Public key endpoint returns 500                            | Incorrect private key format            | Make sure the full `BEGIN/END PRIVATE KEY` header and footer are present |

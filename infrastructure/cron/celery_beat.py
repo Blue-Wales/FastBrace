@@ -15,7 +15,7 @@ from infrastructure.cron.task_loader import TaskManager
 
 
 def create_celery_beat() -> None:
-    # 初始化 Celery 应用
+    # Initialize Celery application
     celery_app = Celery(
         "cron_job",
         broker=app_settings.celery.broker_url,
@@ -23,7 +23,7 @@ def create_celery_beat() -> None:
         redbeat_redis_url=app_settings.celery.broker_url,
     )
 
-    # 更新 Celery 配置
+    # Update Celery configuration
     celery_app.conf.update(
         beat_schedule={},
         beat_scheduler=app_settings.celery.beat.scheduler,

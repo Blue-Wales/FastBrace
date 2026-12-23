@@ -35,8 +35,6 @@ Start the local docs dev server:
 
 Online documentation available at ["/click me/"](https://docs.fastbrace.online/).
 
-
-
 ```bash
 cd docs && npm install && npm run docs:dev
 ```

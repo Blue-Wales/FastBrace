@@ -5,10 +5,10 @@
 @File    : health.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 健康检查接口
+@Desc    : Health & Kubernetes probe endpoints
 """
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 
 from fastapi import APIRouter, Request
@@ -22,7 +22,7 @@ health_router = APIRouter()
 
 
 class HealthResponse(BaseModel):
-    """健康检查响应模型"""
+    """Overall health check response."""
 
     status: str
     version: str
@@ -32,14 +32,14 @@ class HealthResponse(BaseModel):
 
 
 class ComponentStatus(BaseModel):
-    """单个组件状态"""
+    """Individual dependency status."""
 
     status: str
     message: str = ""
 
 
 async def check_database(request: Request) -> ComponentStatus:
-    """检查数据库连通性"""
+    """Check database connectivity."""
     try:
         engine = request.app.state.engine
         with engine.connect() as conn:
@@ -50,7 +50,7 @@ async def check_database(request: Request) -> ComponentStatus:
 
 
 async def check_redis(request: Request) -> ComponentStatus:
-    """检查 Redis 连通性"""
+    """Check Redis connectivity."""
     try:
         with get_redis_connection(request.app.state.redis_db) as redis_client:
             redis_client.ping()
@@ -59,46 +59,54 @@ async def check_redis(request: Request) -> ComponentStatus:
         return ComponentStatus(status="unhealthy", message=str(e))
 
 
-@health_router.get("/health", response_model=HealthResponse, summary="健康检查")
-async def health_check(request: Request) -> HealthResponse:
-    """检查应用及其依赖组件的健康状态"""
+async def _build_health_response(request: Request) -> HealthResponse:
+    """Aggregate dependency statuses into HealthResponse."""
     db_status = await check_database(request)
     redis_status = await check_redis(request)
-
     components = {
         "database": db_status.model_dump(),
         "redis": redis_status.model_dump(),
     }
-
-    overall_status = "healthy"
-    if any(c["status"] == "unhealthy" for c in components.values()):
-        overall_status = "degraded"
-
+    overall_status = (
+        "degraded" if any(c["status"] == "unhealthy" for c in components.values()) else "healthy"
+    )
     return HealthResponse(
         status=overall_status,
         version=app_settings.service_version,
         environment=app_settings.env,
-        timestamp=datetime.utcnow().isoformat() + "Z",
+        timestamp=datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         components=components,
     )
 
 
-@health_router.get("/health/live", summary="存活探针")
-async def liveness_probe():
-    """Kubernetes 存活探针"""
-    return {"status": "alive"}
-
-
-@health_router.get("/health/ready", summary="就绪探针")
-async def readiness_probe(request: Request):
-    """Kubernetes 就绪探针"""
+async def _check_readiness(request: Request) -> dict[str, str]:
+    """Verify critical dependencies for readiness probe."""
     try:
-        # 检查关键依赖
         db_status = await check_database(request)
         redis_status = await check_redis(request)
-
         if db_status.status == "healthy" and redis_status.status == "healthy":
             return {"status": "ready"}
         return {"status": "not_ready", "reason": "依赖组件异常"}
     except Exception as e:
         return {"status": "not_ready", "reason": str(e)}
+
+
+@health_router.get("/health", response_model=HealthResponse, summary="健康检查")
+async def health_check(request: Request) -> HealthResponse:
+    """Check application and dependency health."""
+
+    return await _build_health_response(request)
+
+
+@health_router.get("/health/live", summary="存活探针")
+async def liveness_probe():
+    """Kubernetes liveness probe."""
+
+    return {"status": "alive"}
+
+
+@health_router.get("/health/ready", summary="就绪探针")
+async def readiness_probe(request: Request):
+    """Kubernetes readiness probe."""
+
+    return await _check_readiness(request)

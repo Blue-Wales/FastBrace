@@ -5,7 +5,7 @@
 @File    : file.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 文件仓储接口
+@Desc    : File attachment repository protocol interface
 """
 
 from typing import Protocol
@@ -15,59 +15,60 @@ from domain.value_object.file_vo import FileVO
 
 
 class IFileRepository(IBaseRepository, Protocol):
-    """统一文件资源关联的持久化契约。
+    """Persistence contract for file resource associations.
 
-    文件通过 `master_id + file_type` 关联业务实体。仓储只维护数据库关联，
-    不上传或删除对象存储中的实体文件。
+    Files are linked to domain entities via `master_id + file_type`. This
+    repository only manages database associations and does not upload or delete
+    objects in object storage.
     """
 
     async def save(self, file_vo_list: list[dict]) -> None:
-        """批量保存已转换为持久化映射的文件关联。
+        """Bulk save file associations already converted to persistence mappings.
 
         Args:
-            file_vo_list: 可直接写入文件模型的字段映射列表。
+            file_vo_list: List of column mappings ready to insert into the file model.
 
         Notes:
-            调用方应先为每个资源填充 `master_id` 和 `file_type`。
+            Callers should populate `master_id` and `file_type` on each entry beforehand.
         """
         ...
 
     async def get(self, master_id: int, file_types: list[int] | None = None) -> list[FileVO]:
-        """查询单个业务实体关联的文件。
+        """Query files associated with a single domain entity.
 
         Args:
-            master_id: 业务实体 ID。
-            file_types: 可选的文件类型过滤列表。
+            master_id: Domain entity ID.
+            file_types: Optional list of file types to filter by.
 
         Returns:
-            匹配的文件值对象列表。
+            List of matching file value objects.
         """
         ...
 
     async def get_multiple(
         self, master_ids: list[int], file_types: list[int] | None = None
     ) -> list[FileVO]:
-        """批量查询多个业务实体关联的文件。
+        """Batch query files associated with multiple domain entities.
 
         Args:
-            master_ids: 业务实体 ID 列表。
-            file_types: 可选的文件类型过滤列表。
+            master_ids: List of domain entity IDs.
+            file_types: Optional list of file types to filter by.
 
         Returns:
-            所有匹配的文件值对象，调用方可按 `master_id` 分组。
+            All matching file value objects; callers may group them by `master_id`.
         """
         ...
 
     async def delete(self, pair_list: list[dict]) -> int:
-        """批量删除指定业务实体和文件类型的关联。
+        """Batch delete file associations for specified entity and file type pairs.
 
         Args:
-            pair_list: 包含 `master_id` 和 `file_type` 的映射列表。
+            pair_list: List of mappings containing `master_id` and `file_type`.
 
         Returns:
-            被删除的数据库记录数；列表为空时返回 `0`。
+            Number of deleted database records; returns `0` if the list is empty.
 
         Notes:
-            该操作不删除对象存储文件。
+            This operation does not delete files from object storage.
         """
         ...

@@ -2,28 +2,25 @@
 
 FastBrace 定时任务系统基于 **Celery Beat + RedBeat** 构建，支持通过装饰器声明调度规则，任务自动发现并注册到 Redis，实现分布式环境下的可靠定时调度。
 
-
-
 ## 设计思想
-
-
 
 ### 为什么选择 RedBeat？
 
 传统 Celery Beat 使用文件存储调度状态，不支持多实例部署。RedBeat 将调度状态存储在 Redis 中，天然支持：
+
 - 多 Worker 节点部署，只有一个 Beat 实例活跃
 - 任务调度状态持久化，重启不丢失
 - 动态添加/修改/禁用任务
 
 ## 核心代码位置
 
-| 文件 | 职责 |
-|------|------|
-| `infrastructure/cron/celery_beat.py` | Celery Beat 创建与启动 |
+| 文件                                      | 职责                             |
+| ----------------------------------------- | -------------------------------- |
+| `infrastructure/cron/celery_beat.py`      | Celery Beat 创建与启动           |
 | `infrastructure/cron/cron_task_config.py` | 任务配置模型 `RedBeatTaskConfig` |
-| `infrastructure/cron/task_loader.py` | 任务自动发现与注册 `TaskManager` |
-| `entrance/cron_job.py` | 定时任务启动入口 |
-| `main.py` | CLI 命令 `server cron_jobs` |
+| `infrastructure/cron/task_loader.py`      | 任务自动发现与注册 `TaskManager` |
+| `entrance/cron_job.py`                    | 定时任务启动入口                 |
+| `main.py`                                 | CLI 命令 `server cron_jobs`      |
 
 ## 配置
 
@@ -95,12 +92,12 @@ def health_check():
 
 常用调度规则示例：
 
-| 规则 | 含义 |
-|------|------|
-| `minute="0", hour="2"` | 每天凌晨 2:00 |
-| `minute="*/30"` | 每 30 分钟 |
+| 规则                                      | 含义            |
+| ----------------------------------------- | --------------- |
+| `minute="0", hour="2"`                    | 每天凌晨 2:00   |
+| `minute="*/30"`                           | 每 30 分钟      |
 | `minute="0", hour="9", day_of_week="1-5"` | 工作日每天 9:00 |
-| `minute="0", hour="0", day_of_month="1"` | 每月 1 号 0:00 |
+| `minute="0", hour="0", day_of_month="1"`  | 每月 1 号 0:00  |
 
 ### 第三步：配置扫描路径
 
@@ -125,10 +122,11 @@ celery -A cron_job worker --loglevel=info
 ```
 
 启动流程：
+
 1. `start_cron_job()` 初始化日志和模块加载
-2. `create_celery_beat()` 创建 Celery 应用
-3. `TaskManager.register_tasks()` 扫描并注册所有任务到 RedBeat（Redis）
-4. `celery_app.Beat().run()` 启动调度循环
+1. `create_celery_beat()` 创建 Celery 应用
+1. `TaskManager.register_tasks()` 扫描并注册所有任务到 RedBeat（Redis）
+1. `celery_app.Beat().run()` 启动调度循环
 
 ## 任务自动发现机制
 
@@ -148,9 +146,9 @@ class TaskManager:
 
 ## 常见问题
 
-| 问题 | 原因 | 解决方案 |
-|------|------|----------|
-| 任务未执行 | Worker 未启动 | 另开终端启动 `celery worker` |
+| 问题         | 原因           | 解决方案                          |
+| ------------ | -------------- | --------------------------------- |
+| 任务未执行   | Worker 未启动  | 另开终端启动 `celery worker`      |
 | 任务重复执行 | 多个 Beat 实例 | 确保只有一个 `cron_jobs` 进程运行 |
-| 调度不生效 | Redis 连接失败 | 检查 Redis 服务和配置 |
-| 任务丢失 | Redis 数据清除 | 重启 `cron_jobs` 自动重新注册 |
+| 调度不生效   | Redis 连接失败 | 检查 Redis 服务和配置             |
+| 任务丢失     | Redis 数据清除 | 重启 `cron_jobs` 自动重新注册     |

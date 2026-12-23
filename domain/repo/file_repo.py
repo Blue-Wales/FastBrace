@@ -5,7 +5,7 @@
 @File    : file_repo.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 文件仓储实现
+@Desc    : File repository implementation
 """
 
 from sqlalchemy import tuple_
@@ -19,14 +19,14 @@ from infrastructure.models.file import File
 
 @repository_factory.autowire("file_repo", scope=BeanScope.PROTOTYPE.value)
 class FileRepository(BaseRepository):
-    """基于 SQLAlchemy 批量映射能力的文件仓储实现。"""
+    """SQLAlchemy-based file repository implementation using bulk mappings."""
 
     async def save(self, file_vo_list):
-        """使用 bulk mappings 批量写入文件关系。"""
+        """Bulk insert file associations using SQLAlchemy bulk_insert_mappings."""
         return self.db.bulk_insert_mappings(File, file_vo_list)
 
     async def get(self, master_id: int, file_types: list[int] | None = None):
-        """组合主对象与可选文件类型条件查询。"""
+        """Query file associations by master entity ID and optional file types."""
         q = self.db.query(File).filter(File.master_id == master_id)
         if file_types:
             q = q.filter(File.file_type.in_(file_types))
@@ -34,7 +34,7 @@ class FileRepository(BaseRepository):
         return [self._to_entity(file_obj, FileVO) for file_obj in file_objs]
 
     async def get_multiple(self, master_ids: list[int], file_types: list[int] | None = None):
-        """批量查询多个主对象的文件关系。"""
+        """Batch query file associations for multiple master entity IDs."""
         q = self.db.query(File).filter(File.master_id.in_(master_ids))
         if file_types:
             q = q.filter(File.file_type.in_(file_types))
@@ -42,7 +42,7 @@ class FileRepository(BaseRepository):
         return [self._to_entity(file_obj, FileVO) for file_obj in file_objs]
 
     async def delete(self, pair_list: list[dict]):
-        """使用复合 IN 条件批量删除文件关系。"""
+        """Batch delete file associations matching composite (master_id, file_type) pairs."""
         pairs = []
         for pair in pair_list:
             pairs.append((pair["master_id"], pair["file_type"]))

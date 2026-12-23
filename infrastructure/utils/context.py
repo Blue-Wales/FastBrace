@@ -21,11 +21,12 @@ _access_token_context_var: ContextVar[str | None] = ContextVar(
 
 
 async def load_current_user_context(request: Request) -> None:
-    """将当前请求的用户信息与访问令牌写入上下文变量，供应用服务层读取。
+    """Store the current request's user info and access token in context vars for the application layer.
 
-    必须声明为异步函数：FastAPI 会将同步依赖放入线程池执行，
-    线程池内的 ContextVar 修改不会回传到请求所在的异步任务上下文，
-    会导致应用层读取不到当前用户与角色信息。
+    Must be declared async: FastAPI runs synchronous dependencies in a thread pool,
+    and ContextVar mutations inside a worker thread do not propagate back to the
+    request's async task context, causing the application layer to miss the current
+    user and role information.
     """
     _current_user_context_var.set(getattr(request.state, "user_info", None))
     auth_header = request.headers.get("Authorization", "")
@@ -34,7 +35,7 @@ async def load_current_user_context(request: Request) -> None:
 
 
 def get_current_token() -> str | None:
-    """获取当前请求的访问令牌。"""
+    """Get the access token for the current request."""
     return _access_token_context_var.get()
 
 
@@ -43,23 +44,21 @@ def set_user_context(
     user_info: dict[str, Any] | None,
     is_authenticated: bool = False,
 ) -> None:
-    """
-    设置用户上下文到request.state
+    """Set user context on request.state.
 
-    :param request: FastAPI请求对象
-    :param user_info: 用户信息字典
-    :param is_authenticated: 是否已认证
+    :param request: FastAPI request object
+    :param user_info: User information dictionary
+    :param is_authenticated: Whether the user is authenticated
     """
     request.state.user_info = user_info
     request.state.is_authenticated = is_authenticated
 
 
 def get_current_user(request: Request | None = None) -> dict[str, Any] | None:
-    """
-    获取当前用户信息
+    """Get the current user information.
 
-    :param request: FastAPI请求对象，如果为None则尝试从当前请求获取
-    :return: 用户信息字典，如果未认证则返回None
+    :param request: FastAPI request object; if None, reads from the current context var
+    :return: User information dictionary, or None if unauthenticated
     """
     if request is None:
         return _current_user_context_var.get()
@@ -68,11 +67,10 @@ def get_current_user(request: Request | None = None) -> dict[str, Any] | None:
 
 
 def get_current_user_id(request: Request | None = None) -> int | None:
-    """
-    获取当前用户ID
+    """Get the current user ID.
 
-    :param request: FastAPI请求对象
-    :return: 用户ID，如果未认证则返回None
+    :param request: FastAPI request object
+    :return: User ID, or None if unauthenticated
     """
     user_info = get_current_user(request)
     if user_info:
@@ -82,22 +80,20 @@ def get_current_user_id(request: Request | None = None) -> int | None:
 
 
 def get_current_role_id(request: Request | None = None) -> int | None:
-    """
-    获取当前角色ID
+    """Get the current role ID.
 
-    :param request: FastAPI请求对象
-    :return: 角色ID，如果未认证则返回None
+    :param request: FastAPI request object
+    :return: Role ID, or None if unauthenticated
     """
     user_info = get_current_user(request)
     return user_info.get("role_id") if user_info else None
 
 
 def is_authenticated(request: Request | None = None) -> bool:
-    """
-    检查用户是否已认证
+    """Check whether the user is authenticated.
 
-    :param request: FastAPI请求对象
-    :return: 是否已认证
+    :param request: FastAPI request object
+    :return: True if authenticated, False otherwise
     """
     if request is None:
         return False
@@ -106,11 +102,10 @@ def is_authenticated(request: Request | None = None) -> bool:
 
 
 def get_user_permissions(request: Request | None = None) -> dict[str, list[int]]:
-    """
-    获取用户权限，格式化为Permission表达式需要的格式
+    """Get user permissions formatted for Permission expressions.
 
-    :param request: FastAPI请求对象
-    :return: Dict[str, List[int]]: 权限字典，格式：{"模块名": [级别列表]}
+    :param request: FastAPI request object
+    :return: Permission dict in the format {"module_name": [level_list]}
     """
     user_info = get_current_user(request)
     if not user_info:
@@ -123,7 +118,7 @@ def get_user_permissions(request: Request | None = None) -> dict[str, list[int]]
         if isinstance(perms, list):
             formatted_permissions[module] = perms
         elif isinstance(perms, int):
-            # 如果是单个整数，转换为列表
+            # Convert a single integer into a list
             formatted_permissions[module] = [perms]
         else:
             formatted_permissions[module] = []
@@ -132,13 +127,12 @@ def get_user_permissions(request: Request | None = None) -> dict[str, list[int]]
 
 
 def has_permission(request: Request | None, permission: str, level: int = 1) -> bool:
-    """
-    检查用户是否有指定权限
+    """Check whether the user has the specified permission.
 
-    :param request: FastAPI请求对象
-    :param permission: 权限名称
-    :param level: 权限级别 (1: 只读, 2: 读写)
-    :return: 是否有权限
+    :param request: FastAPI request object
+    :param permission: Permission name
+    :param level: Permission level (1: read-only, 2: read-write)
+    :return: True if permitted, False otherwise
     """
     permissions = get_user_permissions(request)
     user_level = permissions.get(permission, [])
@@ -146,23 +140,21 @@ def has_permission(request: Request | None, permission: str, level: int = 1) -> 
 
 
 def get_username(request: Request | None = None) -> str | None:
-    """
-    获取用户名
+    """Get the current username.
 
-    :param request: FastAPI请求对象
-    :return: 用户名
+    :param request: FastAPI request object
+    :return: Username, or None if unavailable
     """
     user_info = get_current_user(request)
     return user_info.get("user_name") if user_info else None
 
 
 def require_authentication(request: Request) -> dict[str, Any]:
-    """
-    要求用户必须已认证，否则抛出异常
+    """Require the user to be authenticated or raise an exception.
 
-    :param request: FastAPI请求对象
-    :return: 用户信息
-    :raises: HTTPException: 如果用户未认证
+    :param request: FastAPI request object
+    :return: User information dictionary
+    :raises HTTPException: If the user is not authenticated
     """
     user_info = get_current_user(request)
     if not user_info or not is_authenticated(request):
@@ -171,10 +163,9 @@ def require_authentication(request: Request) -> dict[str, Any]:
 
 
 def clear_user_context(request: Request) -> None:
-    """
-    清理用户上下文
+    """Clear user context from request.state.
 
-    :param request: FastAPI请求对象
+    :param request: FastAPI request object
     """
     if hasattr(request.state, "user_info"):
         delattr(request.state, "user_info")
@@ -183,11 +174,10 @@ def clear_user_context(request: Request) -> None:
 
 
 def get_context_info(request: Request) -> dict[str, Any]:
-    """
-    获取当前上下文信息 - 用于调试
+    """Get current context information for debugging.
 
-    :param request: FastAPI请求对象
-    :return: 包含所有上下文信息的字典
+    :param request: FastAPI request object
+    :return: Dictionary containing all context fields
     """
     return {
         "is_authenticated": is_authenticated(request),
@@ -200,10 +190,9 @@ def get_context_info(request: Request) -> dict[str, Any]:
 
 
 def get_current_request() -> Request:
-    """
-    获取当前请求对象的依赖注入函数
+    """Dependency that provides the current request object.
 
-    :return: 当前请求对象
+    :return: Current request object
     """
     def _get_current_request(request: Request) -> Request:
         return request
@@ -212,10 +201,9 @@ def get_current_request() -> Request:
 
 
 def get_current_user_dependency() -> dict[str, Any] | None:
-    """
-    获取当前用户的依赖注入函数
+    """Dependency that provides the current user information.
 
-    :return: 当前用户信息
+    :return: Current user information dictionary
     """
     def _get_current_user(request: Request) -> dict[str, Any] | None:
         return get_current_user(request)
@@ -224,10 +212,9 @@ def get_current_user_dependency() -> dict[str, Any] | None:
 
 
 def get_current_user_id_dependency() -> int | None:
-    """
-    获取当前用户ID的依赖注入函数
+    """Dependency that provides the current user ID.
 
-    :return: 当前用户ID
+    :return: Current user ID
     """
     def _get_current_user_id(request: Request) -> int | None:
         return get_current_user_id(request)
@@ -236,10 +223,9 @@ def get_current_user_id_dependency() -> int | None:
 
 
 def get_current_role_id_dependency() -> int | None:
-    """
-    获取当前角色ID的依赖注入函数
+    """Dependency that provides the current role ID.
 
-    :return: 当前角色ID
+    :return: Current role ID
     """
     def _get_current_role_id(request: Request) -> int | None:
         return get_current_role_id(request)
@@ -248,10 +234,9 @@ def get_current_role_id_dependency() -> int | None:
 
 
 def get_user_permissions_dependency() -> dict[str, list[int]]:
-    """
-    获取用户权限的依赖注入函数
+    """Dependency that provides the current user's permissions.
 
-    :return: 用户权限字典
+    :return: User permissions dictionary
     """
     def _get_user_permissions(request: Request) -> dict[str, list[int]]:
         return get_user_permissions(request)
@@ -260,11 +245,10 @@ def get_user_permissions_dependency() -> dict[str, list[int]]:
 
 
 def require_authentication_dependency() -> dict[str, Any]:
-    """
-    要求用户认证的依赖注入函数
+    """Dependency that enforces user authentication.
 
-    :return: 用户信息
-    :raises: HTTPException: 如果用户未认证
+    :return: User information dictionary
+    :raises HTTPException: If the user is not authenticated
     """
     def _require_authentication(request: Request) -> dict[str, Any]:
         return require_authentication(request)
@@ -273,10 +257,9 @@ def require_authentication_dependency() -> dict[str, Any]:
 
 
 def is_authenticated_dependency() -> bool:
-    """
-    检查用户是否已认证的依赖注入函数
+    """Dependency that checks whether the user is authenticated.
 
-    :return: 是否已认证
+    :return: True if authenticated, False otherwise
     """
     def _is_authenticated(request: Request) -> bool:
         return is_authenticated(request)

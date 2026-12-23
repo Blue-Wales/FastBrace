@@ -5,14 +5,14 @@
 @File    : common_response.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 通用响应体模型
+@Desc    : Common response body models
 """
 
 from pydantic import BaseModel, Field
 
 
 class FileResponse(BaseModel):
-    """文件信息响应体"""
+    """File metadata response body."""
 
     file_name: str = Field(title="文件名称")
     file_path: str = Field(title="文件路径")
@@ -20,7 +20,7 @@ class FileResponse(BaseModel):
 
 
 class LabelTypeResponse(BaseModel):
-    """标签类型响应体"""
+    """Label type response body."""
 
     code: int = Field(title="标签类型编码")
     name: str = Field(title="标签类型名称")

@@ -1,7 +1,5 @@
 # 工程化工具
 
-
-
 ## 工程化工具链
 
 | 工具           | 作用                                    | 配置位置                     |
@@ -17,8 +15,6 @@
 | Makefile       | 一键执行脚本入口（lint、test、docs 等） | `Makefile`                   |
 | Docker/Compose | 容器化部署                              | `deploy/`                    |
 | GitHub Actions | CI/CD 流水线                            | `.github/workflows/`         |
-
-
 
 ## 一键命令
 
@@ -46,7 +42,4 @@ uv run pre-commit install
 make pre-commit
 ```
 
-
-
 `make lint-fix` 会自动执行 Ruff 静态修复、分层文件头日期更新和 Markdown 格式化。无法自动修复的规则仍需按命令输出手动调整。
-

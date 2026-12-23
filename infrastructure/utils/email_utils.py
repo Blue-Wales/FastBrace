@@ -21,16 +21,16 @@ from infrastructure.utils.retry_utils import retry, when_exceptions_type
 
 
 class EmailSender:
-    """邮件发送器"""
+    """Email sender utility."""
 
     @retry(
         retry_when=when_exceptions_type(
             (
-                ConnectionError,  # 连接错误
-                TimeoutError,  # 超时错误
-                OSError,  # 操作系统错误（包括网络）
-                smtplib.SMTPConnectError,  # SMTP连接错误
-                smtplib.SMTPServerDisconnected,  # SMTP服务器断开
+                ConnectionError,  # Connection error
+                TimeoutError,  # Timeout error
+                OSError,  # OS-level error (including network)
+                smtplib.SMTPConnectError,  # SMTP connection error
+                smtplib.SMTPServerDisconnected,  # SMTP server disconnected
             )
         ),
         retry_times=3,
@@ -50,24 +50,24 @@ class EmailSender:
         cc: list[str] | None = None,
         bcc: list[str] | None = None,
     ) -> bool:
-        """发送邮件"""
-        # 创建邮件消息
+        """Send an email with retries."""
+        # Create multipart email message
         msg = MIMEMultipart()
 
-        # 正确设置From头部
+        # Format the From header properly
         msg["From"] = formataddr((app_settings.email.sender_name, app_settings.email.username))
 
-        # 设置收件人和主题
+        # Set recipients and subject
         msg["To"] = ", ".join(to)
         msg["Subject"] = Header(subject, "utf-8")
 
-        # 抄送设置
+        # Set CC and BCC headers
         if cc:
             msg["Cc"] = ", ".join(cc)
         if bcc:
             msg["Bcc"] = ", ".join(bcc)
 
-        # 邮件正文
+        # Attach email body
         content_type = "html" if is_html else "plain"
         msg.attach(MIMEText(body, content_type, "utf-8"))
 
@@ -75,20 +75,20 @@ class EmailSender:
             f"邮件内容: to:{to}, subject:{subject}, body:{body}, "
             f"is_html:{is_html}, cc:{cc}, bcc:{bcc}"
         )
-        # 建立连接
+        # Establish SMTP SSL connection
         with smtplib.SMTP_SSL(
             app_settings.email.smtp_server, app_settings.email.smtp_port, timeout=30
         ) as server:
             server.login(app_settings.email.username, app_settings.email.password)
 
-            # 收件人列表
+            # Build full recipient list
             recipients = to.copy()
             if cc:
                 recipients.extend(cc)
             if bcc:
                 recipients.extend(bcc)
 
-            # 发送邮件
+            # Send email
             server.sendmail(app_settings.email.username, recipients, msg.as_string())
             server.quit()
 
@@ -104,7 +104,7 @@ class EmailSender:
         cc: list[str] | None = None,
         bcc: list[str] | None = None,
     ) -> bool:
-        """发送邮件"""
+        """Send an email."""
         try:
             return self._retrysend_email(to, subject, body, is_html, cc, bcc)
         except Exception as e:

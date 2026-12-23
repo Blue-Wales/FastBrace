@@ -142,13 +142,13 @@ FastBrace file logs use Loguru's `serialize=True` (see `infrastructure/core/log.
 
 Key fields:
 
-| Field | Description |
-|-------|-------------|
-| `record.level.name` | Log level |
-| `record.name` | Source module (logger name) |
-| `record.time.repr` | Log timestamp |
-| `record.extra.request_id` | Request ID |
-| `text` | Human-readable formatted message |
+| Field                     | Description                      |
+| ------------------------- | -------------------------------- |
+| `record.level.name`       | Log level                        |
+| `record.name`             | Source module (logger name)      |
+| `record.time.repr`        | Log timestamp                    |
+| `record.extra.request_id` | Request ID                       |
+| `text`                    | Human-readable formatted message |
 
 ## Key Practices and Caveats
 

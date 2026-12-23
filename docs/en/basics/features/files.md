@@ -11,20 +11,20 @@ FastBrace ships with a file upload module that supports uploading files and reco
 
 ## File Locations
 
-| File | Description |
-|------|------|
-| `api/file.py` | File upload API routes |
-| `application/file_app.py` | File application service layer |
-| `domain/value_object/file_vo.py` | File value object |
-| `domain/repo/file_repo.py` | File repository implementation |
-| `infrastructure/models/file.py` | File database model |
-| `db/create_file_table.sql` | SQL for creating the file table |
+| File                             | Description                     |
+| -------------------------------- | ------------------------------- |
+| `api/file.py`                    | File upload API routes          |
+| `application/file_app.py`        | File application service layer  |
+| `domain/value_object/file_vo.py` | File value object               |
+| `domain/repo/file_repo.py`       | File repository implementation  |
+| `infrastructure/models/file.py`  | File database model             |
+| `db/create_file_table.sql`       | SQL for creating the file table |
 
 ## API Endpoints
 
-| Method | Path | Description |
-|------|------|------|
-| POST | `/file/upload` | Upload a file (authentication required) |
+| Method | Path           | Description                             |
+| ------ | -------------- | --------------------------------------- |
+| POST   | `/file/upload` | Upload a file (authentication required) |
 
 ## Endpoint Details
 

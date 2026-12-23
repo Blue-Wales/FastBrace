@@ -5,7 +5,7 @@
 @File    : base.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 基础响应模型
+@Desc    : Base response model
 """
 
 from typing import Any
@@ -14,6 +14,6 @@ from pydantic import BaseModel, Field
 
 
 class BaseResModel(BaseModel):
-    """基础返回信息模型"""
+    """Base response info model."""
 
     result: Any = Field(title="结果")

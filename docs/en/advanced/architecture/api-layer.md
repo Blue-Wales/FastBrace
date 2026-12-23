@@ -23,8 +23,6 @@ api/
 
 Main purpose: field trimming. Most endpoints can use the request/response models directly; introduce a DTO only when a view needs to be passed across layers explicitly.
 
-
-
 ### request_body
 
 Input models. Constraints are written in `Field` and validated automatically by FastAPI; invalid input returns 422. List endpoints inherit `PageRequest` to gain pagination parameters.
@@ -36,8 +34,6 @@ def validate_password(cls, v: str) -> str:
     """Validate and decrypt the password automatically"""
     return rsa_password_validator(v)
 ```
-
-
 
 ### response_body
 
@@ -52,8 +48,6 @@ class UserItemResponse(BaseModel):
 
 Response bodies can inherit to compose common fields, e.g., `CreateDepartmentResponse(DepartmentInfoResponse)`.
 
-
-
 ### response_model
 
 `response_body` defines the data content; `response_model` defines the full response envelope (code/message/data) and is rendered in the Swagger docs, generated dynamically by `infrastructure/utils/response_model_generator.py`:
@@ -67,8 +61,6 @@ Response bodies can inherit to compose common fields, e.g., `CreateDepartmentRes
 ```
 
 Pagination/list endpoints use `generate_paged_response_model` (total/page/page_size/items/pages) and `generate_list_response_model` (items) respectively.
-
-
 
 ## Router Writing Conventions
 
@@ -93,8 +85,6 @@ async def users_info(user_id: int, db: Session = Depends(get_db)):
     result = await user_app_service.get_user_info(user_repo=user_repo, user_id=user_id)
     return JSONResponse(status_code=HTTP_200_OK, content=result)
 ```
-
-
 
 ## Flow for Adding a New Endpoint
 

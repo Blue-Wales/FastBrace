@@ -12,7 +12,7 @@ Before starting, make sure you have the following two things ready:
 
 - **Node.js 20+ and pnpm**: required for the frontend project.
 
----
+______________________________________________________________________
 
 ## Step 1: Clone and Start shadcn-admin
 
@@ -27,7 +27,7 @@ pnpm dev
 
 Open `http://localhost:5173` in your browser. Seeing the default sign-in page confirms the frontend is running.
 
----
+______________________________________________________________________
 
 ## Step 2: Connect Frontend and Backend
 
@@ -97,21 +97,21 @@ apiClient.interceptors.response.use((response) => {
 > [!TIP]
 > Notice `res.data !== undefined ? res.data : res`: FastBrace's standard business endpoints (such as `/users`) place payloads inside `data`, while auth endpoints (such as `/login`) return `access_token` directly at the top level. This handles both response shapes cleanly.
 
----
+______________________________________________________________________
 
 ## Step 3: Implement Login, Role Switching, and Password Change
 
 Next, call FastBrace's built-in endpoints directly:
 
-| Feature | FastBrace Endpoint | Input / Output |
-| :--- | :--- | :--- |
-| Username & password login | `POST /login` | Send `{ username, password }`, receive `access_token` and `refresh_token` |
-| Get current user profile | `GET /users/me` | Receive nickname, avatar, and all roles assigned to the user |
-| Get active role | `GET /current-role` | Receive the currently active role name and ID |
-| Get menus & permissions | `GET /permissions/user/detailed` | Receive the menu tree and button permissions visible to the active role |
-| Switch active role | `POST /switch-role` | Send `{ role_id }`, receive a new `access_token` for that role |
-| Change own password | `POST /users/me/password` | Send old and new passwords; old sessions are invalidated automatically |
-| Sign out securely | `POST /logout` | Send `{ refresh_token }` so the backend revokes the token |
+| Feature                   | FastBrace Endpoint               | Input / Output                                                            |
+| :------------------------ | :------------------------------- | :------------------------------------------------------------------------ |
+| Username & password login | `POST /login`                    | Send `{ username, password }`, receive `access_token` and `refresh_token` |
+| Get current user profile  | `GET /users/me`                  | Receive nickname, avatar, and all roles assigned to the user              |
+| Get active role           | `GET /current-role`              | Receive the currently active role name and ID                             |
+| Get menus & permissions   | `GET /permissions/user/detailed` | Receive the menu tree and button permissions visible to the active role   |
+| Switch active role        | `POST /switch-role`              | Send `{ role_id }`, receive a new `access_token` for that role            |
+| Change own password       | `POST /users/me/password`        | Send old and new passwords; old sessions are invalidated automatically    |
+| Sign out securely         | `POST /logout`                   | Send `{ refresh_token }` so the backend revokes the token                 |
 
 Create `src/lib/fastbrace-auth.ts` with the following code:
 
@@ -175,17 +175,17 @@ Go to **Settings → Account**, enter your current and new passwords, and submit
 
 ![shadcn-admin account settings and password change](../../assets/shadcn-admin/04-change-password.png)
 
----
+______________________________________________________________________
 
 ## FAQ
 
 1. **Getting 404 or CORS errors on the login endpoint?**
    Check that `server.proxy` in `vite.config.ts` is configured correctly and that the FastBrace backend is running on port `8000`. Remember to restart `pnpm dev` after modifying `vite.config.ts` or `.env.development`.
 
-2. **Login succeeded, but the left sidebar is empty?**
+1. **Login succeeded, but the left sidebar is empty?**
    Most likely the permission initialization script has not been run yet. Go to the FastBrace root directory and run `python scripts/permission_init.py`.
 
-3. **Can the old token still be used after signing out?**
+1. **Can the old token still be used after signing out?**
    No. As long as `POST /logout` is called with `refresh_token`, FastBrace revokes the session on the server side.
 
 ## Next Steps

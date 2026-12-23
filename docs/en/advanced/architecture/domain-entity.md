@@ -2,8 +2,6 @@
 
 This document describes the entity definition, base class capabilities, and writing conventions of `domain/entity/`.
 
-
-
 ## Entity Overview
 
 Entities are domain objects that have an **identity** (ID) and are **mutable**. Criteria:
@@ -12,8 +10,6 @@ Entities are domain objects that have an **identity** (ID) and are **mutable**. 
 - The object has no ID, equality is by value, and it is immutable → Value object (see the [Value Object guide](domain-value-object)).
 
 Entities carry **their own state and behavior**: for example, `UserEntity.add_attachments()` binds attachments. Keeping behavior and data together avoids the anemic domain model.
-
-
 
 ## Entity Base Class
 
@@ -30,24 +26,18 @@ class Entity(BaseModel):
 - `validate_assignment = True`: validates types on attribute assignment;
 - Attachment capabilities: `add_attachments` / `get_file_vo_list` / `get_file_vo_empty_list`, uniformly handling file fields such as avatars and photos, corresponding to the `FileType` enum.
 
-
-
 ## Existing Entities
 
-| File                            | Entity                                          | Description                                                             |
-| ------------------------------- | ----------------------------------------------- | ----------------------------------------------------------------------- |
-| `entity/user.py`                | `UserEntity`                                    | User attributes, role/attachment assembly, admin protection             |
-| `entity/role.py`                | `RoleEntity`                                    | Role attributes, closure tree, pre-delete validation (admin/sub-roles)  |
+| File                            | Entity                                          | Description                                                                                       |
+| ------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `entity/user.py`                | `UserEntity`                                    | User attributes, role/attachment assembly, admin protection                                       |
+| `entity/role.py`                | `RoleEntity`                                    | Role attributes, closure tree, pre-delete validation (admin/sub-roles)                            |
 | `entity/permission_resource.py` | `PermissionTreeNode` / `DetailedPermissionNode` | Permission tree nodes, used by the permission service to assemble coarse/fine-grained permissions |
-
-
 
 ## Writing Conventions
 
 - Inherit from `Entity`; declare fields with `Field(title="...")` and provide `default`/`default_factory` for nullable fields;
 - Class docstrings use a short one-sentence description (e.g., "Role domain entity");
-
-
 
 ## Flow for Adding a New Entity
 

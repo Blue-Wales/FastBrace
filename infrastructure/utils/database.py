@@ -25,12 +25,11 @@ Base = declarative_base()
 
 
 def init_database(db: BaseModel):
-    """
-    初始化异步数据库连接池并创建会话工厂。
+    """Initialize the database connection pool and create the session factory.
 
-    :param db: 包含数据库连接参数的字典，必需包含驱动名称(drivername)、用户名(username)、
-                    密码(password)、主机(host)、端口(port)和数据库名称(database)等键。
-    :return:
+    :param db: Database configuration model containing drivername, username,
+        password, host, port, and database.
+    :return: SQLAlchemy Engine instance
     """
     global session_maker_local
     db_url = URL.create(
@@ -42,26 +41,24 @@ def init_database(db: BaseModel):
         database=db.database,
     )
 
-    # 创建数据库引擎并配置连接池参数
+    # Create database engine and configure connection pool parameters
     engine = create_engine(
         db_url,
-        pool_size=15,  # 连接池基础大小
-        max_overflow=5,  # 允许超过pool_size的最大连接数
-        pool_recycle=3600,  # 连接回收时间（秒）
-        pool_pre_ping=True,  # 连接使用前主动检测有效性
+        pool_size=15,  # Base connection pool size
+        max_overflow=5,  # Max connections allowed beyond pool_size
+        pool_recycle=3600,  # Connection recycle interval (seconds)
+        pool_pre_ping=True,  # Verify connection liveness before checkout
     )
 
     session_factory = sessionmaker(autocommit=False, autoflush=False, bind=engine)
-    # 创建数据库会话工厂并绑定引擎
+    # Create scoped session factory bound to the engine
     session_maker_local = scoped_session(session_factory)
 
     return engine
 
 
 async def get_db():
-    """
-    获取数据库会话。
-    """
+    """Yield a database session."""
     if session_maker_local is None:
         raise RuntimeError("Database not initialized. Call init_database() first.")
     db = session_maker_local()
@@ -86,9 +83,7 @@ async def get_db():
 
 @contextmanager
 def celery_db():
-    """
-    获取数据库会话。
-    """
+    """Yield a database session."""
     if session_maker_local is None:
         raise RuntimeError("Database not initialized. Call init_database() first.")
     db = session_maker_local()

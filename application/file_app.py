@@ -5,7 +5,7 @@
 @File    : file_app.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 文件应用服务
+@Desc    : File application service
 """
 
 from fastapi import UploadFile
@@ -20,10 +20,10 @@ from infrastructure.utils import oss_file_tools
 
 @application_factory.autowire("file_app_service", scope=BeanScope.PROTOTYPE.value)
 class FileApplicationService(BaseApplicationService):
-    """文件相关的应用服务"""
+    """Application service for file operations."""
 
     async def upload_file(self, file_obj: UploadFile, file_type: str):
-        """上传文件到 OSS"""
+        """Upload a file to OSS."""
         file_name = file_obj.filename
         file_size = file_obj.size
         if file_type in FileType.__members__:

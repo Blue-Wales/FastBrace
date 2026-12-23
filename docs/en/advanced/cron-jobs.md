@@ -7,19 +7,20 @@ The FastBrace cron job system is built on **Celery Beat + RedBeat**. Scheduling 
 ### Why RedBeat?
 
 Traditional Celery Beat stores scheduling state in files and does not support multi-instance deployment. RedBeat stores scheduling state in Redis, natively supporting:
+
 - Multi-worker-node deployments with only one active Beat instance
 - Persisted scheduling state that survives restarts
 - Dynamically adding / modifying / disabling tasks
 
 ## Core Code Locations
 
-| File | Responsibility |
-|------|----------------|
-| `infrastructure/cron/celery_beat.py` | Celery Beat creation and startup |
-| `infrastructure/cron/cron_task_config.py` | Task configuration model `RedBeatTaskConfig` |
-| `infrastructure/cron/task_loader.py` | Task auto-discovery and registration `TaskManager` |
-| `entrance/cron_job.py` | Cron job startup entry point |
-| `main.py` | CLI command `server cron_jobs` |
+| File                                      | Responsibility                                     |
+| ----------------------------------------- | -------------------------------------------------- |
+| `infrastructure/cron/celery_beat.py`      | Celery Beat creation and startup                   |
+| `infrastructure/cron/cron_task_config.py` | Task configuration model `RedBeatTaskConfig`       |
+| `infrastructure/cron/task_loader.py`      | Task auto-discovery and registration `TaskManager` |
+| `entrance/cron_job.py`                    | Cron job startup entry point                       |
+| `main.py`                                 | CLI command `server cron_jobs`                     |
 
 ## Configuration
 
@@ -91,12 +92,12 @@ The parameters of `@TaskManager.scheduled()` map exactly to crontab:
 
 Common scheduling rule examples:
 
-| Rule | Meaning |
-|------|---------|
-| `minute="0", hour="2"` | Every day at 2:00 AM |
-| `minute="*/30"` | Every 30 minutes |
-| `minute="0", hour="9", day_of_week="1-5"` | 9:00 AM on weekdays |
-| `minute="0", hour="0", day_of_month="1"` | 0:00 on the 1st of every month |
+| Rule                                      | Meaning                        |
+| ----------------------------------------- | ------------------------------ |
+| `minute="0", hour="2"`                    | Every day at 2:00 AM           |
+| `minute="*/30"`                           | Every 30 minutes               |
+| `minute="0", hour="9", day_of_week="1-5"` | 9:00 AM on weekdays            |
+| `minute="0", hour="0", day_of_month="1"`  | 0:00 on the 1st of every month |
 
 ### Step 3: Configure the Scan Path
 
@@ -121,10 +122,11 @@ celery -A cron_job worker --loglevel=info
 ```
 
 Startup flow:
+
 1. `start_cron_job()` initializes logging and module loading
-2. `create_celery_beat()` creates the Celery app
-3. `TaskManager.register_tasks()` scans and registers all tasks to RedBeat (Redis)
-4. `celery_app.Beat().run()` starts the scheduling loop
+1. `create_celery_beat()` creates the Celery app
+1. `TaskManager.register_tasks()` scans and registers all tasks to RedBeat (Redis)
+1. `celery_app.Beat().run()` starts the scheduling loop
 
 ## Task Auto-Discovery Mechanism
 
@@ -144,9 +146,9 @@ class TaskManager:
 
 ## Common Issues
 
-| Issue | Cause | Solution |
-|-------|-------|----------|
-| Task not executed | Worker not started | Start `celery worker` in another terminal |
-| Task executed multiple times | Multiple Beat instances | Ensure only one `cron_jobs` process is running |
-| Scheduling not taking effect | Redis connection failure | Check the Redis service and configuration |
-| Tasks lost | Redis data cleared | Restart `cron_jobs` to re-register automatically |
+| Issue                        | Cause                    | Solution                                         |
+| ---------------------------- | ------------------------ | ------------------------------------------------ |
+| Task not executed            | Worker not started       | Start `celery worker` in another terminal        |
+| Task executed multiple times | Multiple Beat instances  | Ensure only one `cron_jobs` process is running   |
+| Scheduling not taking effect | Redis connection failure | Check the Redis service and configuration        |
+| Tasks lost                   | Redis data cleared       | Restart `cron_jobs` to re-register automatically |

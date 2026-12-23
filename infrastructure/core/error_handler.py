@@ -5,7 +5,7 @@
 @File    : error_handler.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 框架异常处理
+@Desc    : Framework exception hierarchy and handlers
 """
 
 from fastapi import FastAPI
@@ -15,12 +15,12 @@ from starlette.responses import JSONResponse
 from infrastructure.core.enum_var import ErrorCode
 
 # =============================================================================
-# 基础异常
+# Base Exception
 # =============================================================================
 
 
-class OrangeCraftException(Exception):
-    """框架异常基类。"""
+class FastBraceException(Exception):
+    """Base exception class for FastBrace."""
 
     def __init__(self, message: str, status_code: int = 500):
         self.message = message
@@ -29,99 +29,99 @@ class OrangeCraftException(Exception):
 
 
 # =============================================================================
-# 应用异常
+# Application Exceptions
 # =============================================================================
 
 
-class GlobalException(OrangeCraftException):
-    """通用应用异常。"""
+class GlobalException(FastBraceException):
+    """General application exception."""
 
     pass
 
 
-class APIRequestError(OrangeCraftException):
-    """外部接口请求失败。"""
+class APIRequestError(FastBraceException):
+    """External API request failure."""
 
     pass
 
 
-class UploadFileError(OrangeCraftException):
-    """文件上传失败。"""
+class UploadFileError(FastBraceException):
+    """File upload failure."""
 
     pass
 
 
 # =============================================================================
-# 资源异常
+# Resource Exceptions
 # =============================================================================
 
 
-class NotFoundError(OrangeCraftException):
-    """请求的资源不存在。"""
+class NotFoundError(FastBraceException):
+    """Requested resource not found."""
 
     def __init__(self, message: str, status_code: int = 404):
         super().__init__(message, status_code)
 
 
-class DeleteError(OrangeCraftException):
-    """资源删除失败。"""
+class DeleteError(FastBraceException):
+    """Resource deletion failure."""
 
     pass
 
 
-class DuplicateEntryError(OrangeCraftException):
-    """数据重复。"""
+class DuplicateEntryError(FastBraceException):
+    """Duplicate entry conflict."""
 
     pass
 
 
 # =============================================================================
-# 认证与授权异常
+# Authentication & Authorization Exceptions
 # =============================================================================
 
 
-class AuthorizationError(OrangeCraftException):
-    """认证或授权失败。"""
+class AuthorizationError(FastBraceException):
+    """Authentication or authorization failure."""
 
     pass
 
 
-class PermissionDeniedError(OrangeCraftException):
-    """权限不足。"""
+class PermissionDeniedError(FastBraceException):
+    """Insufficient permissions."""
 
     def __init__(self, message: str, status_code: int = 403):
         super().__init__(message, status_code)
 
 
 # =============================================================================
-# 校验异常
+# Validation & State Exceptions
 # =============================================================================
 
 
-class InvalidInputError(OrangeCraftException):
-    """输入数据无效。"""
+class InvalidInputError(FastBraceException):
+    """Invalid input data."""
 
     pass
 
 
-class StatusError(OrangeCraftException):
-    """状态流转无效。"""
+class StatusError(FastBraceException):
+    """Invalid state transition."""
 
     pass
 
 
-class NotAllowedOperation(OrangeCraftException):
-    """不允许执行该操作。"""
+class NotAllowedOperation(FastBraceException):
+    """Operation not allowed."""
 
     pass
 
 
 # =============================================================================
-# 异常处理器
+# Exception Handlers
 # =============================================================================
 
 
-async def global_exception_handler(request: Request, exc: OrangeCraftException):
+async def global_exception_handler(request: Request, exc: FastBraceException):
     return JSONResponse(
         status_code=200,
         content={
@@ -243,7 +243,7 @@ async def not_allowed_operation_exception_handler(request: Request, exc: NotAllo
 
 
 def init_error_handler(app: FastAPI):
-    """向 FastAPI 应用注册全部异常处理器。"""
+    """Register all exception handlers on the FastAPI app."""
     app.add_exception_handler(GlobalException, global_exception_handler)
     app.add_exception_handler(UploadFileError, upload_file_exception_handler)
     app.add_exception_handler(APIRequestError, api_request_exception_handler)

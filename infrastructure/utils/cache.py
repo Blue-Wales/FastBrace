@@ -18,9 +18,9 @@ from infrastructure.core.settings import RedisDB, app_settings
 
 redis_db = None
 
-# Redis 连接超时配置（秒）
-# socket_connect_timeout: 建立 TCP 连接的最长等待时间
-# socket_timeout:         已建立连接上发送/接收指令的最长等待时间
+# Redis connection timeout configuration (seconds)
+# socket_connect_timeout: max wait time to establish TCP connection
+# socket_timeout:         max wait time for send/receive on an established connection
 _SOCKET_CONNECT_TIMEOUT = float(os.getenv("REDIS_SOCKET_CONNECT_TIMEOUT", "1"))
 _SOCKET_TIMEOUT = float(os.getenv("REDIS_SOCKET_TIMEOUT", "2"))
 _MAX_CONNECTIONS = int(os.getenv("REDIS_MAX_CONNECTIONS", "50"))
@@ -51,7 +51,7 @@ def get_redis_connection(db_pool):
     try:
         yield client
     finally:
-        # 将连接归还到连接池，而不是关闭底层 socket
+        # Return connection to the pool instead of closing the underlying socket
         client.close()
 
 

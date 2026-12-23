@@ -1,7 +1,7 @@
 """
 @Author  : lt
 @Date    : 2025-06-23
-@Desc    : 事件处理器
+@Desc    : Event handlers package
 """
 
 from .email_send_handler import EmailSendEventHandler

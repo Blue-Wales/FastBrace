@@ -13,9 +13,9 @@ from infrastructure.utils.request_utils import get_client_info, get_client_ip
 
 
 def get_client_ip_dependency(request: Request) -> str:
-    """依赖注入：获取客户端IP
+    """Dependency injection helper to retrieve the client IP address.
 
-    使用方式:
+    Usage:
     @app.get("/api/test")
     async def test_endpoint(client_ip: str = Depends(get_client_ip_dependency)):
         return {"your_ip": client_ip}
@@ -24,9 +24,9 @@ def get_client_ip_dependency(request: Request) -> str:
 
 
 def get_client_info_dependency(request: Request) -> dict:
-    """依赖注入：获取客户端完整信息
+    """Dependency injection helper to retrieve full client information.
 
-    使用方式:
+    Usage:
     @app.get("/api/info")
     async def info_endpoint(client_info: dict = Depends(get_client_info_dependency)):
         return client_info
@@ -34,6 +34,6 @@ def get_client_info_dependency(request: Request) -> dict:
     return get_client_info(request)
 
 
-# 简化的别名
+# Shorthand aliases
 ClientIP = Depends(get_client_ip_dependency)
 ClientInfo = Depends(get_client_info_dependency)

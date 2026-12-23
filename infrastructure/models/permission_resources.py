@@ -5,7 +5,7 @@
 @File    : permission_resources.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 权限资源模型
+@Desc    : Permission resource ORM model
 """
 
 from sqlalchemy import BIGINT, JSON, Boolean, Column, Integer, String, text
@@ -15,9 +15,7 @@ from infrastructure.utils.database import Base
 
 
 class PermissionResources(Base):
-    """
-    权限资源模型
-    """
+    """Permission resource ORM model."""
 
     __tablename__ = "permission_resources"
 

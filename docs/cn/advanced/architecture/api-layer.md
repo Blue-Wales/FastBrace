@@ -23,8 +23,6 @@ api/
 
 主要用途：字段裁剪。多数接口直接使用 request/response 模型即可，DTO 仅在需要显式跨层传递视图时引入。
 
-
-
 ### request_body
 
 入参模型。约束写在 `Field` 中，由 FastAPI 自动校验，非法入参返回 422。列表接口继承 `PageRequest` 获得分页参数
@@ -36,8 +34,6 @@ def validate_password(cls, v: str) -> str:
     """验证并自动解密密码"""
     return rsa_password_validator(v)
 ```
-
-
 
 ### response_body
 
@@ -52,8 +48,6 @@ class UserItemResponse(BaseModel):
 
 响应体可继承组合公共字段，如 `CreateDepartmentResponse(DepartmentInfoResponse)`。
 
-
-
 ### response_model
 
 `response_body` 定义数据内容，`response_model` 定义完整响应数据结构（code/message/data）并在 Swagger 文档呈现，由 `infrastructure/utils/response_model_generator.py` 动态生成：
@@ -67,8 +61,6 @@ class UserItemResponse(BaseModel):
 ```
 
 分页/列表接口分别使用 `generate_paged_response_model`（total/page/page_size/items/pages）与 `generate_list_response_model`（items）。
-
-
 
 ## 路由编写约定
 
@@ -93,8 +85,6 @@ async def users_info(user_id: int, db: Session = Depends(get_db)):
     result = await user_app_service.get_user_info(user_repo=user_repo, user_id=user_id)
     return JSONResponse(status_code=HTTP_200_OK, content=result)
 ```
-
-
 
 ## 新增接口流程
 

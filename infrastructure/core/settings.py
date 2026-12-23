@@ -5,7 +5,7 @@
 @File    : settings.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : 框架配置管理
+@Desc    : Application settings management
 """
 
 import os
@@ -22,7 +22,7 @@ from pydantic_settings import (
 
 
 class JWTSettings(BaseModel):
-    """JWT 认证配置。"""
+    """JWT authentication settings."""
 
     secret_key: str
     algorithm: str
@@ -31,7 +31,7 @@ class JWTSettings(BaseModel):
 
 
 class RedisDB(BaseModel):
-    """Redis 连接配置。"""
+    """Redis connection settings."""
 
     host: str
     port: int
@@ -39,7 +39,7 @@ class RedisDB(BaseModel):
 
 
 class Database(BaseModel):
-    """数据库连接配置。"""
+    """Database connection settings."""
 
     drivername: str
     host: str
@@ -50,7 +50,7 @@ class Database(BaseModel):
 
 
 class ObjectStorage(BaseModel):
-    """文件上传对象存储配置。"""
+    """Object storage settings for file uploads."""
 
     access_key: str
     secret_key: str
@@ -62,7 +62,7 @@ class ObjectStorage(BaseModel):
 
 
 class RSASettings(BaseModel):
-    """安全通信所需的 RSA 加密配置。"""
+    """RSA encryption settings for secure transport."""
 
     private_key: str
     key_size: int = 2048
@@ -70,7 +70,7 @@ class RSASettings(BaseModel):
 
 
 class LogSettings(BaseModel):
-    """日志配置。"""
+    """Logging settings."""
 
     log_dir: str
     log_name: str
@@ -83,7 +83,7 @@ class LogSettings(BaseModel):
 
 
 class EmailSettings(BaseModel):
-    """邮件服务配置。"""
+    """SMTP email service settings."""
 
     smtp_server: str
     smtp_port: int
@@ -95,7 +95,7 @@ class EmailSettings(BaseModel):
 
 
 class CeleryBeatConfig(BaseModel):
-    """Celery Beat 调度器配置。"""
+    """Celery Beat scheduler settings."""
 
     scheduler: str
     beat_max_loop_interval: int
@@ -105,7 +105,7 @@ class CeleryBeatConfig(BaseModel):
 
 
 class CeleryConfig(BaseModel):
-    """Celery 任务队列配置。"""
+    """Celery task queue settings."""
 
     broker_url: str = "redis://:{redis_password}@{redis_host}:{redis_port}/2"
     result_backend: str = "redis://:{redis_password}@{redis_host}:{redis_port}/3"
@@ -127,23 +127,23 @@ class CeleryConfig(BaseModel):
 
 
 class EventBusSettings(BaseModel):
-    """领域事件总线配置。"""
+    """Domain event bus settings."""
 
     local_transport_type: str = "memory"
     cross_domain_transport_type: str = "celery"
-    name: str = "vben-fastapi-framework"
+    name: str = "FastBrace"
     enable_event_store: bool = False
     local_event_bus_concurrency: int = Field(default=0, ge=0)
     cross_domain_event_bus_concurrency: int = Field(default=0, ge=0)
 
 
 # ============================================================
-# 短信配置
+# SMS Configuration
 # ============================================================
 
 
 class SMS(RootModel[dict[int | str, Any]]):
-    """短信服务配置，支持供应商自定义字段。"""
+    """SMS provider settings supporting custom keys."""
 
     def __getitem__(self, key: Any) -> Any:
         if key in self.root:
@@ -160,7 +160,7 @@ class SMS(RootModel[dict[int | str, Any]]):
 
 
 class SMSCode(BaseModel):
-    """短信模板编码配置。"""
+    """SMS template code settings."""
 
     default: str = ""
     verification: str = ""
@@ -169,18 +169,18 @@ class SMSCode(BaseModel):
 
 
 class SMSErrCodes(RootModel[dict[str, str]]):
-    """短信错误码映射。"""
+    """SMS error code mapping."""
 
     pass
 
 
 # ============================================================
-# 应用配置
+# Application Configuration
 # ============================================================
 
 
 class AppSettings(BaseSettings):
-    """从 YAML 文件加载的主应用配置。"""
+    """Main application settings loaded from YAML files and environment variables."""
 
     login_url: str
 
@@ -197,6 +197,8 @@ class AppSettings(BaseSettings):
     cron_log: LogSettings
 
     exclude_path: list[str]
+
+    cors_origins: list[str] = Field(default_factory=lambda: ["*"])
 
     object_storage: ObjectStorage
 
@@ -235,15 +237,24 @@ class AppSettings(BaseSettings):
         dotenv_settings: PydanticBaseSettingsSource,
         file_secret_settings: PydanticBaseSettingsSource,
     ) -> tuple[PydanticBaseSettingsSource, ...]:
-        """优先使用环境变量覆盖 YAML 配置，便于生产环境注入敏感信息。"""
-        return (
-            env_settings,
-            YamlConfigSettingsSource(settings_cls),
-        )
+        """Customize settings source precedence: env vars > optional settings.local.yaml > settings.{env}.yaml."""
+        config_dir = Path(__file__).parents[1] / "config"
+        local_yaml = config_dir / "settings.local.yaml"
+        sources: list[PydanticBaseSettingsSource] = [env_settings]
+        if local_yaml.is_file():
+            sources.append(
+                YamlConfigSettingsSource(
+                    settings_cls,
+                    yaml_file=local_yaml,
+                    yaml_file_encoding="utf-8",
+                )
+            )
+        sources.append(YamlConfigSettingsSource(settings_cls))
+        return tuple(sources)
 
     @model_validator(mode="after")
     def validate_celery_config(self):
-        """将 Redis 连接信息填充到 Celery 地址模板。"""
+        """Interpolate Redis credentials into Celery broker and backend URLs."""
         self.celery.broker_url = self.celery.broker_url.format(
             redis_password=self.redis_db.password,
             redis_host=self.redis_db.host,
