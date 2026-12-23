@@ -15,6 +15,23 @@
 1. 已确认 Python 与依赖版本符合[环境要求](/intro/getting-started#%E7%8E%AF%E5%A2%83%E8%A6%81%E6%B1%82)
 1. 已检索现有 Issue，避免重复提交
 
+## 联系作者
+
+如需一对一沟通、技术交流、加入交流群或咨询企业定制合作，欢迎扫码添加作者微信或 QQ：
+
+<div class="author-contact-grid">
+  <div class="author-contact-card">
+    <img src="/author-wechat.jpg" alt="作者微信二维码" loading="lazy" />
+    <div class="author-contact-title">微信</div>
+    <div class="author-contact-desc">扫码添加作者微信</div>
+  </div>
+  <div class="author-contact-card">
+    <img src="/QQ.jpg" alt="作者 QQ 二维码" loading="lazy" />
+    <div class="author-contact-title">QQ</div>
+    <div class="author-contact-desc">扫码添加作者 QQ</div>
+  </div>
+</div>
+
 ## 贡献者
 
 感谢所有为 FastBrace 做出贡献的开发者。欢迎通过提交 Issue、Pull Request 或完善文档参与共建。

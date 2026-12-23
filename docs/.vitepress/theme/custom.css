@@ -61,6 +61,60 @@
   transform: scale(1.1);
 }
 
+/* ========== Author Contact Cards ========== */
+.author-contact-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 260px));
+  gap: 20px;
+  margin: 20px 0 24px;
+}
+
+.author-contact-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 18px 16px 16px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 12px;
+  background-color: var(--vp-c-bg-soft);
+  text-align: center;
+  transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.author-contact-card:hover {
+  border-color: var(--vp-c-brand-1);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
+}
+
+.dark .author-contact-card:hover {
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+}
+
+.author-contact-card img {
+  width: 200px;
+  height: 220px;
+  object-fit: contain;
+  border-radius: 8px;
+  background-color: #ffffff;
+  padding: 8px;
+  margin: 0 0 12px !important;
+}
+
+.author-contact-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--vp-c-text-1);
+  margin: 0 0 4px;
+}
+
+.author-contact-desc {
+  font-size: 13px;
+  color: var(--vp-c-text-2);
+  margin: 0;
+  line-height: 1.5;
+}
+
 /* ========== Responsive Adjustments ========== */
 @media (max-width: 768px) {
   .VPHero .image-src {

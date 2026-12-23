@@ -8,13 +8,22 @@ FastBrace is an open-source project released under the **MIT License**. If it sa
 - **Join the community**: Share your frontend integrations, architecture questions, or feature ideas in [GitHub Discussions](https://github.com/Blue-Wales/FastBrace/discussions).
 - **Contribute**: Bug reports, documentation improvements, and pull requests are always welcome — see [CONTRIBUTING.md](https://github.com/Blue-Wales/FastBrace/blob/main/CONTRIBUTING.md).
 
-## Direct Sponsorship & Inquiries
+## Contact the Author
 
-For international sponsorship, commercial support, or partnership inquiries, please open a thread in [GitHub Discussions](https://github.com/Blue-Wales/FastBrace/discussions) or reach out via [GitHub Issues](https://github.com/Blue-Wales/FastBrace/issues).
+For international sponsorship, commercial support, or partnership inquiries, you can open a thread in [GitHub Discussions](https://github.com/Blue-Wales/FastBrace/discussions), reach out via [GitHub Issues](https://github.com/Blue-Wales/FastBrace/issues), or scan the QR codes below to connect with the author directly on Facebook or Reddit:
 
-For WeChat users, you can also scan the QR code below to connect with the author directly:
-
-![Author WeChat QR code](/author.jpg)
+<div class="author-contact-grid">
+  <div class="author-contact-card">
+    <img src="/facebook.png" alt="Author Facebook QR code" loading="lazy" />
+    <div class="author-contact-title">Facebook</div>
+    <div class="author-contact-desc">Scan to connect with the author on Facebook</div>
+  </div>
+  <div class="author-contact-card">
+    <img src="/reddit.png" alt="Author Reddit QR code" loading="lazy" />
+    <div class="author-contact-title">Reddit</div>
+    <div class="author-contact-desc">Scan to connect with the author on Reddit</div>
+  </div>
+</div>
 
 ## How Sponsorship Is Used
 
