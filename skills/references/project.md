@@ -52,8 +52,8 @@ FastBrace/
 ├── db/                           # 建表SQL文件
 ├── event_handlers/               # 事件处理器
 ├── tests/                        # 测试目录
-├── README.md                     # 中文开源说明
-├── README.en.md                  # 英文开源说明
+├── README.md                     # 英文开源说明（默认）
+├── README.zh-CN.md               # 中文开源说明
 ├── pyproject.toml                # 依赖、构建、lint和测试配置
 └── Makefile                      # 工程质量脚本入口
 ```

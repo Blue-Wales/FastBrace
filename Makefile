@@ -1,7 +1,7 @@
 # Engineering quality and documentation site targets
 PYTHON_TARGETS := api application domain entrance event_handlers infrastructure main.py tests scripts/check_layer_style.py
-# Exclude root README.md to preserve its concise Chinese layout
-DOC_TARGETS := $(shell find README.en.md CONTRIBUTING.md SECURITY.md CODE_OF_CONDUCT.md docs agent-docs -not -path '*/node_modules/*' -name '*.md' -type f 2>/dev/null) $(wildcard 模块开发指南.md 需求迭代.md) skills/SKILL.md $(wildcard skills/references/*.md) .agents/skills/SKILL.md $(wildcard .agents/skills/references/*.md)
+# Include bilingual README files and documentation targets
+DOC_TARGETS := $(shell find README.md README.zh-CN.md CONTRIBUTING.md SECURITY.md CODE_OF_CONDUCT.md docs agent-docs -not -path '*/node_modules/*' -name '*.md' -type f 2>/dev/null) $(wildcard 模块开发指南.md 需求迭代.md) skills/SKILL.md $(wildcard skills/references/*.md) .agents/skills/SKILL.md $(wildcard .agents/skills/references/*.md)
 
 # Docs commands load nvm via bash
 SHELL := /bin/bash

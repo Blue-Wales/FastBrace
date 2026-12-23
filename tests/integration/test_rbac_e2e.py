@@ -252,7 +252,7 @@ async def test_user_crud_and_local_file_upload(async_client):
     assert edit_resp.status_code == 200
     assert edit_resp.json()["code"] == 200
 
-    # 4. Upload an attachment via local storage provider
+    # 4. Upload an attachment via local storage provider and verify static serving + profile save
     upload_resp = await client.post(
         "/file/upload",
         data={"file_type": FileType.personal_avatar.name},
@@ -265,6 +265,32 @@ async def test_user_crud_and_local_file_upload(async_client):
     assert uploaded_url.startswith("http://test/uploads/")
     saved_files = list(upload_dir.rglob("*.png"))
     assert len(saved_files) == 1
+
+    # Static /uploads route serves uploaded files without requiring Bearer auth
+    static_path = "/uploads/" + uploaded_url.split("/uploads/", 1)[1]
+    static_resp = await client.get(static_path)
+    assert static_resp.status_code == 200
+    assert static_resp.content == b"\x89PNG\r\n\x1a\nfake-png-bytes"
+
+    # Self-service POST /users/me persists avatar & nickname even for admin
+    profile_resp = await client.post(
+        "/users/me",
+        json={
+            "nick_name": "Super Admin",
+            "personal_avatar": [
+                {"file_name": "avatar.png", "file_path": static_path}
+            ],
+        },
+        headers=headers,
+    )
+    assert profile_resp.status_code == 200
+    assert profile_resp.json()["code"] == 200
+
+    me_resp = await client.get("/users/me", headers=headers)
+    assert me_resp.status_code == 200
+    me_data = me_resp.json()["data"]
+    assert me_data["nick_name"] == "Super Admin"
+    assert me_data["personal_avatar"][0]["file_path"] == static_path
 
     # 5. Delete the user
     delete_resp = await client.delete(f"/users/{user_id}", headers=headers)

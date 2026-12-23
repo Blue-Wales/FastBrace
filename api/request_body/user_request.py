@@ -38,6 +38,20 @@ class EditUserRequest(BaseModel):
         return datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8)))
 
 
+class UpdateCurrentUserRequest(BaseModel):
+    """Request body for updating the authenticated user's own profile."""
+
+    nick_name: str | None = Field(title="昵称", default=None)
+    mobile: str | None = Field(title="手机号", default=None)
+    email: str | None = Field(title="邮箱", default=None)
+    gender: int | None = Field(title="性别", default=None, ge=1, le=2)
+    personal_avatar: list[FileRequest] | None = Field(title="个人头像", default=None)
+
+    @computed_field
+    def update_time(self) -> datetime.datetime:
+        return datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8)))
+
+
 class CreateUserRequest(BaseModel):
     """Request body for creating a user."""
 

@@ -11,8 +11,10 @@
 import importlib
 import pkgutil
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import Depends, FastAPI
+from fastapi.staticfiles import StaticFiles
 from loguru import logger
 
 from infrastructure.core.error_handler import init_error_handler
@@ -95,6 +97,11 @@ def create_app(app_settings: AppSettings) -> FastAPI:
     init_middlewares(app)
     init_router(app, app_settings=app_settings)
     install_openapi_examples(app)
+
+    if app_settings.object_storage.provider == "local":
+        local_upload_dir = Path(app_settings.object_storage.local_dir).resolve()
+        local_upload_dir.mkdir(parents=True, exist_ok=True)
+        app.mount("/uploads", StaticFiles(directory=str(local_upload_dir)), name="uploads")
 
     return app
 

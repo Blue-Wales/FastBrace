@@ -29,6 +29,7 @@ from api.request_body.user_request import (
     EditUserStatusRequest,
     GetUserNameListRequest,
     GetUsersRequest,
+    UpdateCurrentUserRequest,
 )
 from api.response_body.json_response import BaseResponseModel
 from api.response_model.user_res_model import (
@@ -151,6 +152,28 @@ async def get_current_user(
         user_repo=user_repo,
         role_repo=role_repo,
         file_repo=file_repo,
+    )
+
+    return JSONResponse(status_code=HTTP_200_OK, content=result)
+
+
+@user_router.post(
+    "/me",
+    summary="更新当前用户个人资料",
+    response_model=generate_response_model(BaseResponseModel, "update_current_user"),
+)
+async def update_current_user(
+    request: UpdateCurrentUserRequest,
+    user_app_service: Annotated[UserAppService, Depends(get_user_app_service)],
+    user_repo: Annotated[IUserRepository, Depends(get_user_repo)],
+    file_repo: Annotated[IFileRepository, Depends(get_file_repo)],
+):
+    """Update the authenticated user's own profile and avatar."""
+
+    result = await user_app_service.update_current_user_profile(
+        user_repo=user_repo,
+        file_repo=file_repo,
+        request_data=request,
     )
 
     return JSONResponse(status_code=HTTP_200_OK, content=result)

@@ -142,33 +142,25 @@ export const getRoleUserListApi = (data: {
 
 After signing in with `admin` / `admin123456`, Vben automatically calls `GET /permissions/user/detailed`, renders the sidebar from FastBrace's menu tree (such as Dashboard, User Management → Accounts / Roles / Departments), and collects button-level permission codes.
 
-![vue-vben-admin dynamic menu rendering](../../assets/vben-admin/01-dynamic-menu.png)
-
-*Image path: `docs/assets/vben-admin/01-dynamic-menu.png` (replace the file with the same name to update).*
+![vue-vben-admin dynamic menu rendering](../../assets/en/vben-admin/01-dynamic-menu.png)
 
 #### 2. Role Hierarchy Tree and Role Creation
 
 Open **User Management → Roles**. The left panel displays the role hierarchy loaded from `GET /role/tree`. Click **Add Child Role** to create a new role (such as "Operations Specialist"), or edit and delete custom roles at any time.
 
-![vue-vben-admin role hierarchy tree](../../assets/vben-admin/02-role-tree.png)
-
-*Image path: `docs/assets/vben-admin/02-role-tree.png` (replace the file with the same name to update).*
+![vue-vben-admin role hierarchy tree](../../assets/en/vben-admin/02-role-tree.png)
 
 #### 3. Configure and Save Role Permissions
 
 Select any role on the left and open the **Permissions** tab to view its module permission switches (View, Operate, Manage). After adjusting selections, click **Save Permissions** (`POST /permissions/role/save`); users with that role see updated menus and actions on their next login.
 
-![vue-vben-admin role permission assignment](../../assets/vben-admin/03-role-permissions.png)
-
-*Image path: `docs/assets/vben-admin/03-role-permissions.png` (replace the file with the same name to update).*
+![vue-vben-admin role permission assignment](../../assets/en/vben-admin/03-role-permissions.png)
 
 #### 4. Assign or Remove Role Members
 
 Switch to the **Members** tab to view all users bound to the selected role. Click **Add Members** to select from candidate users not yet assigned to this role and bind them in batch.
 
-![vue-vben-admin role member management](../../assets/vben-admin/04-role-members.png)
-
-*Image path: `docs/assets/vben-admin/04-role-members.png` (replace the file with the same name to update).*
+![vue-vben-admin role member management](../../assets/en/vben-admin/04-role-members.png)
 
 ______________________________________________________________________
 

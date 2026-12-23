@@ -96,7 +96,7 @@ object_storage:
   # Default: zero-config local filesystem storage
   provider: "local"
   local_dir: "./uploads"
-  object_domain: "http://127.0.0.1:8888/uploads/"
+  object_domain: "/uploads/"
   upload_path: ""
   access_key: ""
   secret_key: ""

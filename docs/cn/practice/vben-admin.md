@@ -142,33 +142,25 @@ export const getRoleUserListApi = (data: {
 
 使用 `admin` / `admin123456` 登录进入系统后，Vben 会自动调用 `GET /permissions/user/detailed`，把 FastBrace 返回的菜单树渲染成左侧导航栏（如「仪表盘」「用户管理 → 账户 / 角色 / 部门」），并自动收集按钮级权限码。
 
-![vue-vben-admin 动态菜单渲染效果](../../assets/vben-admin/01-dynamic-menu.png)
-
-*对应图片路径：`docs/assets/vben-admin/01-dynamic-menu.png`（直接替换同名图片即可生效）*
+![vue-vben-admin 动态菜单渲染效果](../../assets/cn/vben-admin/01-dynamic-menu.png)
 
 #### 2. 角色层级树浏览与新建角色
 
 点击左侧「用户管理 → 角色」，左侧展示从 `GET /role/tree` 加载的角色层级树。点击「新增下级角色」可创建新角色（例如“运营专员”），也可以随时编辑或删除自定义角色。
 
-![vue-vben-admin 角色层级树页面](../../assets/vben-admin/02-role-tree.png)
-
-*对应图片路径：`docs/assets/vben-admin/02-role-tree.png`（直接替换同名图片即可生效）*
+![vue-vben-admin 角色层级树页面](../../assets/cn/vben-admin/02-role-tree.png)
 
 #### 3. 勾选权限并实时保存
 
 在左侧选中任意角色后，右侧「权限配置」页签会自动展示该角色在各个模块下的权限开关（查看、操作、管理）。调整勾选后点击「保存权限配置」，调用 `POST /permissions/role/save` 写入数据库，对应角色用户重新登录后菜单与按钮立刻更新。
 
-![vue-vben-admin 角色权限勾选与保存](../../assets/vben-admin/03-role-permissions.png)
-
-*对应图片路径：`docs/assets/vben-admin/03-role-permissions.png`（直接替换同名图片即可生效）*
+![vue-vben-admin 角色权限勾选与保存](../../assets/cn/vben-admin/03-role-permissions.png)
 
 #### 4. 给角色分配或移除成员
 
 切换到「关联成员」页签，可以查看当前角色下已绑定的所有用户。点击「添加成员」弹窗，FastBrace 会自动筛选出尚未加入该角色的候选用户，勾选提交即可完成批量分配。
 
-![vue-vben-admin 角色成员管理](../../assets/vben-admin/04-role-members.png)
-
-*对应图片路径：`docs/assets/vben-admin/04-role-members.png`（直接替换同名图片即可生效）*
+![vue-vben-admin 角色成员管理](../../assets/cn/vben-admin/04-role-members.png)
 
 ______________________________________________________________________
 

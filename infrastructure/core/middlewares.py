@@ -75,7 +75,13 @@ class JWTAuthMiddleware(BaseHTTPMiddleware):
         "/refresh-token",
     }
 
-    DEFAULT_EXCLUDE_PATH_PREFIXES: ClassVar[set[str]] = {"/docs", "/redoc", "/static", "/health"}
+    DEFAULT_EXCLUDE_PATH_PREFIXES: ClassVar[set[str]] = {
+        "/docs",
+        "/redoc",
+        "/static",
+        "/uploads",
+        "/health",
+    }
 
     def __init__(
         self,

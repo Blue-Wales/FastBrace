@@ -2,7 +2,7 @@
 
 如果你熟悉用 React 写后台管理系统，那么应该了解过 [shadcn-admin](https://github.com/satnaing/shadcn-admin) ， 一款清爽、现代、颜值很高的中后台前端框架
 
-这篇指南会以最核心的 **「登录认证、角色切换与修改密码」** 为例，带你从零跑通整套流程。
+这篇指南会以最核心的 **「登录认证、文件上传与修改密码」** 为例，带你从零跑通整套流程。
 
 ## 前置准备
 
@@ -42,7 +42,7 @@ VITE_API_TIMEOUT=15000
 
 ### 2. 配置 Vite 开发代理
 
-打开 `vite.config.ts`，加一段 `server.proxy`，把前端发往 `/api` 的请求自动转发到本机 8000 端口的 FastBrace：
+打开 `vite.config.ts`，加一段 `server.proxy`，把前端发往 `/api` 和 `/uploads` 的请求自动转发到本机 8000 端口的 FastBrace：
 
 ```ts
 export default defineConfig({
@@ -55,14 +55,18 @@ export default defineConfig({
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api/, ''),
       },
+      '/uploads': {
+        target: 'http://127.0.0.1:8000',
+        changeOrigin: true,
+      },
     },
   },
 })
 ```
 
-### 3.封装Axios 请求实例
+### 3. 封装 Axios 请求实例
 
-创建`src/lib/api-client.ts`文件，并在 `src/lib/api-client.ts` 里复制如下代码：
+创建 `src/lib/api-client.ts` 文件，并在 `src/lib/api-client.ts` 里复制如下代码：
 
 ```ts
 import axios, { AxiosError } from 'axios'
@@ -73,8 +77,11 @@ export const apiClient = axios.create({
   timeout: 15000,
 })
 
-// 1. 每次发请求前，自动带上登录拿到的 Token
+// 1. 每次发请求前，自动带上登录拿到的 Token（上传 FormData 时交由浏览器自动设置 Content-Type）
 apiClient.interceptors.request.use((config) => {
+  if (config.data instanceof FormData) {
+    delete config.headers['Content-Type']
+  }
   const token = useAuthStore.getState().auth.accessToken
   if (token && !config.headers.Authorization) {
     config.headers.Authorization = `Bearer ${token}`
@@ -95,55 +102,58 @@ apiClient.interceptors.response.use((response) => {
 ```
 
 > [!TIP]
-> 注意这里 `res.data !== undefined ? res.data : res` ，FastBrace 的普通业务接口（如 `/users`）把内容放在 `data` 里，而登录接口（如 `/login`）是直接平铺返回 `access_token` 的，这样写两类接口都能顺畅兼容。
+> 注意这里 `res.data !== undefined ? res.data : res` ，FastBrace 的普通业务接口（如 `/users`、`/file/upload`）把内容放在 `data` 里，而登录接口（如 `/login`）是直接平铺返回 `access_token` 的，这样写两类接口都能顺畅兼容。
 
 ______________________________________________________________________
 
-## 第三步：跑通登录、切换角色与修改密码
+## 第三步：跑通登录、文件上传与修改密码
 
 接下来我们直接调用 FastBrace 现成的接口：
 
-| 功能清单         | FastBrace 接口                   | 入参 / 返回                                                         |
-| :--------------- | :------------------------------- | :------------------------------------------------------------------ |
-| 账号密码登录     | `POST /login`                    | 传 `{ username, password }`，获取 `access_token` 和 `refresh_token` |
-| 获取当前用户信息 | `GET /users/me`                  | 拿到昵称、头像、你拥有的所有角色列表                                |
-| 获取当前激活角色 | `GET /current-role`              | 拿到当前正在使用的角色名称与 ID                                     |
-| 获取菜单与权限   | `GET /permissions/user/detailed` | 拿到当前角色能看到的菜单树和按钮权限                                |
-| 一键切换角色     | `POST /switch-role`              | 传 `{ role_id }`，拿到新角色的 `access_token`                       |
-| 修改自己的密码   | `POST /users/me/password`        | 传旧密码与新密码，改完后旧登录态自动失效                            |
-| 安全退出登录     | `POST /logout`                   | 传 `{ refresh_token }`，让后端彻底作废令牌                          |
+| 功能清单           | FastBrace 接口            | 入参 / 返回                                                             |
+| :----------------- | :------------------------ | :---------------------------------------------------------------------- |
+| 账号密码登录       | `POST /login`             | 传 `{ username, password }`，获取 `access_token` 和 `refresh_token`     |
+| 获取当前用户信息   | `GET /users/me`           | 拿到昵称、头像、你拥有的所有角色列表                                    |
+| 上传文件 / 头像    | `POST /file/upload`       | 传 `FormData`（`file` 与 `file_type`），返回 `{ file_name, file_path }` |
+| 更新个人资料与头像 | `POST /users/me`          | 传 `{ nick_name, personal_avatar }`，持久化新头像与昵称                 |
+| 修改自己的密码     | `POST /users/me/password` | 传旧密码与新密码，改完后旧登录态自动失效                                |
+| 安全退出登录       | `POST /logout`            | 传 `{ refresh_token }`，让后端彻底作废令牌                              |
 
-### 
-
-创建 `src/lib/fastbrace-auth.ts` 文件，完善如下代码：
+创建 `src/lib/fastbrace-file.ts` 与 `src/lib/fastbrace-auth.ts`，完善如下核心代码：
 
 ```ts
 import { apiClient } from '@/lib/api-client'
 import { useAuthStore } from '@/stores/auth-store'
 
-// 登录并把两个 Token 存起来
+// 1. 登录并把两个 Token 存起来
 export async function loginWithFastBrace(username: string, password: string) {
   const res = await apiClient.post('/login', { username, password })
   const { auth } = useAuthStore.getState()
   auth.setAccessToken(res.access_token)
   auth.setRefreshToken(res.refresh_token)
-
-  // 紧接着拉取个人信息、当前角色和菜单权限
-  const [user, currentRole, permissions] = await Promise.all([
-    apiClient.get('/users/me'),
-    apiClient.get('/current-role'),
-    apiClient.get('/permissions/user/detailed'),
-  ])
-  return { user, currentRole, permissions }
+  return apiClient.get('/users/me')
 }
 
-// 切换角色：换新 Token 后重新拉取菜单
-export async function switchUserRole(roleId: number) {
-  const res = await apiClient.post('/switch-role', { role_id: roleId })
-  useAuthStore.getState().auth.setAccessToken(res.access_token)
+// 2. 上传文件（支持 personal_avatar / personal_photo / personal_qr_code / markdown_file）
+export async function uploadFileToFastBrace(
+  file: File,
+  fileType = 'personal_avatar',
+  onProgress?: (percent: number) => void
+) {
+  const formData = new FormData()
+  formData.append('file', file)
+  formData.append('file_type', fileType)
+
+  return apiClient.post('/file/upload', formData, {
+    onUploadProgress: (event) => {
+      if (onProgress && event.total) {
+        onProgress(Math.round((event.loaded * 100) / event.total))
+      }
+    },
+  })
 }
 
-// 修改当前用户密码
+// 3. 修改当前用户密码
 export async function changeMyPassword(
   oldPassword: string,
   newPassword: string,
@@ -163,21 +173,19 @@ export async function changeMyPassword(
 
 访问 `/sign-in`，输入默认管理员账号 `admin` 和密码 `admin123456`。点击登录后，可以在浏览器开发者工具的 Network 面板看到 `POST /api/login` 返回 `code: 200`。
 
-![shadcn-admin 登录页对接 FastBrace](../../assets/shadcn-admin/01-login.png)
+![shadcn-admin 登录页对接 FastBrace](../../assets/cn/shadcn-admin/01-login.png)
 
-*对应图片路径：`docs/assets/shadcn-admin/01-login.png`（直接替换同名图片即可生效）*
+#### 2. 头像与通用文件上传
 
-#### 2. 左侧菜单随后端权限动态渲染
+进入「设置 → 个人资料」页面，上传新头像后点击「保存个人资料」（调用 `POST /file/upload` 与 `POST /users/me`），右上角与侧边栏头像会实时刷新；下方通用上传面板还支持切换 4 种 `file_type` 拖拽上传文件、查看进度并直接预览或复制链接。
 
-登录成功后会自动跳转到首页，此时左侧侧边栏的菜单不再是写死的假数据，而是根据 FastBrace 返回的 `/permissions/user/detailed` 动态生成的，左下角也会展示当前登录人的真实昵称和角色。
-
-![shadcn-admin 登录后首页与动态侧边栏](../../assets/shadcn-admin/02-dashboard-menu.png)
+![shadcn-admin 个人资料与文件上传](../../assets/cn/shadcn-admin/02-dashboard-menu.png)
 
 #### 3. 修改当前密码并自动重新登录
 
 进入「设置 → 账户安全」页面，输入旧密码与新密码并提交。FastBrace 修改成功后会自动吊销旧令牌，前端清空本地登录状态并跳回登录页，使用新密码即可重新进入系统。
 
-![shadcn-admin 账户设置与修改密码](../../assets/shadcn-admin/04-change-password.png)
+![shadcn-admin 账户设置与修改密码](../../assets/cn/shadcn-admin/04-change-password.png)
 
 ______________________________________________________________________
 
@@ -186,15 +194,15 @@ ______________________________________________________________________
 1. **登录接口报 404 或跨域错误？**
    检查一下 `vite.config.ts` 的 `server.proxy` 有没有写对，以及 FastBrace 后端是不是真的运行在 `8000` 端口。改完 `vite.config.ts` 或 `.env.development` 后记得重启 `pnpm dev`。
 
-1. **登录成功了，但左侧菜单是空的？**
-   大概率是本地数据库还没跑权限初始化脚本，回到 FastBrace 根目录执行一次 `python scripts/permission_init.py` 即可。
+1. **上传文件时报 422 或提示文件类型不在规定范围内？**
+   确认发送 `FormData` 时没有手动写死 `Content-Type: application/json`，并且传入的 `file_type` 属于 FastBrace 的 `FileType` 枚举值（`personal_avatar`、`personal_photo`、`personal_qr_code`、`markdown_file`）。
 
 1. **点击退出登录后，旧 Token 还能用吗？**
-   不能。只要退出时调用了 `POST /logout` 并传入 `refresh_token`，FastBrace 会在服务端直接吊销会话
+   不能。只要退出时调用了 `POST /logout` 并传入 `refresh_token`，FastBrace 会在服务端直接吊销会话。
 
 ## 下一步
 
-认证和权限基础模块完成后，后续就可以认真打磨业务功能了：
+认证与文件上传基础模块完成后，后续就可以认真打磨业务功能了：
 
 - 想看看 Vue 3 + Ant Design Vue 怎么配合 FastBrace 做**角色和权限树配置**？接着看 [对接 vue-vben-admin](./vben-admin.md)。
 - 想看看 Vue 3 + Element Plus 怎么配合 FastBrace 做**完整的用户增删改查**？接着看 [对接 vue-pure-admin](./pure-admin.md)。

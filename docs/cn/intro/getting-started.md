@@ -6,10 +6,6 @@
 
 Windows / macOS / Linux 均可直接上手体验。
 
-
-
-
-
 ## 环境要求
 
 开始前只需准备两项基础工具：
@@ -17,8 +13,6 @@ Windows / macOS / Linux 均可直接上手体验。
 - **Git**：用于拉取代码
 
 - **[uv](https://docs.astral.sh/uv/)**：现代 Python 依赖与虚拟环境管理工具（自动管理 Python 3.10+，中文安装指南可参考 [uv 中文文档](https://hellowac.github.io/uv-zh-cn/getting-started/installation/)）
-
-  
 
 如尚未安装 `uv`，执行对应系统命令并**重新打开终端**：
 
@@ -32,8 +26,6 @@ powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | ie
 
 输入 `uv --version` 看到版本号即表示安装成功。
 
-
-
 ## 第 1 步：克隆项目并安装依赖
 
 ```bash
@@ -45,8 +37,6 @@ uv sync --all-extras
 ```
 
 > **提示**：使用 `uv run <命令>` 时会自动调用项目内 `.venv`，**Windows / macOS / Linux 均无需手动激活虚拟环境**。
-
-
 
 ## 第 2 步：一键初始化数据库与权限
 
@@ -67,8 +57,6 @@ uv run python scripts/permission_init.py
 
 > 生产环境请务必第一时间修改默认管理员密码。
 
-
-
 ## 第 3 步：启动服务并验证第一个接口
 
 ```bash
@@ -80,11 +68,7 @@ uv run python main.py server api
 
 1. **健康检查**：访问 `http://127.0.0.1:8000/health`，数据库与缓存状态均为 `healthy`；
 
-   
-
 1. **交互式接口文档**：访问 `http://127.0.0.1:8000/docs`；
-
-
 
 ## 可选：切换到 MySQL / PostgreSQL、Redis 与云存储
 

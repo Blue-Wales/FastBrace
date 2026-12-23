@@ -29,7 +29,7 @@ from domain.repo.interfaces.user import IUserRepository
 from domain.service.role_service import RoleService
 from domain.service.user_service import UserService
 from infrastructure.core.container import application_factory
-from infrastructure.core.enum_var import BeanScope
+from infrastructure.core.enum_var import BeanScope, FileType
 from infrastructure.core.error_handler import (
     AuthorizationError,
     InvalidInputError,
@@ -137,6 +137,15 @@ class IUserAppService(IBaseApplicationService, Protocol):
         file_repo: IFileRepository,
     ) -> dict[str, Any]:
         """Get the current authenticated user's details."""
+        ...
+
+    async def update_current_user_profile(
+        self,
+        user_repo: IUserRepository,
+        file_repo: IFileRepository,
+        request_data: BaseModel,
+    ) -> dict[str, Any]:
+        """Update the current authenticated user's own profile and avatar."""
         ...
 
     async def change_user_status(
@@ -539,6 +548,56 @@ class UserAppService(BaseApplicationService):
         user_entity.add_roles_info(user_role_map.get(user_entity.entity_id, []), role_info)
         user_entity.add_attachments(file_vo_list)
         data = await self.generate_response(user_entity, CurrentUserInfo)
+        return data.model_dump()
+
+    async def update_current_user_profile(
+        self,
+        user_repo: IUserRepository,
+        file_repo: IFileRepository,
+        request_data: BaseModel,
+    ) -> dict[str, Any]:
+        """Update the authenticated user's own profile fields and avatar."""
+        user_id = get_current_user_id()
+        if user_id is None:
+            raise AuthorizationError("未获取到当前登录用户")
+
+        profile_payload = request_data.model_dump(
+            include={"nick_name", "mobile", "email", "gender", "update_time"},
+            exclude_none=True,
+        )
+        if profile_payload:
+            user_entity = UserEntity(
+                **profile_payload,
+                entity_id=user_id,
+                last_operator=get_username() or "",
+            )
+            await user_repo.save(user_entity)
+
+        personal_avatar = getattr(request_data, "personal_avatar", None)
+        if personal_avatar is not None:
+            await file_repo.delete(
+                pair_list=[
+                    {
+                        "master_id": user_id,
+                        "file_type": FileType.personal_avatar.value,
+                    }
+                ]
+            )
+            if len(personal_avatar) > 0:
+                await file_repo.save(
+                    [
+                        {
+                            "master_id": user_id,
+                            "file_type": FileType.personal_avatar.value,
+                            "file_name": item.file_name,
+                            "file_path": item.file_path,
+                            "extra_info": item.extra_info,
+                        }
+                        for item in personal_avatar
+                    ]
+                )
+
+        data = await self.generate_response(data=str(user_id))
         return data.model_dump()
 
     async def get_user_name_list(
