@@ -2,32 +2,33 @@
 
 ## Background
 
-In the AI era, the speed and efficiency of building products have greatly improved. Choosing a good **AI foundation/scaffold** to build products can double your productivity while significantly reducing development, collaboration, and maintenance costs. Therefore, I hoped for an **AI foundation/scaffold with clear architecture, lightweight design, and high performance** that allows teams or individual developers to avoid repeatedly reinventing the wheel, and greatly reduces the cost of using AI tools so they can focus more on implementing specific business scenarios. An ideal **AI foundation/scaffold** should meet at least the following requirements:
+In the era of AI-assisted engineering, shipping a prototype is faster than ever — yet keeping an enterprise admin backend clean, secure, and maintainable over months of iteration remains difficult. Most FastAPI starter templates either tie you to a single frontend repository or organize routes and ORM queries in flat files that quickly degrade when multiple engineers or AI coding agents add modules.
 
-1. Fit SME teams and independent developers, lowering long-term maintenance costs and reducing rework caused by technical debt
-1. Unify conventions and workflows, improve cache hit rates during AI development, and greatly reduce development costs
-1. Come with complete CI/CD, log monitoring, and engineering standards to reduce manual review and production risks
-1. Be lightweight and high-performance — small, fast steps: quick development and quick release for validation
-1. Have high cohesion and low coupling, minimizing coupling with frontend frameworks so it can connect to any kind of client
+**FastBrace** was designed as a **headless, DDD-layered FastAPI admin foundation** that solves five practical engineering problems:
 
-## Research & Analysis
+1. **Decoupled from any frontend monolith**: Exposes clean auth, RBAC, and dynamic menu endpoints so you can pair it with React (`shadcn-admin`) or Vue 3 (`Vben Admin`, `Pure Admin`, `Arco Design Pro`) without rewriting backend conventions.
+1. **Enforced architecture boundaries**: Four-layer DDD (`api`, `application`, `domain`, `infrastructure`) backed by a zero-runtime AST linter (`scripts/check_layer_style.py`, rules `FB001`–`FB012`) that catches contract and cross-layer import violations in CI.
+1. **Enterprise RBAC ready on day one**: Closure-table role hierarchy (`RoleClosure`), module + action permission trees, dynamic route metadata, and multi-role hot switching (`POST /switch-role`) without forcing users to log out.
+1. **AI-native deterministic workflow**: Built-in agent instructions (`skills/SKILL.md`) paired with `make agent-finish` keep AI-generated modules aligned with the exact same conventions as hand-written code.
+1. **Production engineering included**: `uv` toolchain, Ruff, Mypy, pytest, structured Loguru JSON logging, Redis-backed JWT revocation, dual domain event buses, Celery RedBeat cron jobs, and Docker/GitHub Actions pipelines.
 
-After deeply studying the excellent open-source frameworks on the market (such as the official full-stack-fastapi-template, as well as FastAPI-template, fastapi-react, and FastAPI-boilerplate), I found that none of them satisfied all the scenarios above. So, drawing on years of enterprise development experience, I open-sourced FastBrace, along with a comparison with the excellent full-stack-fastapi-template. Here are the core differences between **FastBrace** and the **full-stack-fastapi-template** template:
+## Comparison with `full-stack-fastapi-template`
+
+The official [full-stack-fastapi-template](https://github.com/fastapi/full-stack-fastapi-template) is an excellent general-purpose full-stack starter. **FastBrace** targets a more specialized use case — production admin backends with complex RBAC and pluggable admin UIs:
 
 <div class="fh-compare">
 
-|     Dimension     | FastBrace                                                                                    | full-stack-fastapi-template                                                       |
-| :---------------: | :------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
-|     Ecosystem     | Chinese docs + hands-on practice projects, fitting the habits of Chinese developers          | English ecosystem, aimed at developers worldwide                                  |
-|  Iteration pace   | Keeps tracking and landing the latest technologies, actively iterated                        | Produced by the official FastAPI team, actively maintained with a large community |
-|    Tech stack     | uv + Skill + FastAPI, a pure backend scaffold                                                | React + FastAPI + Docker + Celery full stack                                      |
-|   Learning cost   | Low: a pure backend scaffold, focused on the backend                                         | Higher: requires mastering frontend, backend, and container orchestration         |
-| Beginner friendly | Very: Chinese docs + hands-on practice projects                                              | Average: high full-stack complexity, and the docs are in English                  |
-|   Documentation   | Complete Chinese and English docs covering architecture, features, engineering, and practice | Complete official docs (in English)                                               |
-| Real-world value  | Built-in practice projects for learning Python, FastAPI, and AI application development      | Mostly template-focused, with little practice content                             |
+|        Dimension         | FastBrace                                                                                                        | full-stack-fastapi-template                                                         |
+| :----------------------: | :--------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------- |
+|  **Frontend Strategy**   | **Headless backend** — verified integration guides for React (`shadcn-admin`) and Vue 3 (`Vben`, `Pure`, `Arco`) | Single tightly coupled React frontend in the same repository                        |
+|     **Architecture**     | **4-layer DDD** (`api` / `application` / `domain` / `infrastructure`) + AST guardrails (`FB001`–`FB012`)         | Flat routers, CRUD helpers, and SQLModel schemas                                    |
+| **Authorization (RBAC)** | **Closure-table role hierarchy**, module & action permission trees, dynamic menus, multi-role hot switching      | Simple `is_superuser` boolean flag                                                  |
+|   **Auth & Security**    | Stateful JWT + Redis token revocation (with graceful fallback) + optional `RSA-OAEP-SHA256` password transport   | Stateless JWT authentication                                                        |
+| **Events & Scheduling**  | Dual in-memory & Celery domain event buses + Redis-backed `celery-redbeat` dynamic cron scheduler                | Not built in by default                                                             |
+|  **AI Coding Harness**   | **Built-in `skills/SKILL.md`** + AST layer guard + `make agent-finish` verification loop                         | Not built in                                                                        |
+|       **Best Fit**       | Enterprise admin panels, multi-role SaaS backends, teams using AI coding agents with custom React/Vue UIs        | Minimal full-stack apps wanting the official FastAPI + React starter out of the box |
 
 </div>
 
 > [!TIP]
->
-> FastBrace is a better fit for **SME teams, independent developers**, and developers who **pursue lightweight efficiency**. If you value the international ecosystem and official backing more, full-stack-fastapi-template is the safer choice.
+> Choose **FastBrace** when you need an enterprise RBAC + DDD backend that connects cleanly to your preferred React or Vue admin dashboard and stays consistent under rapid human + AI iteration. Choose **full-stack-fastapi-template** if you prefer a minimal single-repo React + FastAPI starter without DDD layering.

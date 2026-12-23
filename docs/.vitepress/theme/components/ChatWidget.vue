@@ -1,12 +1,25 @@
 <script setup lang="ts">
 import { onMounted } from 'vue'
 
-// Base URL of the chat service (replace placeholder with actual endpoint)
-const CHAT_BASE_URL = 'http://xx.xx.xx.xx:8081'.replace(/\/+$/, '')
+// Optional chat service base URL configured via Vite env (e.g. VITE_CHAT_BASE_URL=https://chat.example.com)
+const CHAT_BASE_URL = (
+  (import.meta.env.VITE_CHAT_BASE_URL as string | undefined) ?? ''
+)
+  .trim()
+  .replace(/\/+$/, '')
 
 const SCRIPT_ID = 'FastBrace-chat-widget'
 
 onMounted(() => {
+  // Skip injection when unconfigured, placeholder, or unsafe mixed-content on HTTPS
+  if (!CHAT_BASE_URL || CHAT_BASE_URL.includes('xx.xx.xx.xx')) return
+  if (
+    window.location.protocol === 'https:' &&
+    !CHAT_BASE_URL.startsWith('https://')
+  ) {
+    return
+  }
+
   // Prevent duplicate script injection across SPA route transitions
   if (document.getElementById(SCRIPT_ID)) return
 
@@ -30,5 +43,5 @@ onMounted(() => {
 </script>
 
 <template>
-  <!-- Rendered dynamically by chat-widget.js; this component only injects the script -->
+  <!-- Rendered dynamically by chat-widget.js when VITE_CHAT_BASE_URL is configured -->
 </template>

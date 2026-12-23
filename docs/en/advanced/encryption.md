@@ -14,7 +14,20 @@ Traditional HTTPS protects the transport layer, but application-layer encryption
 
 ### Encryption Flow
 
-![rsa-flow](https://picgocloud.com/m/866da8df-ce1e-463c-b28a-a49f26d05573.png)
+```text
+Frontend                                     FastBrace Backend
+   |                                                |
+   |  1. GET /security/public-key                   |
+   | ---------------------------------------------> |
+   |  2. { encryption_enabled, public_key }         |
+   | <--------------------------------------------- |
+   |  3. Encrypt password with RSA-OAEP-SHA256      |
+   |  4. POST /login { username, password }         |
+   | ---------------------------------------------> |
+   |  5. Decrypt with private key & verify bcrypt   |
+   |  6. { access_token, refresh_token }            |
+   | <--------------------------------------------- |
+```
 
 **Key design decisions:**
 
@@ -32,9 +45,9 @@ Run in the project root:
 python -c "
 from infrastructure.utils.rsa_utils import RSAUtils
 priv, pub = RSAUtils.generate_key_pair(2048)
-print('===== 私钥 =====')
+print('===== Private Key =====')
 print(priv)
-print('===== 公钥 =====')
+print('===== Public Key =====')
 print(pub)
 "
 ```

@@ -42,7 +42,7 @@ Example response:
 ```json
 {
   "code": 200,
-  "message": "上传成功",
+  "message": "File uploaded successfully",
   "data": {
     "file_id": 1,
     "file_url": "/static/uploads/xxx.png",

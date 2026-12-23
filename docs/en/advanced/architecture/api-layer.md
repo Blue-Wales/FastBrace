@@ -43,7 +43,7 @@ Output models defining the structure returned to the frontend. Field name differ
 class UserItemResponse(BaseModel):
     """User list item response body"""
 
-    user_id: str = Field(title="用户id", coerce_numbers_to_str=True, alias="entity_id")
+    user_id: str = Field(title="User ID", coerce_numbers_to_str=True, alias="entity_id")
 ```
 
 Response bodies can inherit to compose common fields, e.g., `CreateDepartmentResponse(DepartmentInfoResponse)`.
@@ -55,7 +55,7 @@ Response bodies can inherit to compose common fields, e.g., `CreateDepartmentRes
 ```python
 @user_router.get(
     "/me",
-    summary="获取当前用户信息",
+    summary="Get current user profile",
     response_model=generate_response_model(CurrentUserModel, "current_user"),
 )
 ```
@@ -73,7 +73,7 @@ Router modules follow a unified three-part structure:
 ```python
 @user_router.get(
     "/{user_id}",
-    summary="用户详细信息",
+    summary="Get user details",
     response_model=generate_response_model(UserInfoModel, "user_info"),
     dependencies=[Depends(oauth2_scheme)],
 )

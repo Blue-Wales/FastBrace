@@ -43,19 +43,19 @@ Template files use Jinja2 syntax:
 
 ```jinja2
 {# create_user_email_subject.j2 #}
-欢迎加入 {{ company_name }}！
+Welcome to {{ company_name }}!
 ```
 
 ```jinja2
 {# create_user_email_body.j2 #}
-亲爱的 {{ name }}，
+Hello {{ name }},
 
-您的账号已创建成功！
+Your account has been created!
 
-用户名：{{ username }}
-密码：{{ password }}
+Username: {{ username }}
+Password: {{ password }}
 
-请登录系统后及时修改密码。
+Please sign in and change your password promptly.
 ```
 
 ### Step 2: Use TemplateRender in Code
@@ -74,9 +74,9 @@ subject = template_render.render_template(
 
 body = template_render.render_template(
     "create_user_email_body.j2",
-    name="张三",
-    username="zhangsan",
-    password="123456"
+    name="Alex",
+    username="alex",
+    password="ChangeMe123!"
 )
 ```
 

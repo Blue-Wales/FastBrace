@@ -65,7 +65,7 @@ export default defineConfig({
     'cn/practice/pure-admin.md': 'practice/pure-admin.md',
     'cn/practice/arco-admin.md': 'practice/arco-admin.md',
     'cn/practice/shadcn-admin.md': 'practice/shadcn-admin.md',
-    'cn/practice/框架ai能力测试.md': 'practice/ai-capability-test.md',
+    'cn/practice/ai-capability-test.md': 'practice/ai-capability-test.md',
     // Community & support
     'cn/community/support.md': 'community/support.md',
     'cn/community/sponsor.md': 'community/sponsor.md'

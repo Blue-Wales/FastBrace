@@ -71,16 +71,16 @@ The framework exports a global `logger` instance; use it directly in business co
 ```python
 from loguru import logger
 
-logger.debug("调试信息")
-logger.info("普通信息")
-logger.warning("警告信息")
-logger.error("错误信息")
+logger.debug("Debug message")
+logger.info("Info message")
+logger.warning("Warning message")
+logger.error("Error message")
 ```
 
 Log format:
 
 ```
-2026-08-29 10:30:00 | INFO     | system | api.user:get_users:42 | 获取用户列表成功
+2026-08-29 10:30:00 | INFO     | system | api.user:get_users:42 | Fetched user list successfully
 Time               | Level    | ReqID  | Module:Function:Line  | Message
 ```
 

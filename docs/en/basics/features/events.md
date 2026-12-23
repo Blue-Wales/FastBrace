@@ -62,7 +62,7 @@ Publish events in business logic via `EventBusService`:
 ```python
 event_bus = EventBusService.get_instance()
 event_bus.publish_async(UserCreatedEvent(
-    event_data={"name": "张三", "email": "zhangsan@example.com"}
+    event_data={"name": "Alex", "email": "alex@example.com"}
 ))
 ```
 

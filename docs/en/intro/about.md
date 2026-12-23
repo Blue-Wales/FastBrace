@@ -22,17 +22,17 @@ FastBrace is a **lightweight, high-performance scaffold built on FastAPI**, aimi
 
 ## Documentation Navigation
 
-| Module                                                       | Description                                                                                                     |
-| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| [Getting Started](/en/intro/getting-started)                 | Environment setup, dependency installation and running the service                                              |
-| [Why FastBrace](/en/intro/why-FastBrace)                     | Comparison with mainstream FastAPI templates                                                                    |
-| [Basics](/en/basics/tech-stack)                              | Tech stack, project structure and feature overview (login, users, roles, permissions, files, events, cron jobs) |
-| [Architecture Guide](/en/advanced/architecture/domain-layer) | Design and coding conventions of the four-layer DDD architecture                                                |
-| [Advanced Features](/en/advanced/permission)                 | Permission system, event system, cron jobs, logging, encrypted communication, template engine and more          |
-| [Engineering](/en/advanced/engineering/lint-and-style)       | Code standards, deployment and CI/CD                                                                            |
-| [Skill & MCP](/en/advanced/engineering/skill)                | AI coding conventions (Skill) and tool integration (MCP)                                                        |
-| [Practice](/en/practice/vben-admin)                          | vben-vue-admin integration                                                                                      |
-| [Changelog](/en/changelog/)                                  | Release history                                                                                                 |
+| Module                                                       | Description                                                                                                                                                                                                                                              |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Getting Started](/en/intro/getting-started)                 | Environment setup, dependency installation and running the service                                                                                                                                                                                       |
+| [Why FastBrace](/en/intro/why-FastBrace)                     | Comparison with mainstream FastAPI templates                                                                                                                                                                                                             |
+| [Basics](/en/basics/tech-stack)                              | Tech stack, project structure and feature overview (login, users, roles, permissions, files, events, cron jobs)                                                                                                                                          |
+| [Architecture Guide](/en/advanced/architecture/domain-layer) | Design and coding conventions of the four-layer DDD architecture                                                                                                                                                                                         |
+| [Advanced Features](/en/advanced/permission)                 | Permission system, event system, cron jobs, logging, encrypted communication, template engine and more                                                                                                                                                   |
+| [Engineering](/en/advanced/engineering/lint-and-style)       | Code standards, deployment and CI/CD                                                                                                                                                                                                                     |
+| [Skill & MCP](/en/advanced/engineering/skill)                | AI coding conventions (Skill) and tool integration (MCP)                                                                                                                                                                                                 |
+| [Ecosystem & Practice](/en/practice/shadcn-admin)            | Integration guides for [shadcn-admin](/en/practice/shadcn-admin), [Vben Admin](/en/practice/vben-admin), [Pure Admin](/en/practice/pure-admin), [Arco Design Pro](/en/practice/arco-admin), and [AI Capability Testing](/en/practice/ai-capability-test) |
+| [Changelog](/en/changelog/)                                  | Release history                                                                                                                                                                                                                                          |
 
 ## Next Steps
 

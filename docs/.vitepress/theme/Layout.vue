@@ -10,16 +10,16 @@ const { frontmatter } = useData()
 
 <template>
   <DefaultTheme.Layout>
-    <!-- Home page: Star support modal (intercepts Getting Started button) -->
+    <!-- Home page: non-blocking, dismissible Star callout banner -->
     <template v-if="frontmatter.layout === 'home'" #home-hero-after>
       <StarModal />
     </template>
-    <!-- Home page: media channels section below features -->
+    <!-- Home page: community & media channels section below features -->
     <template v-if="frontmatter.layout === 'home'" #home-features-after>
       <MediaChannels />
     </template>
   </DefaultTheme.Layout>
 
-  <!-- Site-wide floating support chat widget -->
+  <!-- Site-wide floating support chat widget (only loads when VITE_CHAT_BASE_URL is configured) -->
   <ChatWidget />
 </template>

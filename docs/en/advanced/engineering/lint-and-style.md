@@ -2,44 +2,50 @@
 
 ## Toolchain
 
-| Tool              | Role                                               | Configuration                |
-| ----------------- | -------------------------------------------------- | ---------------------------- |
-| uv                | Dependency and virtual environment management      | `pyproject.toml` / `uv.lock` |
-| Ruff              | Python static checks, import sorting               | `pyproject.toml`             |
-| mypy              | Python type checking                               | `pyproject.toml`             |
-| Layer-style check | Layered file headers and writing-style conventions | `scripts/check_headers.py`   |
-| pytest            | Unit tests and async API tests                     | `pyproject.toml`             |
-| pytest-asyncio    | Async test support                                 | `pyproject.toml`             |
-| httpx             | API test client                                    | `pyproject.toml`             |
-| mdformat          | Markdown documentation format validation           | `pyproject.toml`             |
-| Makefile          | One-stop script entry (lint, test, docs, etc.)     | `Makefile`                   |
-| Docker/Compose    | Containerized deployment                           | `deploy/`                    |
-| GitHub Actions    | CI/CD pipeline                                     | `.github/workflows/`         |
+| Tool              | Role                                                                       | Configuration                  |
+| ----------------- | -------------------------------------------------------------------------- | ------------------------------ |
+| uv                | Dependency and virtual environment management                              | `pyproject.toml` / `uv.lock`   |
+| Ruff              | Python static checks and import sorting                                    | `pyproject.toml`               |
+| mypy              | Python static type checking                                                | `pyproject.toml`               |
+| Layer-style guard | AST route contracts (`FB001`–`FB006`) & DDD import guard (`FB010`–`FB012`) | `scripts/check_layer_style.py` |
+| pytest            | Unit tests, convention assertions, and async API tests                     | `pyproject.toml`               |
+| pytest-asyncio    | Async test runner support                                                  | `pyproject.toml`               |
+| httpx             | ASGI / HTTP API test client                                                | `pyproject.toml`               |
+| mdformat          | Markdown documentation format validation                                   | `pyproject.toml`               |
+| Makefile          | One-stop command entry (lint, test, layer-style, docs)                     | `Makefile`                     |
+| Docker/Compose    | Containerized production deployment                                        | `deploy/`                      |
+| GitHub Actions    | Automated CI quality gate & production CD pipeline                         | `.github/workflows/`           |
 
 ## One-Command Workflows
 
 ```bash
 # Install dev dependencies
-uv sync --extra dev
+uv sync --all-extras
 
-# Check code, types, and docs
+# Run Ruff, Mypy, AST layer guard, and Markdown checks
 make lint
 
-# Auto-fix fixable issues
+# Auto-fix Ruff & Markdown formatting issues
 make lint-fix
 
-# Auto-fix static check issues
+# Auto-fix and re-verify all checks (recommended after AI edits)
+make agent-finish
+
+# Run Ruff auto-fixes only
 make format
 
-# Run type checks only
+# Run Mypy type checks only
 make typecheck
 
-# Check layered file headers and writing style only
+# Run AST route & DDD cross-layer import checks only
 make layer-style
 
-# Install and run pre-commit checks
+# Run the test suite
+make test
+
+# Install and run pre-commit hooks
 uv run pre-commit install
 make pre-commit
 ```
 
-`make lint-fix` automatically runs Ruff static fixes, layered file header date updates, and Markdown formatting. Rules that cannot be auto-fixed still require manual adjustment based on the command output.
+`make lint-fix` automatically runs Ruff fixes and Markdown formatting. Architectural and type rules that cannot be auto-fixed (such as `FB001`–`FB012` or Mypy errors) are reported with exact file and line numbers for manual adjustment.
