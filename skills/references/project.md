@@ -4,7 +4,7 @@
 
 ### 技术栈
 
-FastAPI、SQLAlchemy、MySQL、Redis、Celery、Pydantic Settings 和 Loguru。
+FastAPI、SQLAlchemy 2.0（`AsyncSession` + `asyncmy` / `aiosqlite`）、MySQL / SQLite / PostgreSQL、Redis（`redis.asyncio`）、Celery、Pydantic Settings 和 Loguru。
 依赖范围以 `pyproject.toml` 为准，锁定版本以 `uv.lock` 为准，本文不维护版本副本。
 
 ### 项目目录结构
@@ -12,33 +12,35 @@ FastAPI、SQLAlchemy、MySQL、Redis、Celery、Pydantic Settings 和 Loguru。
 ```
 FastBrace/
 ├── api/                          # API接口层 (Presentation Layer)
+│   ├── dependencies.py           # 类型化 FastAPI Depends 依赖装配器
 │   ├── dto/                      # 数据传输对象
 │   ├── request_body/             # 请求体模型
-│   ├── response_body/            # 响应体模型
+│   ├── response_body/            # 响应体模型（统一重导出 application/dto/）
 │   ├── response_model/           # 响应模型 (用于Swagger文档)
 │   ├── third_party_body/         # 第三方接口模型
 │   └── *.py                      # 路由模块文件
 ├── application/                  # 应用服务层 (Application Layer)
+│   ├── dto/                      # 应用层共享响应与 DTO 模型（不反向依赖 api/）
 │   ├── tasks/                    # Celery定时任务
-│   └── *_app.py                  # 应用服务类
+│   └── *_app.py                  # 异步应用服务类
 ├── domain/                       # 领域层 (Domain Layer)
 │   ├── aggregate_root/           # 聚合根
-│   ├── entity/                   # 领域实体
+│   ├── entity/                   # 领域实体（纯净无 ORM 依赖）
 │   ├── events/                   # 领域事件
-│   ├── repo/                     # 仓储实现
-│   │   └── interfaces/          # 仓储接口
-│   ├── service/                  # 领域服务实现
-│   │   └── interfaces/          # 领域服务接口
+│   ├── repo/                     # 异步 SQLAlchemy 2.0 仓储实现
+│   │   └── interfaces/          # 仓储接口契约（纯净无 ORM 依赖）
+│   ├── service/                  # 领域服务实现（纯净无 ORM 依赖）
+│   │   └── interfaces/          # 领域服务接口契约
 │   └── value_object/             # 值对象
 ├── infrastructure/               # 基础设施层 (Infrastructure Layer)
 │   ├── config/                   # 配置文件
 │   ├── core/                     # 核心组件
-│   │   ├── app.py               # FastAPI应用创建
+│   │   ├── app.py               # FastAPI应用创建与异步 lifespan
 │   │   ├── routers.py           # 路由注册
-│   │   ├── settings.py          # 配置模型
-│   │   ├── factorys.py          # Bean工厂
-│   │   ├── middlewares.py       # 中间件
-│   │   ├── error_handler.py     # 异常处理
+│   │   ├── settings.py          # 配置模型（含 api.http_status_mode 与 default_locale）
+│   │   ├── container.py         # Bean 依赖注入容器
+│   │   ├── middlewares.py       # 异步中间件（JWT/日志/CORS/GZip）
+│   │   ├── error_handler.py     # 中英双语异常目录与状态码模式处理
 │   │   ├── permissions_limit.py # 权限控制
 │   │   └── enum_var.py          # 枚举常量
 │   ├── cron/                     # 定时任务配置

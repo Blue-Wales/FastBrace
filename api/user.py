@@ -11,10 +11,17 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy.orm import Session
 from starlette.responses import JSONResponse
 from starlette.status import HTTP_200_OK
 
+from api.dependencies import (
+    get_file_repo,
+    get_role_domain_service,
+    get_role_repo,
+    get_user_app_service,
+    get_user_domain_service,
+    get_user_repo,
+)
 from api.request_body.user_request import (
     CreateUserRequest,
     EditUserPasswordRequest,
@@ -30,14 +37,14 @@ from api.response_model.user_res_model import (
     UserItemModel,
     UserResModel,
 )
-from infrastructure.core.container import (
-    application_factory,
-    domain_service_factory,
-    repository_factory,
-)
+from application.user_app import UserAppService
+from domain.repo.interfaces.file import IFileRepository
+from domain.repo.interfaces.role import IRoleRepository
+from domain.repo.interfaces.user import IUserRepository
+from domain.service.role_service import RoleService
+from domain.service.user_service import UserService
 from infrastructure.core.enum_var import PermissionLevel, Permissions
 from infrastructure.core.permissions_limit import require_admin, require_permission
-from infrastructure.utils.database import get_db
 from infrastructure.utils.oauth2_tools import oauth2_scheme
 from infrastructure.utils.response_model_generator import (
     generate_list_response_model,
@@ -69,14 +76,13 @@ user_router = APIRouter()
     response_model=generate_response_model(BaseResponseModel, "add_user"),
     dependencies=[Depends(require_admin())],
 )
-async def add_user(request: CreateUserRequest, db: Session = Depends(get_db)):
+async def add_user(
+    request: CreateUserRequest,
+    user_app_service: Annotated[UserAppService, Depends(get_user_app_service)],
+    user_repo: Annotated[IUserRepository, Depends(get_user_repo)],
+    file_repo: Annotated[IFileRepository, Depends(get_file_repo)],
+):
     """Create a new user."""
-
-    user_app_service = application_factory.get_bean("user_app_service", db=db)
-
-    user_repo = repository_factory.get_bean("user_repo", db=user_app_service.db)
-
-    file_repo = repository_factory.get_bean("file_repo", db=user_app_service.db)
 
     result = await user_app_service.add_user(
         user_repo=user_repo,
@@ -102,19 +108,13 @@ async def add_user(request: CreateUserRequest, db: Session = Depends(get_db)):
 )
 async def users_list(
     request: Annotated[GetUsersRequest, Depends(parse_users_query)],
-    db: Session = Depends(get_db),
+    user_app_service: Annotated[UserAppService, Depends(get_user_app_service)],
+    user_domain_service: Annotated[UserService, Depends(get_user_domain_service)],
+    role_domain_service: Annotated[RoleService, Depends(get_role_domain_service)],
+    user_repo: Annotated[IUserRepository, Depends(get_user_repo)],
+    role_repo: Annotated[IRoleRepository, Depends(get_role_repo)],
 ):
     """List users with pagination and filters."""
-
-    user_app_service = application_factory.get_bean("user_app_service", db=db)
-
-    user_domain_service = domain_service_factory.get_bean("user_domain_service")
-
-    role_domain_service = domain_service_factory.get_bean("role_domain_service")
-
-    user_repo = repository_factory.get_bean("user_repo", db=user_app_service.db)
-
-    role_repo = repository_factory.get_bean("role_repo", db=user_app_service.db)
 
     result = await user_app_service.get_users(
         user_repo=user_repo,
@@ -137,18 +137,14 @@ async def users_list(
     summary="获取当前用户信息",
     response_model=generate_response_model(CurrentUserModel, "current_user"),
 )
-async def get_current_user(db: Session = Depends(get_db)):
+async def get_current_user(
+    user_app_service: Annotated[UserAppService, Depends(get_user_app_service)],
+    role_domain_service: Annotated[RoleService, Depends(get_role_domain_service)],
+    user_repo: Annotated[IUserRepository, Depends(get_user_repo)],
+    role_repo: Annotated[IRoleRepository, Depends(get_role_repo)],
+    file_repo: Annotated[IFileRepository, Depends(get_file_repo)],
+):
     """Get the authenticated user's profile and roles."""
-
-    user_app_service = application_factory.get_bean("user_app_service", db=db)
-
-    role_domain_service = domain_service_factory.get_bean("role_domain_service")
-
-    user_repo = repository_factory.get_bean("user_repo", db=user_app_service.db)
-
-    role_repo = repository_factory.get_bean("role_repo", db=user_app_service.db)
-
-    file_repo = repository_factory.get_bean("file_repo", db=user_app_service.db)
 
     result = await user_app_service.get_current_user(
         role_domain_service=role_domain_service,
@@ -175,13 +171,10 @@ async def get_current_user(db: Session = Depends(get_db)):
 )
 async def user_name_list(
     request: Annotated[GetUserNameListRequest, Depends(parse_user_choices_query)],
-    db: Session = Depends(get_db),
+    user_app_service: Annotated[UserAppService, Depends(get_user_app_service)],
+    user_repo: Annotated[IUserRepository, Depends(get_user_repo)],
 ):
     """Get user ID-name dropdown choices."""
-
-    user_app_service = application_factory.get_bean("user_app_service", db=db)
-
-    user_repo = repository_factory.get_bean("user_repo", db=user_app_service.db)
 
     result = await user_app_service.get_user_name_list(
         user_repo=user_repo, name=request.name
@@ -204,18 +197,15 @@ async def user_name_list(
         Depends(oauth2_scheme),
     ],
 )
-async def users_info(user_id: int, db: Session = Depends(get_db)):
+async def users_info(
+    user_id: int,
+    user_app_service: Annotated[UserAppService, Depends(get_user_app_service)],
+    role_domain_service: Annotated[RoleService, Depends(get_role_domain_service)],
+    user_repo: Annotated[IUserRepository, Depends(get_user_repo)],
+    role_repo: Annotated[IRoleRepository, Depends(get_role_repo)],
+    file_repo: Annotated[IFileRepository, Depends(get_file_repo)],
+):
     """Get detailed user profile by ID."""
-
-    user_app_service = application_factory.get_bean("user_app_service", db=db)
-
-    role_domain_service = domain_service_factory.get_bean("role_domain_service")
-
-    user_repo = repository_factory.get_bean("user_repo", db=user_app_service.db)
-
-    role_repo = repository_factory.get_bean("role_repo", db=user_app_service.db)
-
-    file_repo = repository_factory.get_bean("file_repo", db=user_app_service.db)
 
     result = await user_app_service.get_user_info(
         role_domain_service=role_domain_service,
@@ -235,15 +225,13 @@ async def users_info(user_id: int, db: Session = Depends(get_db)):
     dependencies=[Depends(require_admin())],
 )
 async def edit_user(
-    user_id: int, request: EditUserRequest, db: Session = Depends(get_db)
+    user_id: int,
+    request: EditUserRequest,
+    user_app_service: Annotated[UserAppService, Depends(get_user_app_service)],
+    user_repo: Annotated[IUserRepository, Depends(get_user_repo)],
+    file_repo: Annotated[IFileRepository, Depends(get_file_repo)],
 ):
     """Update an existing user."""
-
-    user_app_service = application_factory.get_bean("user_app_service", db=db)
-
-    user_repo = repository_factory.get_bean("user_repo", db=user_app_service.db)
-
-    file_repo = repository_factory.get_bean("file_repo", db=user_app_service.db)
 
     result = await user_app_service.edit_user(
         user_id=user_id,
@@ -261,14 +249,13 @@ async def edit_user(
     response_model=generate_response_model(BaseResponseModel, "delete_user"),
     dependencies=[Depends(require_admin())],
 )
-async def delete_user(user_id: int, db: Session = Depends(get_db)):
+async def delete_user(
+    user_id: int,
+    user_app_service: Annotated[UserAppService, Depends(get_user_app_service)],
+    user_repo: Annotated[IUserRepository, Depends(get_user_repo)],
+    file_repo: Annotated[IFileRepository, Depends(get_file_repo)],
+):
     """Delete a user by ID."""
-
-    user_app_service = application_factory.get_bean("user_app_service", db=db)
-
-    user_repo = repository_factory.get_bean("user_repo", db=user_app_service.db)
-
-    file_repo = repository_factory.get_bean("file_repo", db=user_app_service.db)
 
     result = await user_app_service.delete_user(
         user_id=user_id, user_repo=user_repo, file_repo=file_repo
@@ -283,13 +270,11 @@ async def delete_user(user_id: int, db: Session = Depends(get_db)):
     response_model=generate_response_model(BaseResponseModel, "edit_user_password"),
 )
 async def edit_current_user_password(
-    request: EditUserPasswordRequest, db: Session = Depends(get_db)
+    request: EditUserPasswordRequest,
+    user_app_service: Annotated[UserAppService, Depends(get_user_app_service)],
+    user_repo: Annotated[IUserRepository, Depends(get_user_repo)],
 ):
     """Change the authenticated user's password."""
-
-    user_app_service = application_factory.get_bean("user_app_service", db=db)
-
-    user_repo = repository_factory.get_bean("user_repo", db=user_app_service.db)
 
     result = await user_app_service.change_current_user_password(
         user_repo=user_repo,
@@ -308,13 +293,10 @@ async def edit_current_user_password(
 async def edit_user_password(
     user_id: int,
     request: EditUserPasswordRequest,
-    db: Session = Depends(get_db),
+    user_app_service: Annotated[UserAppService, Depends(get_user_app_service)],
+    user_repo: Annotated[IUserRepository, Depends(get_user_repo)],
 ):
     """Change a specified user's password (admin)."""
-
-    user_app_service = application_factory.get_bean("user_app_service", db=db)
-
-    user_repo = repository_factory.get_bean("user_repo", db=user_app_service.db)
 
     result = await user_app_service.change_user_password(
         user_id=user_id, user_repo=user_repo, request_data=request
@@ -330,13 +312,11 @@ async def edit_user_password(
     dependencies=[Depends(require_admin())],
 )
 async def edit_user_status(
-    request: EditUserStatusRequest, db: Session = Depends(get_db)
+    request: EditUserStatusRequest,
+    user_app_service: Annotated[UserAppService, Depends(get_user_app_service)],
+    user_repo: Annotated[IUserRepository, Depends(get_user_repo)],
 ):
     """Batch enable or disable users."""
-
-    user_app_service = application_factory.get_bean("user_app_service", db=db)
-
-    user_repo = repository_factory.get_bean("user_repo", db=user_app_service.db)
 
     result = await user_app_service.change_user_status(
         user_repo=user_repo,

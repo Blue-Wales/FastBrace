@@ -16,7 +16,7 @@ from pydantic import BaseModel
 from sqlalchemy import text
 
 from infrastructure.core.settings import app_settings
-from infrastructure.utils.cache import get_redis_connection
+from infrastructure.utils.cache import get_async_redis_connection
 
 health_router = APIRouter()
 
@@ -39,21 +39,21 @@ class ComponentStatus(BaseModel):
 
 
 async def check_database(request: Request) -> ComponentStatus:
-    """Check database connectivity."""
+    """Check async database connectivity."""
     try:
         engine = request.app.state.engine
-        with engine.connect() as conn:
-            conn.execute(text("SELECT 1"))
+        async with engine.connect() as conn:
+            await conn.execute(text("SELECT 1"))
         return ComponentStatus(status="healthy")
     except Exception as e:
         return ComponentStatus(status="unhealthy", message=str(e))
 
 
 async def check_redis(request: Request) -> ComponentStatus:
-    """Check Redis connectivity."""
+    """Check async Redis connectivity."""
     try:
-        with get_redis_connection(request.app.state.redis_db) as redis_client:
-            redis_client.ping()
+        async with get_async_redis_connection(request.app.state.redis_db) as redis_client:
+            await redis_client.ping()
         return ComponentStatus(status="healthy")
     except Exception as e:
         return ComponentStatus(status="unhealthy", message=str(e))

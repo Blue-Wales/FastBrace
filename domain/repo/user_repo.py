@@ -5,7 +5,7 @@
 @File    : user_repo.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : User repository implementation
+@Desc    : Async SQLAlchemy 2.0 user repository implementation
 """
 
 import builtins
@@ -13,7 +13,7 @@ from collections import defaultdict
 from functools import partial
 from typing import Any
 
-from sqlalchemy import and_, func, select
+from sqlalchemy import and_, delete, func, select, update
 
 from domain.entity.user import UserEntity
 from domain.repo.base import BaseRepository
@@ -38,33 +38,38 @@ def save_origin_entity_id(
 
 @repository_factory.autowire("user_repo", scope=BeanScope.PROTOTYPE.value)
 class UserRepository(BaseRepository):
-    """SQLAlchemy-based user repository implementation."""
+    """Async SQLAlchemy 2.0 user repository implementation."""
 
-    async def get_by_id(self, user_id: int | str, id_type="entity_id") -> UserEntity:
+    async def get_by_id(self, user_id: int | str, id_type: str = "entity_id") -> UserEntity:
         """Query a user by the caller-specified model column."""
-        user_obj = self.db.query(User).filter(getattr(User, id_type) == user_id).first()
+        stmt = select(User).where(getattr(User, id_type) == user_id)
+        user_obj = (await self.db.execute(stmt)).scalars().first()
         if not user_obj:
             raise NotFoundError("用户不存在")
         return self._to_entity(user_obj, UserEntity)
 
     async def get_by_username(self, username: str) -> UserEntity | None:
         """Query a user by unique username and convert to an entity."""
-        user_obj = self.db.query(User).filter(User.username == username).first()
+        stmt = select(User).where(User.username == username)
+        user_obj = (await self.db.execute(stmt)).scalars().first()
         if not user_obj:
             return None
         return self._to_entity(user_obj, UserEntity)
 
     async def add(self, user_entity: UserEntity):
-        """Convert a user entity to an ORM model and add it to the session."""
+        """Convert a user entity to an ORM model and add it to the async session."""
         self.db.add(self._to_model(User, user_entity))
 
     async def delete(self, user_id: int) -> int:
         """Delete a user by entity ID."""
-        return self.db.query(User).filter(User.entity_id == user_id).delete()
+        stmt = delete(User).where(User.entity_id == user_id)
+        result = await self.db.execute(stmt)
+        return result.rowcount
 
     async def batch_add(self, user_entity_list: list[UserEntity]):
         """Batch upsert users while reusing existing entity IDs."""
-        exist_users_list = self.db.query(User.username, User.entity_id).all()
+        stmt = select(User.username, User.entity_id)
+        exist_users_list = (await self.db.execute(stmt)).all()
         exist_users_dict = {row[0]: row[1] for row in exist_users_list}
         include_columns = [column.name for column in User.__table__.columns]
         user_data_list = list(
@@ -77,7 +82,12 @@ class UserRepository(BaseRepository):
                 user_entity_list,
             )
         )
-        self.batch_upsert(User, user_data_list, ["username", "entity_id"])
+        await self.batch_upsert(
+            User,
+            user_data_list,
+            ["username", "entity_id"],
+            conflict_columns=["username"],
+        )
         return True
 
     async def list(
@@ -92,44 +102,48 @@ class UserRepository(BaseRepository):
         excluded: bool = False,
     ) -> tuple[list[UserEntity], int]:
         """Combine filter criteria and execute optional pagination."""
-        query = self.db.query(User).order_by(User.entity_id.desc())
+        stmt = select(User).order_by(User.entity_id.desc())
         total = 0
         if status is not None:
-            query = query.filter(User.status == status)
+            stmt = stmt.where(User.status == status)
         if name is not None:
-            query = query.filter(User.name.like(f"%{name}%"))
+            stmt = stmt.where(User.name.like(f"%{name}%"))
         if nick_name is not None:
-            query = query.filter(User.nick_name.like(f"%{nick_name}%"))
+            stmt = stmt.where(User.nick_name.like(f"%{nick_name}%"))
         if mobile is not None:
-            query = query.filter(User.mobile.like(f"%{mobile}%"))
+            stmt = stmt.where(User.mobile.like(f"%{mobile}%"))
         if user_id_list and excluded:
-            query = query.filter(~User.entity_id.in_(user_id_list))
+            stmt = stmt.where(~User.entity_id.in_(user_id_list))
         elif user_id_list:
-            query = query.filter(User.entity_id.in_(user_id_list))
+            stmt = stmt.where(User.entity_id.in_(user_id_list))
         if page is not None and page_size is not None:
-            total = query.with_entities(func.count(User.id)).scalar()
-            query = query.offset((page - 1) * page_size).limit(page_size)
-        result = query.all()
+            count_stmt = select(func.count()).select_from(stmt.order_by(None).subquery())
+            total = (await self.db.execute(count_stmt)).scalar_one()
+            stmt = stmt.offset((page - 1) * page_size).limit(page_size)
+        result = (await self.db.execute(stmt)).scalars().all()
         return [self._to_entity(user_obj, UserEntity) for user_obj in result], total
 
     async def user_role_relations(
         self, user_ids: builtins.list[int]
     ) -> dict[int, builtins.list[int]]:
         """Query and aggregate user-to-role ID mappings."""
-        relations = self.db.query(UserRoleRelations).filter(UserRoleRelations.user_id.in_(user_ids))
-        user_role_map = defaultdict(list)
+        user_role_map: dict[int, builtins.list[int]] = defaultdict(list)
+        if not user_ids:
+            return user_role_map
+        stmt = select(UserRoleRelations).where(UserRoleRelations.user_id.in_(user_ids))
+        relations = (await self.db.execute(stmt)).scalars().all()
         for relation in relations:
-            user_role_map[relation.user_id].append(relation.role_id)
+            user_role_map[int(relation.user_id)].append(int(relation.role_id))
         return user_role_map
 
     async def has_role(self, user_id: int, role_id: int) -> bool:
         """Check user-role membership by testing association record existence."""
-        relations = (
-            self.db.query(UserRoleRelations)
-            .filter(UserRoleRelations.user_id == user_id, UserRoleRelations.role_id == role_id)
-            .first()
+        stmt = select(UserRoleRelations).where(
+            UserRoleRelations.user_id == user_id,
+            UserRoleRelations.role_id == role_id,
         )
-        return relations is not None
+        relation = (await self.db.execute(stmt)).scalars().first()
+        return relation is not None
 
     async def save(self, user_entity: UserEntity):
         """Update non-null user attributes restricted to table columns."""
@@ -138,42 +152,42 @@ class UserRepository(BaseRepository):
             exclude={"entity_id"},
             exclude_none=True,
         )
-        return (
-            self.db.query(User).filter(User.entity_id == user_entity.entity_id).update(update_data)
-        )
+        stmt = update(User).where(User.entity_id == user_entity.entity_id).values(**update_data)
+        result = await self.db.execute(stmt)
+        return result.rowcount
 
     async def change_status(
         self, user_id_list: builtins.list[int], status: bool, current_user_name: str
     ) -> int:
         """Update user status in bulk."""
-        return (
-            self.db.query(User)
-            .filter(User.entity_id.in_(user_id_list))
-            .update({"status": status, "last_operator": current_user_name})
+        if not user_id_list:
+            return 0
+        stmt = (
+            update(User)
+            .where(User.entity_id.in_(user_id_list))
+            .values(status=status, last_operator=current_user_name)
         )
+        result = await self.db.execute(stmt)
+        return result.rowcount
 
     async def update_related_roles(self, user_id: int, role_ids: builtins.list[int]):
         """Rebuild user-role relations after removing existing associations."""
-        # Delete existing role associations for the user
-        delete_result = (
-            self.db.query(UserRoleRelations).filter(UserRoleRelations.user_id == user_id).delete()
-        )
+        delete_stmt = delete(UserRoleRelations).where(UserRoleRelations.user_id == user_id)
+        delete_result = (await self.db.execute(delete_stmt)).rowcount
         user_role_list = [
             UserRoleRelations(user_id=user_id, role_id=role_id) for role_id in role_ids
         ]
-        # Re-insert updated role associations for the user
-        if len(user_role_list) != 0:
+        if user_role_list:
             self.db.add_all(user_role_list)
-        # Return count of deleted rows
         return delete_result
 
     async def name_list(self, name=None, status=True):
         """Project user IDs and names with status and name filters."""
-        query = self.db.query(User.entity_id, User.name).filter(User.status == status)
+        stmt = select(User.entity_id, User.name).where(User.status == status)
         if name is not None:
-            query = query.filter(User.name.like(f"%{name}%"))
-        result = query.all()
-        return [{"user_id": str(entity_id), "name": name} for entity_id, name in result]
+            stmt = stmt.where(User.name.like(f"%{name}%"))
+        result = (await self.db.execute(stmt)).all()
+        return [{"user_id": str(entity_id), "name": user_name} for entity_id, user_name in result]
 
     async def get_default_role_id(self, user_id: int) -> int:
         """Select the first role ID returned by the user-role relation query."""
@@ -188,12 +202,9 @@ class UserRepository(BaseRepository):
         stmt = select(User.entity_id, User.name).where(
             User.entity_id == entity_id, User.status == 1
         )
-
-        result = self.db.execute(stmt).first()
-
+        result = (await self.db.execute(stmt)).first()
         if result is None:
             raise NotFoundError(message=f"用户不存在或已禁用: id={entity_id}")
-
         return self._to_entity(result, UserSummaryVO)
 
     async def get_user_mobile_by_id(self, entity_id: int):
@@ -201,30 +212,26 @@ class UserRepository(BaseRepository):
         stmt = select(User.entity_id, User.name, User.mobile).where(
             User.entity_id == entity_id, User.status == 1
         )
-
-        result = self.db.execute(stmt).first()
-
+        result = (await self.db.execute(stmt)).first()
         if result is None:
             raise NotFoundError(message=f"用户不存在或已禁用: id={entity_id}")
-
         return self._to_entity(result, UserMobileVO)
 
     async def get_user_by_mobile(self, mobile: str):
         """Project active user info by mobile number."""
-        query = select(
+        stmt = select(
             User.entity_id,
             User.name,
             User.gender,
             User.nick_name,
         ).where(and_(User.mobile == mobile, User.status != 2))
-        result = self.db.execute(query)
-        row = result.first()
+        row = (await self.db.execute(stmt)).first()
         if row is None:
             return None
         return self._to_entity(row, UserInfoVO)
 
     async def get_all_normal_users(self):
         """Project entity IDs for all non-deleted users."""
-        query = select(User.entity_id).where(User.status != 2)
-        result = self.db.execute(query)
+        stmt = select(User.entity_id).where(User.status != 2)
+        result = await self.db.execute(stmt)
         return result.mappings().all()

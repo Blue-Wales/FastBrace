@@ -15,27 +15,29 @@
 
 ## API 路由
 
-- 业务请求参数统一命名 `request`，禁止使用 `request_data`、`data` 等变体。请求字段集中到请求模型；查询参数使用请求模型依赖，路径参数也由依赖适配到请求模型，保留原有 HTTP 契约。
-- 除 `request` 外的参数通过 `Depends` 注入。通用依赖工具放在 `infrastructure/utils/`；不要在路由内实现鉴权、参数转换或数据库操作。
-- 函数体只保留简短 docstring、通过工厂 `get_bean` 获取所需对象、调用 application/service 取得 `result` 及统一返回。这里的 `get_bean` 指容器对象获取；文件上传/查询走文件应用服务。
-- 返回固定为 `return JSONResponse(status_code=HTTP_200_OK, content=result)`。业务异常响应由应用层统一生成；不要借此吞掉框架鉴权、参数校验的 HTTP 状态。
+- 业务请求参数统一命名 `request`，禁止使用 `request_data`、`data` 等变体。请求字段集中到请求模型；查询参数使用请求模型依赖，路径参数可直接在签名中声明并与路由模板 `{param}` 同名，保留原有 HTTP 契约。
+- 除 `request` 与路径参数外的参数一律通过 `Depends` 注入。优先在 `api/dependencies.py` 中声明类型化 `Depends` 装配器（底层仍复用 `application_factory` / `domain_service_factory` / `repository_factory`），避免在每个路由函数体中重复手写字符串 `get_bean(...)`；通用工具依赖放在 `infrastructure/utils/`，不要在路由内实现鉴权、参数转换或数据库操作。
+- 函数体只保留简短纯英文 docstring、调用已注入的 application/service 取得 `result` 及统一返回；文件上传/查询走文件应用服务。
+- 返回固定为 `return JSONResponse(status_code=HTTP_200_OK, content=result)`。业务异常统一由 `infrastructure/core/error_handler.py` 根据 `Accept-Language` 与 `api.http_status_mode`（默认 `envelope_200`，可选 `semantic_http`）输出；不要借此吞掉框架鉴权、参数校验的 HTTP 状态。
 - 路由函数不写行内注释。语句间和函数间的空行规则由 lint 文档及脚本维护，不在这里重复格式模板。
 - 在 `infrastructure/core/routers.py` 注册路由并声明请求、响应及 Swagger 模型。健康探针、流式下载等协议若与统一 JSON 契约冲突，应明确记录边界并单独设计，不能自动改为 HTTP 200 JSON。
 
 ## 请求、响应与 DTO
 
 - 按业务文档定义 `api/request_body/`、`api/response_body/`；Swagger 的外层响应模型在 `api/response_model/`，必须与实际输出一致。
+- 供 `application/` 使用的共享响应/DTO 模型统一沉淀在 `application/dto/`，`api/response_body/` 按需重导出，确保 `application/` 不反向导入 `api/`（由 `FB011` 强制检查）。
 - 校验和类型转换放在模型中。大整数 ID 在 HTTP 请求和响应中使用十进制字符串，内部按领域类型转换；兼容传入整数时明确校验范围，拒绝布尔值、浮点数和非法字符串，不能静默截断。前端已经丢失的精度无法由后端恢复。
 - 字段提供非空且符合类型的 `Field(..., examples=[...])`。数组字段的一个完整示例为 `examples=[[2025, 2024]]`；标量字段使用 `examples=[2025]`。枚举文档基于 `infrastructure/core/enum_var.py` 给出值及含义，示例与校验使用同一枚举定义。
 - DTO 按接口输出裁剪、补充字段，支持组合跨领域数据；不直接暴露 ORM 对象或内部敏感字段。
 
 ## 仓储接口与实现
 
-- 仓储仅提供应用服务、领域服务需要的单领域 CRUD、查询和批量持久化能力；不承载跨领域判断或业务编排。
+- 仓储仅提供应用服务、领域服务需要的单领域 CRUD、查询和批量持久化能力；不承载跨领域判断或业务编排。目录仍保持在 `domain/repo/`（接口在 `domain/repo/interfaces/`）。
 - 接口类说明全局职责和通用约束；公开方法完整说明业务意图、参数、返回值及领域异常（无异常也明确说明）。分页、排序、幂等、空值或事务等特殊行为按需补充。接口不暴露 ORM、Session、SQL 或表结构细节。
 - 签名、类型注解、实现、调用方和测试保持一致。实现 docstring 只补充持久化策略、查询算法、数据库兼容或性能注意事项，不复制接口契约。
-- 实现优先使用 SQLAlchemy 2.x `select`、`update` 等表达式。先将查询结果转换为接口约定的数据并赋给 `result`，再 `return result`；无返回值的方法按接口契约处理，不返回 SQL 执行表达式或裸 ORM 执行结果。
-- 事务提交、回滚和数据库访问归仓储负责；涉及多个仓储的原子性时必须明确事务协调方案，不能假定多次独立提交天然原子。
+- 实现必须基于异步 SQLAlchemy 2.0（`AsyncSession`）编写，统一使用 `await self.db.execute(select(...))`、`update(...)`、`delete(...)`、`insert(...)` 表达式与 `await self.flush()`，禁止在异步请求链路中退回同步 `self.db.query(...)` 或 `scoped_session`。批量插入使用 `await self.db.execute(insert(Model), data_list)` 或 `await self.batch_upsert(...)`。
+- CPU 密集型操作（如 `bcrypt` 密码哈希/校验）与同步外部 SDK I/O（如同步对象存储上传）必须通过 `anyio.to_thread.run_sync` 卸载到工作线程，禁止阻塞事件循环；Redis 操作统一使用 `redis.asyncio`。
+- 事务提交与回滚由请求级异步 `get_db()` 统一托管，Celery Worker 与维护脚本使用独立同步 `celery_db()` / `init_sync_database()`；涉及多个仓储的原子性时可配合 `await self.flush()` 或嵌套 savepoint。
 
 ## 应用服务
 

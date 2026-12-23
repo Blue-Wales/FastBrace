@@ -10,7 +10,7 @@
 
 import os
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, RootModel, model_validator
 from pydantic_settings import (
@@ -33,32 +33,36 @@ class JWTSettings(BaseModel):
 class RedisDB(BaseModel):
     """Redis connection settings."""
 
-    host: str
-    port: int
-    password: str
+    host: str = "127.0.0.1"
+    port: int = 6379
+    password: str = ""
+    backend: Literal["redis", "memory"] = "redis"
 
 
 class Database(BaseModel):
     """Database connection settings."""
 
     drivername: str
-    host: str
-    port: int
-    username: str
-    password: str
+    host: str = ""
+    port: int = 0
+    username: str = ""
+    password: str = ""
     database: str
 
 
 class ObjectStorage(BaseModel):
     """Object storage settings for file uploads."""
 
-    access_key: str
-    secret_key: str
-    endpoint: str
-    bucket_name: str
-    object_domain: str
+    provider: Literal["aliyun_oss", "local", "s3"] = "aliyun_oss"
+    access_key: str = ""
+    secret_key: str = ""
+    endpoint: str = ""
+    bucket_name: str = ""
+    object_domain: str = ""
     watermark_template: str = ""
     upload_path: str = ""
+    local_dir: str = "./uploads"
+    region: str = "us-east-1"
 
 
 class RSASettings(BaseModel):
@@ -179,6 +183,13 @@ class SMSErrCodes(RootModel[dict[str, str]]):
 # ============================================================
 
 
+class APISettings(BaseModel):
+    """API response protocol and localization settings."""
+
+    http_status_mode: Literal["envelope_200", "semantic_http"] = "envelope_200"
+    default_locale: Literal["zh-CN", "en-US"] = "zh-CN"
+
+
 class AppSettings(BaseSettings):
     """Main application settings loaded from YAML files and environment variables."""
 
@@ -199,6 +210,8 @@ class AppSettings(BaseSettings):
     exclude_path: list[str]
 
     cors_origins: list[str] = Field(default_factory=lambda: ["*"])
+
+    api: APISettings = Field(default_factory=APISettings)
 
     object_storage: ObjectStorage
 

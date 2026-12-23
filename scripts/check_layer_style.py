@@ -20,8 +20,9 @@ PATH_PARAM_PATTERN = re.compile(r"\{([a-zA-Z_][a-zA-Z0-9_]*)(?::[^}]*)?\}")
 
 # Cross-layer import boundary constants
 DOMAIN_FORBIDDEN_ROOTS = {"api", "application", "entrance", "event_handlers"}
-APP_FORBIDDEN_ROOTS = {"entrance", "event_handlers"}
-APP_ALLOWED_API_SUBPACKAGES = {"request_body", "response_body", "response_model", "dto"}
+DOMAIN_PURE_FORBIDDEN_ROOTS = {"sqlalchemy"}
+DOMAIN_PURE_FORBIDDEN_PREFIXES = ("infrastructure.models",)
+APP_FORBIDDEN_ROOTS = {"api", "entrance", "event_handlers"}
 INFRA_FORBIDDEN_ROOTS = {"api", "application", "entrance", "event_handlers"}
 INFRA_API_ALLOWED_FILES = {Path("infrastructure/core/routers.py")}
 
@@ -78,11 +79,24 @@ def check_layer_imports(source: str, relative_path: Path) -> list[tuple[int, str
         elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
             imported_modules.append((node.lineno, node.module))
 
+    is_domain_repo_impl = relative_path.parent == Path("domain/repo")
+
     for lineno, module in imported_modules:
         top = module.split(".")[0]
-        second = module.split(".")[1] if "." in module else ""
 
-        if layer == "domain" and top in DOMAIN_FORBIDDEN_ROOTS:
+        if layer == "domain" and (
+            top in DOMAIN_FORBIDDEN_ROOTS
+            or (
+                not is_domain_repo_impl
+                and (
+                    top in DOMAIN_PURE_FORBIDDEN_ROOTS
+                    or any(
+                        module == prefix or module.startswith(f"{prefix}.")
+                        for prefix in DOMAIN_PURE_FORBIDDEN_PREFIXES
+                    )
+                )
+            )
+        ):
             issues.append(
                 (
                     lineno,
@@ -90,17 +104,14 @@ def check_layer_imports(source: str, relative_path: Path) -> list[tuple[int, str
                     f"Domain layer must not import {module}",
                 )
             )
-        elif layer == "application":
-            if top in APP_FORBIDDEN_ROOTS or (
-                top == "api" and second not in APP_ALLOWED_API_SUBPACKAGES
-            ):
-                issues.append(
-                    (
-                        lineno,
-                        "FB011",
-                        f"Application layer must not import {module}",
-                    )
+        elif layer == "application" and top in APP_FORBIDDEN_ROOTS:
+            issues.append(
+                (
+                    lineno,
+                    "FB011",
+                    f"Application layer must not import {module}",
                 )
+            )
         elif layer == "infrastructure" and top in INFRA_FORBIDDEN_ROOTS:
             if relative_path in INFRA_API_ALLOWED_FILES and top == "api":
                 continue

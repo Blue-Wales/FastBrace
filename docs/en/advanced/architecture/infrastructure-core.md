@@ -39,16 +39,21 @@ Global container instances: `application_factory` / `domain_service_factory` / `
 All business exceptions inherit from `FastBraceException`; `global_exception_handler` converts them uniformly into a standard JSON response:
 
 ```text
-NotFoundError(404) / PermissionDeniedError(403) / InvalidInputError(400)
+NotFoundError(404) / PermissionDeniedError(403) / InvalidInputError(422)
         │
 FastBraceException (status_code)
         │
-global_exception_handler → {"code": ..., "message": ...}
+build_error_response → {"code": ..., "error": "localized title", "error_message": ...}
 ```
 
-Business code throws domain exceptions; there is no need to catch them again in the API layer.
+Business code simply raises domain exceptions without repetitive `try/except` blocks in routes:
+
+- **Automatic bilingual messages**: Switches between professional English (`en-US`) and Chinese (`zh-CN`) error titles based on the `Accept-Language` header.
+- **Two configurable response modes** via `api.http_status_mode`:
+  - `envelope_200` (default): returns HTTP 200 envelopes for **100% compatibility** with existing admin frontend interceptors;
+  - `semantic_http`: returns standard HTTP status codes (`401/403/404/409/422/500`) for REST clients and HTTP-based alerting.
 
 ## Middleware (middlewares.py)
 
-- `RequestLogMiddleWare`: logs requests and responses;
-- `JWTAuthMiddleware`: unified JWT authentication (`_should_exclude_path` allows `/docs`, `/login`, `/health`, etc.).
+- `RequestLogMiddleWare`: records request latency and injects a request-scoped `request_id` into every structured log entry for fast troubleshooting;
+- `JWTAuthMiddleware`: verifies JWT tokens and Redis revocation state asynchronously (`_should_exclude_path` allows `/docs`, `/login`, `/health`, etc.), with automatic graceful fallback to stateless JWT checks if Redis experiences transient network blips.

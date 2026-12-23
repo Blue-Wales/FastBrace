@@ -53,6 +53,9 @@ MANIFEST
 *.spec
 
 # Logs & runtime state files
+# Local development SQLite and upload artifacts
+fastbrace_dev.db
+uploads/
 logs/
 *.log
 pip-log.txt

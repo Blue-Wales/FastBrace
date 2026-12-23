@@ -10,6 +10,9 @@ PyJWT==2.10.1
 celery==5.3.6
 celery-redbeat==2.3.2
 PyMySQL==1.1.1
+asyncmy>=0.2.9
+aiosqlite>=0.20.0
+greenlet>=3.0.0
 Jinja2==3.1.6
 click==8.1.8
 fastapi==0.115.12

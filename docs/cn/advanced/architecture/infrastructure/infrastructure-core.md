@@ -39,16 +39,21 @@
 所有业务异常继承 `FastBraceException`，`global_exception_handler` 统一转换为标准 JSON 响应：
 
 ```text
-NotFoundError(404) / PermissionDeniedError(403) / InvalidInputError(400)
+NotFoundError(404) / PermissionDeniedError(403) / InvalidInputError(422)
         │
 FastBraceException（status_code）
         │
-global_exception_handler → {"code": ..., "message": ...}
+build_error_response → {"code": ..., "error": "中/英专业提示", "error_message": ...}
 ```
 
-业务代码抛出领域异常，不必在 API 层重复捕获。
+业务代码只需抛出对应领域异常，不必在接口层重复捕获：
+
+- **自动中英双语提示**：根据请求头 `Accept-Language` 自动在中文（`zh-CN`）与英文（`en-US`）专业错误目录间切换，兼顾国内与海外调用方体验；
+- **双响应模式一键切换**：通过配置项 `api.http_status_mode` 自由选择：
+  - `envelope_200`（默认）：统一返回 HTTP 200 信封，**100% 兼容**现有主流中后台前端拦截器；
+  - `semantic_http`：返回标准 HTTP 状态码（`401/403/404/409/422/500`），便于海外团队接入 REST 客户端与监控告警平台。
 
 ## 中间件（middlewares.py）
 
-- `RequestLogMiddleWare`：记录请求与响应日志；
-- `JWTAuthMiddleware`：统一 JWT 认证（`_should_exclude_path` 放行 `/docs`、`/login`、`/health` 等）。
+- `RequestLogMiddleWare`：记录请求耗时并在全链路日志中自动注入唯一 `request_id`，排障一秒定位；
+- `JWTAuthMiddleware`：全异步校验 JWT 令牌与 Redis 黑名单/版本号（`_should_exclude_path` 放行 `/docs`、`/login`、`/health` 等）；缓存突发抖动时自动无感降级为本地签名校验，避免单点故障拖垮全站。

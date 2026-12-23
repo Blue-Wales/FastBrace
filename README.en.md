@@ -86,20 +86,11 @@ FastBrace exposes clean REST + RBAC permission tree endpoints (`/login`, `/users
   </tr>
 </table>
 
-## Quick Start
+## Quick Start (30 Seconds, Zero External Dependencies)
 
-### 1. Prerequisites
+`settings.dev.yaml` ships with **SQLite (`aiosqlite`) + in-memory cache + local file storage** out of the box — no MySQL, Redis, or Docker required to try FastBrace on Windows, macOS, or Linux.
 
-- Python 3.10+
-- [uv](https://docs.astral.sh/uv/)
-- MySQL 8.x & Redis 6+ (or launch both in 10 seconds with Docker):
-
-```bash
-docker run -d --name fastbrace-mysql -p 3306:3306 -e MYSQL_ROOT_PASSWORD=PASSWORD mysql:8.0
-docker run -d --name fastbrace-redis -p 6379:6379 redis:7
-```
-
-### 2. Install Dependencies
+### 1. Install Dependencies
 
 ```bash
 git clone https://github.com/Blue-Wales/FastBrace.git
@@ -107,17 +98,17 @@ cd FastBrace
 uv sync --all-extras
 ```
 
-### 3. Initialize Database & Permission Tree
+### 2. Initialize Database & Permission Tree
 
 ```bash
-# Creates database, tables, and default super-admin (admin / admin123456)
+# Creates local SQLite DB, tables, and default super-admin (admin / admin123456)
 uv run python scripts/init_database.py
 
 # Seeds module/action permission resources and frontend route metadata
 uv run python scripts/permission_init.py
 ```
 
-### 4. Start the API Server
+### 3. Start the API Server
 
 ```bash
 uv run python main.py server api

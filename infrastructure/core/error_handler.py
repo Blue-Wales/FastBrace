@@ -5,14 +5,125 @@
 @File    : error_handler.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : Framework exception hierarchy and handlers
+@Desc    : Framework exception hierarchy, bilingual error catalog, and HTTP response handlers
 """
+
+from typing import Any
 
 from fastapi import FastAPI
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
 from infrastructure.core.enum_var import ErrorCode
+from infrastructure.core.settings import app_settings
+
+# =============================================================================
+# Bilingual Error Catalog & Semantic HTTP Status Mapping
+# =============================================================================
+
+ERROR_CATALOG: dict[ErrorCode, dict[str, Any]] = {
+    ErrorCode.internal_error: {
+        "zh-CN": "服务器内部错误",
+        "en-US": "Internal server error",
+        "http_status": 500,
+    },
+    ErrorCode.file_upload_error: {
+        "zh-CN": "文件上传失败",
+        "en-US": "File upload failed",
+        "http_status": 400,
+    },
+    ErrorCode.api_request_error: {
+        "zh-CN": "外部接口请求失败",
+        "en-US": "External API request failed",
+        "http_status": 502,
+    },
+    ErrorCode.not_found_error: {
+        "zh-CN": "请求的资源不存在",
+        "en-US": "Resource not found",
+        "http_status": 404,
+    },
+    ErrorCode.delete_error: {
+        "zh-CN": "资源删除失败",
+        "en-US": "Failed to delete resource",
+        "http_status": 409,
+    },
+    ErrorCode.duplicate_entry_error: {
+        "zh-CN": "数据已存在",
+        "en-US": "Resource already exists",
+        "http_status": 409,
+    },
+    ErrorCode.authorization_error: {
+        "zh-CN": "身份认证失败，请重新登录",
+        "en-US": "Authentication failed. Please sign in again",
+        "http_status": 401,
+    },
+    ErrorCode.status_error: {
+        "zh-CN": "当前资源状态不允许此操作",
+        "en-US": "Invalid resource state",
+        "http_status": 409,
+    },
+    ErrorCode.invalid_input_error: {
+        "zh-CN": "请求参数不合法",
+        "en-US": "Invalid input parameters",
+        "http_status": 422,
+    },
+    ErrorCode.permission_denied_error: {
+        "zh-CN": "权限不足，无法执行该操作",
+        "en-US": "Permission denied",
+        "http_status": 403,
+    },
+    ErrorCode.not_allowed_operation_error: {
+        "zh-CN": "不允许执行该操作",
+        "en-US": "Operation not allowed",
+        "http_status": 405,
+    },
+}
+
+
+def resolve_locale(request: Request | None) -> str:
+    """Resolve response locale ('zh-CN' or 'en-US') from Accept-Language header."""
+    if request is None:
+        return app_settings.api.default_locale
+
+    accept_language = (request.headers.get("accept-language") or "").lower()
+    if not accept_language:
+        return app_settings.api.default_locale
+
+    for part in accept_language.split(","):
+        lang = part.split(";")[0].strip()
+        if lang.startswith("en"):
+            return "en-US"
+        if lang.startswith("zh"):
+            return "zh-CN"
+
+    return app_settings.api.default_locale
+
+
+def build_error_response(
+    request: Request | None,
+    error_code: ErrorCode,
+    error_message: str,
+    status_code: int | None = None,
+) -> JSONResponse:
+    """Build a localized error JSONResponse respecting api.http_status_mode."""
+    entry = ERROR_CATALOG.get(error_code, ERROR_CATALOG[ErrorCode.internal_error])
+    locale = resolve_locale(request)
+    localized_error = entry.get(locale, entry["en-US"])
+
+    if app_settings.api.http_status_mode == "semantic_http":
+        http_status = status_code if status_code and status_code != 200 else entry["http_status"]
+    else:
+        http_status = 200
+
+    return JSONResponse(
+        status_code=http_status,
+        content={
+            "code": error_code.value,
+            "error": localized_error,
+            "error_message": error_message,
+        },
+    )
+
 
 # =============================================================================
 # Base Exception
@@ -42,13 +153,15 @@ class GlobalException(FastBraceException):
 class APIRequestError(FastBraceException):
     """External API request failure."""
 
-    pass
+    def __init__(self, message: str, status_code: int = 502):
+        super().__init__(message, status_code)
 
 
 class UploadFileError(FastBraceException):
     """File upload failure."""
 
-    pass
+    def __init__(self, message: str, status_code: int = 400):
+        super().__init__(message, status_code)
 
 
 # =============================================================================
@@ -66,13 +179,15 @@ class NotFoundError(FastBraceException):
 class DeleteError(FastBraceException):
     """Resource deletion failure."""
 
-    pass
+    def __init__(self, message: str, status_code: int = 409):
+        super().__init__(message, status_code)
 
 
 class DuplicateEntryError(FastBraceException):
     """Duplicate entry conflict."""
 
-    pass
+    def __init__(self, message: str, status_code: int = 409):
+        super().__init__(message, status_code)
 
 
 # =============================================================================
@@ -83,7 +198,8 @@ class DuplicateEntryError(FastBraceException):
 class AuthorizationError(FastBraceException):
     """Authentication or authorization failure."""
 
-    pass
+    def __init__(self, message: str, status_code: int = 401):
+        super().__init__(message, status_code)
 
 
 class PermissionDeniedError(FastBraceException):
@@ -101,19 +217,22 @@ class PermissionDeniedError(FastBraceException):
 class InvalidInputError(FastBraceException):
     """Invalid input data."""
 
-    pass
+    def __init__(self, message: str, status_code: int = 422):
+        super().__init__(message, status_code)
 
 
 class StatusError(FastBraceException):
     """Invalid state transition."""
 
-    pass
+    def __init__(self, message: str, status_code: int = 409):
+        super().__init__(message, status_code)
 
 
 class NotAllowedOperation(FastBraceException):
     """Operation not allowed."""
 
-    pass
+    def __init__(self, message: str, status_code: int = 405):
+        super().__init__(message, status_code)
 
 
 # =============================================================================
@@ -122,123 +241,67 @@ class NotAllowedOperation(FastBraceException):
 
 
 async def global_exception_handler(request: Request, exc: FastBraceException):
-    return JSONResponse(
-        status_code=200,
-        content={
-            "code": ErrorCode.internal_error.value,
-            "error": "服务器开小差了，需要静静",
-            "error_message": exc.message,
-        },
-    )
+    """Handle uncaught GlobalException instances."""
+    return build_error_response(request, ErrorCode.internal_error, exc.message, exc.status_code)
 
 
 async def upload_file_exception_handler(request: Request, exc: UploadFileError):
-    return JSONResponse(
-        status_code=200,
-        content={
-            "code": ErrorCode.file_upload_error.value,
-            "error": "文件表示它恐高，拒绝上传",
-            "error_message": exc.message,
-        },
-    )
+    """Handle UploadFileError instances."""
+    return build_error_response(request, ErrorCode.file_upload_error, exc.message, exc.status_code)
 
 
 async def api_request_exception_handler(request: Request, exc: APIRequestError):
-    return JSONResponse(
-        status_code=200,
-        content={
-            "code": ErrorCode.api_request_error.value,
-            "error": "外部接口放了鸽子，没来赴约",
-            "error_message": exc.message,
-        },
-    )
+    """Handle APIRequestError instances."""
+    return build_error_response(request, ErrorCode.api_request_error, exc.message, exc.status_code)
 
 
 async def not_found_exception_handler(request: Request, exc: NotFoundError):
-    return JSONResponse(
-        status_code=200,
-        content={
-            "code": ErrorCode.not_found_error.value,
-            "error": "您找的东西去平行宇宙了",
-            "error_message": exc.message,
-        },
-    )
+    """Handle NotFoundError instances."""
+    return build_error_response(request, ErrorCode.not_found_error, exc.message, exc.status_code)
 
 
 async def delete_exception_handler(request: Request, exc: DeleteError):
-    return JSONResponse(
-        status_code=200,
-        content={
-            "code": ErrorCode.delete_error.value,
-            "error": "资源赖着不走，可能对您有感情",
-            "error_message": exc.message,
-        },
-    )
+    """Handle DeleteError instances."""
+    return build_error_response(request, ErrorCode.delete_error, exc.message, exc.status_code)
 
 
 async def duplicate_entry_exception_handler(request: Request, exc: DuplicateEntryError):
-    return JSONResponse(
-        status_code=200,
-        content={
-            "code": ErrorCode.duplicate_entry_error.value,
-            "error": "数据已存在，别让它分身乏术",
-            "error_message": exc.message,
-        },
+    """Handle DuplicateEntryError instances."""
+    return build_error_response(
+        request, ErrorCode.duplicate_entry_error, exc.message, exc.status_code
     )
 
 
 async def authorization_exception_handler(request: Request, exc: AuthorizationError):
-    return JSONResponse(
-        status_code=200,
-        content={
-            "code": ErrorCode.authorization_error.value,
-            "error": "凭证失忆了，请重新证明您是您",
-            "error_message": exc.message,
-        },
+    """Handle AuthorizationError instances."""
+    return build_error_response(
+        request, ErrorCode.authorization_error, exc.message, exc.status_code
     )
 
 
 async def status_exception_handler(request: Request, exc: StatusError):
-    return JSONResponse(
-        status_code=200,
-        content={
-            "code": ErrorCode.status_error.value,
-            "error": "状态君今天心情不好，不按套路出牌",
-            "error_message": exc.message,
-        },
-    )
+    """Handle StatusError instances."""
+    return build_error_response(request, ErrorCode.status_error, exc.message, exc.status_code)
 
 
 async def invalid_input_exception_handler(request: Request, exc: InvalidInputError):
-    return JSONResponse(
-        status_code=200,
-        content={
-            "code": ErrorCode.invalid_input_error.value,
-            "error": "输入有点离谱，服务器表示看不懂",
-            "error_message": exc.message,
-        },
+    """Handle InvalidInputError instances."""
+    return build_error_response(
+        request, ErrorCode.invalid_input_error, exc.message, exc.status_code
     )
 
 
 async def permission_denied_exception_handler(request: Request, exc: PermissionDeniedError):
-    return JSONResponse(
-        status_code=200,
-        content={
-            "code": ErrorCode.permission_denied_error.value,
-            "error": "权限不足，这件事您说了不算",
-            "error_message": exc.message,
-        },
+    """Handle PermissionDeniedError instances."""
+    return build_error_response(
+        request, ErrorCode.permission_denied_error, exc.message, exc.status_code
     )
 
 
 async def not_allowed_operation_exception_handler(request: Request, exc: NotAllowedOperation):
-    return JSONResponse(
-        status_code=200,
-        content={
-            "code": ErrorCode.not_allowed_operation_error.value,
-            "error": "此路不通，换个姿势试试",
-            "error_message": exc.message,
-        },
+    """Handle NotAllowedOperation instances."""
+    return build_error_response(
+        request, ErrorCode.not_allowed_operation_error, exc.message, exc.status_code
     )
 
 

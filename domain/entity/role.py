@@ -12,7 +12,11 @@ from pydantic import ConfigDict, Field
 
 from domain.entity.base import Entity
 from infrastructure.core.error_handler import DeleteError, PermissionDeniedError
-from infrastructure.models.role import ADMIN_ROLE_CODE, ADMIN_ROLE_ID, ADMIN_ROLE_NAME
+from infrastructure.utils.admin_constants import (
+    ADMIN_ROLE_CODE,
+    ADMIN_ROLE_ID,
+    ADMIN_ROLE_NAME,
+)
 
 
 class RoleEntity(Entity):

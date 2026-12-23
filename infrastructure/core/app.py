@@ -28,12 +28,12 @@ from infrastructure.utils.openapi_examples import install_openapi_examples
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Application lifespan manager that disposes database and Redis pools on shutdown."""
+    """Application lifespan manager that disposes async database and Redis pools on shutdown."""
     yield
 
-    app.state.engine.dispose()
+    await app.state.engine.dispose()
 
-    app.state.redis_db.close()
+    await app.state.redis_db.disconnect()
 
 
 def create_app(app_settings: AppSettings) -> FastAPI:

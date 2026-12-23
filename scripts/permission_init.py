@@ -21,7 +21,6 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from loguru import logger
-from sqlalchemy import URL, create_engine
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import scoped_session, sessionmaker
 
@@ -29,6 +28,7 @@ from infrastructure.core.enum_var import PermissionLevel, Permissions
 from infrastructure.core.settings import app_settings
 from infrastructure.models.permission_resources import PermissionResources
 from infrastructure.models.role import ADMIN_ROLE_CODE, ADMIN_ROLE_ID, Role
+from infrastructure.utils.database import init_sync_database
 from infrastructure.utils.permission_constants import (
     PERMISSION_ACTION_NAMES,
     PERMISSION_MAPPING,
@@ -52,22 +52,8 @@ class PermissionResourceInitializer:
 
     @staticmethod
     def _create_session_maker() -> scoped_session:
-        """Create an independent database session factory without relying on the app's pool."""
-        db_url = URL.create(
-            drivername=app_settings.db.drivername,
-            username=app_settings.db.username,
-            password=app_settings.db.password,
-            host=app_settings.db.host,
-            port=app_settings.db.port,
-            database=app_settings.db.database,
-        )
-        engine = create_engine(
-            db_url,
-            pool_size=15,
-            max_overflow=5,
-            pool_recycle=3600,
-            pool_pre_ping=True,
-        )
+        """Create an independent dialect-portable database session factory."""
+        engine = init_sync_database(app_settings.db)
         return scoped_session(sessionmaker(autocommit=False, autoflush=False, bind=engine))
 
     def _allocate_ids(self) -> tuple[int, int]:

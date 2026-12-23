@@ -82,7 +82,21 @@ def has_alembic_version(engine) -> bool:
 
 
 def create_database_if_not_exists() -> None:
-    """Create the target database if it does not exist."""
+    """Create the target database if it does not exist (MySQL or local SQLite path)."""
+    if app_settings.db.drivername.startswith("sqlite"):
+        db_path = Path(app_settings.db.database)
+        if db_path != Path(":memory:"):
+            db_path.parent.mkdir(parents=True, exist_ok=True)
+        logger.info(f"Using SQLite database: {app_settings.db.database}")
+        return
+
+    if not app_settings.db.drivername.startswith("mysql"):
+        logger.info(
+            f"Skipping auto-create for non-MySQL driver '{app_settings.db.drivername}'; "
+            "ensure target database exists"
+        )
+        return
+
     logger.info(f"尝试连接 MySQL 服务器: {app_settings.db.host}:{app_settings.db.port}")
 
     conn = None
@@ -140,18 +154,17 @@ def run_migrations() -> bool:
 
 
 def check_tables() -> bool:
-    """Verify that core database tables exist."""
+    """Verify that core database tables exist using dialect-agnostic inspection."""
     logger.info("开始检查数据库表结构...")
 
-    if database.session_maker_local is None:
-        logger.error("数据库会话未初始化")
+    if database.sync_engine is None:
+        logger.error("数据库引擎未初始化")
         return False
 
-    db = database.session_maker_local()
     try:
+        existing_tables = set(inspect(database.sync_engine).get_table_names())
         for table in ("user", "roles"):
-            result = db.execute(text(f"SHOW TABLES LIKE '{table}'"))
-            if result.fetchone():
+            if table in existing_tables:
                 logger.info(f"验证: {table} 表已存在")
             else:
                 logger.warning(f"警告: {table} 表未找到")
@@ -159,19 +172,17 @@ def check_tables() -> bool:
     except Exception:
         logger.exception("验证表结构失败")
         return False
-    finally:
-        database.session_maker_local.remove()
 
 
 def init_admin_user() -> bool:
     """Initialize the super admin user via SQLAlchemy ORM; safe to re-run."""
     logger.info("开始初始化超级管理员用户...")
 
-    if database.session_maker_local is None:
+    if database.sync_session_factory is None:
         logger.error("数据库未初始化")
         return False
 
-    db = database.session_maker_local()
+    db = database.sync_session_factory()
     try:
         # Treat an existing admin role as already initialized
         admin_role = db.query(Role).filter(Role.entity_id == ADMIN_ROLE_ID).first()
@@ -248,7 +259,7 @@ def init_admin_user() -> bool:
         logger.exception("初始化管理员用户失败")
         return False
     finally:
-        database.session_maker_local.remove()
+        db.close()
 
 
 def main() -> int:
@@ -265,8 +276,8 @@ def main() -> int:
         # 2. Load all ORM models
         load_all_models()
 
-        # 3. Initialize database connection pool
-        engine = database.init_database(app_settings.db)
+        # 3. Initialize synchronous database connection pool for CLI/init tasks
+        engine = database.init_sync_database(app_settings.db)
 
         # 4. Create missing tables; migrations do not form a full baseline for empty DBs.
         create_model_tables(engine)

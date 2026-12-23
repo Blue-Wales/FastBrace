@@ -83,22 +83,29 @@ async def liveness():
 def test_cross_layer_import_direction_guardrails():
     """Verify FB010-FB012 cross-layer import checks."""
     domain_issues = CHECKER.check_layer_imports(
-        "from api.user import user_router\nfrom application.user_app import UserAppService\n",
+        "from api.user import user_router\n"
+        "from application.user_app import UserAppService\n"
+        "from sqlalchemy import select\n"
+        "from infrastructure.models.user import User\n",
         Path("domain/service/user_service.py"),
     )
+    assert len(domain_issues) == 4
     assert {code for _, code, _ in domain_issues} == {"FB010"}
 
-    app_bad = CHECKER.check_layer_imports(
-        "from api.user import user_router\nfrom entrance.api_server import start_api_server\n",
-        Path("application/user_app.py"),
+    domain_repo_impl_ok = CHECKER.check_layer_imports(
+        "from sqlalchemy import select\nfrom infrastructure.models.user import User\n",
+        Path("domain/repo/user_repo.py"),
     )
-    assert {code for _, code, _ in app_bad} == {"FB011"}
+    assert not domain_repo_impl_ok
 
-    app_ok = CHECKER.check_layer_imports(
-        "from api.request_body.user_request import CreateUserRequest\n",
+    app_bad = CHECKER.check_layer_imports(
+        "from api.user import user_router\n"
+        "from api.request_body.user_request import CreateUserRequest\n"
+        "from entrance.api_server import start_api_server\n",
         Path("application/user_app.py"),
     )
-    assert not app_ok
+    assert len(app_bad) == 3
+    assert {code for _, code, _ in app_bad} == {"FB011"}
 
     infra_bad = CHECKER.check_layer_imports(
         "from application.user_app import UserAppService\n",

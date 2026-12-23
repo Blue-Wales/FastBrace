@@ -5,26 +5,31 @@
 @File    : database_util.py
 @Author  : Blue-Wales
 @Date    : 2026-08-22
-@Desc    : Database utility module
+@Desc    : Dialect-aware database URL builder for Alembic and maintenance scripts
 """
 
 from infrastructure.core.settings import app_settings
 
 
-def get_database_url(escape_percent=False):
-    """Build the database URL from YAML configuration settings."""
-    # Construct database URL
+def get_database_url(escape_percent: bool = False) -> str:
+    """Build a synchronous database URL from application settings."""
     db_config = app_settings.db
 
-    db_config.username = db_config.username.replace("@", "%40")
-
-    db_config.password = db_config.password.replace("@", "%40")
-
-    database_url = f"{db_config.drivername}://{db_config.username}:{db_config.password}@{db_config.host}:{db_config.port}/{db_config.database}"
-
-    # Append charset parameter for MySQL drivers
-    if "mysql" in db_config.drivername:
-        database_url += "?charset=utf8mb4"
+    if db_config.drivername.startswith("sqlite"):
+        database_url = f"sqlite:///{db_config.database}"
+    else:
+        driver = db_config.drivername
+        if driver == "mysql+asyncmy":
+            driver = "mysql+pymysql"
+        elif driver == "postgresql+asyncpg":
+            driver = "postgresql"
+        username = db_config.username.replace("@", "%40")
+        password = db_config.password.replace("@", "%40")
+        database_url = (
+            f"{driver}://{username}:{password}@{db_config.host}:{db_config.port}/{db_config.database}"
+        )
+        if "mysql" in driver:
+            database_url += "?charset=utf8mb4"
 
     if escape_percent:
         database_url = database_url.replace("%", "%%")

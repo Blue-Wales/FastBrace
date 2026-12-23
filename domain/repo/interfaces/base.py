@@ -19,7 +19,9 @@ class IBaseRepository(Protocol):
     exception translation are handled by the implementation layer.
     """
 
-    def batch_upsert(self, model, data_list: list[dict], on_duplicate_key_list: list[str]) -> int:
+    async def batch_upsert(
+        self, model, data_list: list[dict], on_duplicate_key_list: list[str]
+    ) -> int:
         """Batch insert records, updating specified columns on unique key conflicts.
 
         Args:
@@ -38,6 +40,6 @@ class IBaseRepository(Protocol):
         """
         ...
 
-    def flush(self) -> None:
+    async def flush(self) -> None:
         """Flush pending changes in the current session to the database without committing."""
         ...

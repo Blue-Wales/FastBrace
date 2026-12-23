@@ -11,10 +11,16 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy.orm import Session
 from starlette.responses import JSONResponse
 from starlette.status import HTTP_200_OK
 
+from api.dependencies import (
+    get_role_app_service,
+    get_role_domain_service,
+    get_role_repo,
+    get_user_domain_service,
+    get_user_repo,
+)
 from api.request_body.role_request import (
     CreateRole,
     EditRoleUsers,
@@ -27,17 +33,16 @@ from api.response_model.role_res_model import (
     RoleTreeModel,
     RoleUsersItemModel,
 )
-from infrastructure.core.container import (
-    application_factory,
-    domain_service_factory,
-    repository_factory,
-)
+from application.role_app import RoleApplicationService
+from domain.repo.interfaces.role import IRoleRepository
+from domain.repo.interfaces.user import IUserRepository
+from domain.service.role_service import RoleService
+from domain.service.user_service import UserService
 from infrastructure.core.enum_var import PermissionLevel, Permissions
 from infrastructure.core.permissions_limit import (
     require_admin,
     require_permission,
 )
-from infrastructure.utils.database import get_db
 from infrastructure.utils.response_model_generator import (
     generate_paged_response_model,
     generate_response_model,
@@ -58,12 +63,12 @@ role_router = APIRouter()
     response_model=generate_response_model(BaseResponseModel, "role_add"),
     dependencies=[Depends(require_admin())],
 )
-async def add_role(request: CreateRole, db: Session = Depends(get_db)):
+async def add_role(
+    request: CreateRole,
+    app_service: Annotated[RoleApplicationService, Depends(get_role_app_service)],
+    role_repo: Annotated[IRoleRepository, Depends(get_role_repo)],
+):
     """Create a new role."""
-
-    app_service = application_factory.get_bean("role_app_service", db=db)
-
-    role_repo = repository_factory.get_bean("role_repo", db=app_service.db)
 
     result = await app_service.create_role(role_data=request, role_repo=role_repo)
 
@@ -85,13 +90,10 @@ async def add_role(request: CreateRole, db: Session = Depends(get_db)):
 )
 async def get_role_tree(
     role_id: Annotated[int, Depends(parse_role_id)],
-    db: Session = Depends(get_db),
+    app_service: Annotated[RoleApplicationService, Depends(get_role_app_service)],
+    role_repo: Annotated[IRoleRepository, Depends(get_role_repo)],
 ):
     """Get the hierarchical role tree."""
-
-    app_service = application_factory.get_bean("role_app_service", db=db)
-
-    role_repo = repository_factory.get_bean("role_repo", db=app_service.db)
 
     result = await app_service.get_role_tree(role_id=role_id, role_repo=role_repo)
 
@@ -104,12 +106,12 @@ async def get_role_tree(
     response_model=generate_response_model(BaseResponseModel, "role_edit"),
     dependencies=[Depends(require_admin())],
 )
-async def edit_role(request: UpdateRole, db: Session = Depends(get_db)):
+async def edit_role(
+    request: UpdateRole,
+    app_service: Annotated[RoleApplicationService, Depends(get_role_app_service)],
+    role_repo: Annotated[IRoleRepository, Depends(get_role_repo)],
+):
     """Update role attributes."""
-
-    app_service = application_factory.get_bean("role_app_service", db=db)
-
-    role_repo = repository_factory.get_bean("role_repo", db=app_service.db)
 
     result = await app_service.update_role(role_data=request, role_repo=role_repo)
 
@@ -129,18 +131,15 @@ async def edit_role(request: UpdateRole, db: Session = Depends(get_db)):
         )
     ],
 )
-async def get_role_user_list(request: GetRoleUsersByPage, db: Session = Depends(get_db)):
+async def get_role_user_list(
+    request: GetRoleUsersByPage,
+    role_app_service: Annotated[RoleApplicationService, Depends(get_role_app_service)],
+    role_domain_service: Annotated[RoleService, Depends(get_role_domain_service)],
+    user_domain_service: Annotated[UserService, Depends(get_user_domain_service)],
+    role_repo: Annotated[IRoleRepository, Depends(get_role_repo)],
+    user_repo: Annotated[IUserRepository, Depends(get_user_repo)],
+):
     """List users associated with (or unassigned to) a role."""
-
-    role_app_service = application_factory.get_bean("role_app_service", db=db)
-
-    role_domain_service = domain_service_factory.get_bean("role_domain_service")
-
-    user_domain_service = domain_service_factory.get_bean("user_domain_service")
-
-    role_repo = repository_factory.get_bean("role_repo", db=role_app_service.db)
-
-    user_repo = repository_factory.get_bean("user_repo", db=role_app_service.db)
 
     result = await role_app_service.get_role_user_list(
         role_domain_service=role_domain_service,
@@ -173,13 +172,10 @@ async def get_role_user_list(request: GetRoleUsersByPage, db: Session = Depends(
 )
 async def get_role_info(
     role_id: Annotated[int, Depends(parse_role_id)],
-    db: Session = Depends(get_db),
+    app_service: Annotated[RoleApplicationService, Depends(get_role_app_service)],
+    role_repo: Annotated[IRoleRepository, Depends(get_role_repo)],
 ):
     """Get role details by ID."""
-
-    app_service = application_factory.get_bean("role_app_service", db=db)
-
-    role_repo = repository_factory.get_bean("role_repo", db=app_service.db)
 
     result = await app_service.get_role(role_id=role_id, role_repo=role_repo)
 
@@ -194,13 +190,10 @@ async def get_role_info(
 )
 async def delete_role(
     role_id: Annotated[int, Depends(parse_role_id)],
-    db: Session = Depends(get_db),
+    app_service: Annotated[RoleApplicationService, Depends(get_role_app_service)],
+    role_repo: Annotated[IRoleRepository, Depends(get_role_repo)],
 ):
     """Delete a role by ID."""
-
-    app_service = application_factory.get_bean("role_app_service", db=db)
-
-    role_repo = repository_factory.get_bean("role_repo", db=app_service.db)
 
     result = await app_service.delete_role(role_id=role_id, role_repo=role_repo)
 
@@ -213,12 +206,12 @@ async def delete_role(
     response_model=generate_response_model(BaseResponseModel, "role_add_users"),
     dependencies=[Depends(require_admin())],
 )
-async def add_users_to_role(request: EditRoleUsers, db: Session = Depends(get_db)):
+async def add_users_to_role(
+    request: EditRoleUsers,
+    app_service: Annotated[RoleApplicationService, Depends(get_role_app_service)],
+    role_repo: Annotated[IRoleRepository, Depends(get_role_repo)],
+):
     """Assign users to a role."""
-
-    app_service = application_factory.get_bean("role_app_service", db=db)
-
-    role_repo = repository_factory.get_bean("role_repo", db=app_service.db)
 
     result = await app_service.add_users_to_role(
         role_id=request.role_id,
@@ -235,12 +228,12 @@ async def add_users_to_role(request: EditRoleUsers, db: Session = Depends(get_db
     response_model=generate_response_model(BaseResponseModel, "role_delete_users"),
     dependencies=[Depends(require_admin())],
 )
-async def delete_users_from_role(request: EditRoleUsers, db: Session = Depends(get_db)):
+async def delete_users_from_role(
+    request: EditRoleUsers,
+    app_service: Annotated[RoleApplicationService, Depends(get_role_app_service)],
+    role_repo: Annotated[IRoleRepository, Depends(get_role_repo)],
+):
     """Remove users from a role."""
-
-    app_service = application_factory.get_bean("role_app_service", db=db)
-
-    role_repo = repository_factory.get_bean("role_repo", db=app_service.db)
 
     result = await app_service.remove_users_from_role(
         role_id=request.role_id,

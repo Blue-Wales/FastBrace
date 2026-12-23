@@ -8,9 +8,11 @@
 @Desc    : Base domain service
 """
 
-from domain.repo.base import BaseRepository
+from domain.repo.interfaces.base import IBaseRepository
 
 
 class BaseService:
-    def __init__(self, repo: BaseRepository | None = None):
+    """Base domain service."""
+
+    def __init__(self, repo: IBaseRepository | None = None):
         self.repo = repo

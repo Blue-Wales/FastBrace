@@ -8,14 +8,16 @@
 @Desc    : Role and role closure table ORM models
 """
 
-from sqlalchemy import JSON, Column, Integer, String
-from sqlalchemy.dialects.mysql import BIGINT
+from sqlalchemy import JSON, BigInteger, Column, Integer, String
 
+from infrastructure.utils.admin_constants import (
+    ADMIN_ROLE_CODE,
+    ADMIN_ROLE_ID,
+    ADMIN_ROLE_NAME,
+)
 from infrastructure.utils.database import Base
 
-ADMIN_ROLE_ID = 1
-ADMIN_ROLE_NAME = "超级管理员"
-ADMIN_ROLE_CODE = "super_admin"
+__all__ = ["ADMIN_ROLE_CODE", "ADMIN_ROLE_ID", "ADMIN_ROLE_NAME", "Role", "RoleClosure"]
 
 
 class Role(Base):
@@ -23,7 +25,7 @@ class Role(Base):
 
     __tablename__ = "roles"
     id = Column(Integer, primary_key=True, autoincrement=True)
-    entity_id = Column(BIGINT, unique=True, index=True, nullable=False, comment="实体id")
+    entity_id = Column(BigInteger, unique=True, index=True, nullable=False, comment="实体id")
     code = Column(String(64), unique=True, nullable=False, comment="角色唯一编码")
     name = Column(String(50), unique=True, nullable=False, comment="角色名称")
     permissions = Column(JSON, comment="权限配置信息")
@@ -40,6 +42,6 @@ class RoleClosure(Base):
     """
 
     __tablename__ = "role_closure"
-    ancestor = Column(BIGINT, primary_key=True, comment="祖先角色ID(实体id)", default="1")
-    descendant = Column(BIGINT, primary_key=True, comment="后代角色ID(实体id)")
+    ancestor = Column(BigInteger, primary_key=True, comment="祖先角色ID(实体id)", default="1")
+    descendant = Column(BigInteger, primary_key=True, comment="后代角色ID(实体id)")
     depth = Column(Integer, nullable=False)

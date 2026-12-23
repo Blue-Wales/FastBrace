@@ -8,7 +8,7 @@
 @Desc    : Email domain service backed by third-party SMTP
 """
 
-from domain.repo.base import BaseRepository
+from domain.repo.interfaces.base import IBaseRepository
 from domain.service.base import BaseService
 from domain.value_object.email_message import EmailMessage
 from infrastructure.core.container import domain_service_factory
@@ -20,7 +20,7 @@ from infrastructure.utils.email_utils import EmailSender
 class SMTPEmailService(BaseService):
     """SMTP-based email domain service implementation."""
 
-    def __init__(self, repo: BaseRepository | None = None):
+    def __init__(self, repo: IBaseRepository | None = None):
         super().__init__(repo)
         self.email_sender = EmailSender()
 

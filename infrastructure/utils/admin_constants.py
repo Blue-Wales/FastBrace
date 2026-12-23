@@ -16,3 +16,8 @@ ADMIN_MOBILE = "13200000000"
 ADMIN_GENDER = 1
 ADMIN_NAME = "系统管理员"
 ADMIN_NICK_NAME = "超级管理员"
+
+# Super-administrator role constants
+ADMIN_ROLE_ID = 1
+ADMIN_ROLE_NAME = "超级管理员"
+ADMIN_ROLE_CODE = "super_admin"
