@@ -1,30 +1,29 @@
-## 编码与修改原则
+## Coding & Modification Principles
 
-本文档统一约束 AI 编程工具的实现方式。机械化格式、lint、类型和测试规则以
-`pyproject.toml` 和 `Makefile` 为准。
+This document standardizes how AI coding tools implement changes. Mechanical formatting, lint, type-checking, and test rules are governed by `pyproject.toml` and `Makefile`.
 
-### 实现前明确边界
+### Clarify Boundaries Before Implementing
 
-1. 先确认需求、现有实现、影响范围和验收方式，再修改代码。
-1. 不隐藏假设和取舍。出现疑问点及时确认。
-1. 能从需求、测试或相邻模块安全推断时，使用最保守的解释继续实现。
+1. Confirm the requirements, existing implementation, impact scope, and acceptance criteria before modifying code.
+1. Never hide assumptions or trade-offs. Confirm open questions promptly.
+1. When an answer can be safely inferred from requirements, tests, or adjacent modules, proceed with the most conservative interpretation.
 
-### 保持简单
+### Keep It Simple
 
-1. 用满足当前需求的最少代码完成任务，不预先添加未要求的灵活性。
-1. 一次性逻辑不抽象为新框架；已有通用实现时优先复用。
-1. 函数保持单一职责，避免嵌套函数和函数内导入。
-1. 名称应表达完整业务含义，不使用无法望文生义的缩写。
+1. Complete the task with the minimum code needed to satisfy current requirements; do not add unrequested flexibility upfront.
+1. Do not abstract one-off logic into a new framework; reuse existing shared implementations whenever available.
+1. Keep functions single-responsibility; avoid nested functions and function-level imports.
+1. Use names that convey full business meaning; avoid cryptic abbreviations.
 
-### 精准修改
+### Make Targeted Changes
 
-1. 每一行改动都应可追溯到当前需求、修复的缺陷或由本次改动产生的清理。
-1. 保留用户已有改动，不顺手重构无关代码。
-1. 删除本次改动产生的无用 import、变量和函数。清理历史死代码时，必须先完成全仓引用检索并确认不存在动态加载路径。
-1. 异常日志在能处理或增加诊断上下文的边界记录，避免每层重复打印；禁止记录密码、token 和密钥。
+1. Every modified line should trace back to the current requirement, a bug fix, or cleanup directly resulting from the change.
+1. Preserve existing user modifications; do not refactor unrelated code along the way.
+1. Remove unused imports, variables, and functions introduced by your changes. Before removing historical dead code, search the entire repository for references and confirm there are no dynamic loading paths.
+1. Log exceptions at boundaries where they can be handled or enriched with diagnostic context, avoiding duplicate logs across layers; never log passwords, tokens, or secrets.
 
-### 英文代码注释规范
+### English Code Comments & Documentation Standard
 
-1. 源码中的所有 `#` 注释与 Python `"""..."""` 文档字符串（模块说明、类/方法 Docstring、行内逻辑注释、CLI 帮助与脚本/配置注释）统一使用简洁、地道的**纯英文**编写，不保留中文或中英混排注释。
-1. `api/*.py` 路由函数继续严格遵守 `FB003` 与 `FB004`：路由契约说明写入纯英文 Docstring，路由函数体内不添加 `#` 行内注释。
-1. 新增或修改 `skills/` 文档时，必须同步更新 `.agents/skills/` 镜像目录，保持单一事实来源。
+1. All `#` comments and Python `"""..."""` docstrings in source code (module headers, class/method docstrings, inline logic comments, CLI help text, and script/config comments) must be written in concise, idiomatic **English only**, with no Chinese or mixed-language comments.
+1. Route functions in `api/*.py` must strictly follow `FB003` and `FB004`: document route contracts in pure English docstrings, and do not add `#` inline comments inside route function bodies.
+1. Whenever adding or modifying documentation under `skills/`, synchronize the changes to the `.agents/skills/` mirror directory to maintain a single source of truth.

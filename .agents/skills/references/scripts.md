@@ -1,5 +1,5 @@
-# 维护脚本
+# Maintenance Scripts
 
-脚本文件头 docstring 说明用途、业务规则、参数、运行方式和副作用。示例命令必须对应实际脚本，避免引用不存在的业务模块。
+Document the script's purpose, business rules, arguments, usage, and side effects in its module-level docstring. Example commands must reference real scripts and avoid mentioning nonexistent business modules.
 
-涉及数据库或外部状态写入时提供 `--dry-run`，复用正式流程的参数校验、数据筛选和计划生成，但不写数据库、不发送通知、不调用有副作用的外部接口。先验证预处理结果，再按用户授权执行正式写入。纯只读检查器无需增加无意义的 dry-run 开关。
+Whenever a script writes to a database or mutates external state, provide a `--dry-run` option that reuses the production argument validation, data filtering, and plan generation without writing to the database, sending notifications, or invoking side-effecting external APIs. Verify the dry-run output first, then execute the live write only after user approval. Purely read-only inspection scripts do not need a meaningless `--dry-run` flag.

@@ -1,69 +1,69 @@
-## file resource rules
+## File Resource Rules
 
-### 背景
+### Background
 
-项目文件、图片、视频、PDF、附件等资源采用统一上传和统一 `file` 表关联。业务新增/编辑表单可以设计资源字段，但业务主表模型默认不设计图片、附件、文件地址字段。
+Files, images, videos, PDFs, attachments, and other media resources use unified uploading and a centralized `file` table for associations. Business create/edit forms may define resource fields, but primary business table models do not store image, attachment, or file URL columns by default.
 
-资源关联规则：
+Resource association rules:
 
-1. 前端先调用 `api/file.py` 的 `/file/upload` 上传资源，获取 `file_name`、`file_path`。
-1. 业务接口接收 `api/request_body/file_request.py` 中的 `FileRequest` 列表。
-1. 资源统一保存到 `infrastructure/models/file.py` 对应的 `file` 表。
-1. 资源通过 `file.master_id + file.file_type` 关联业务实体。
-1. `master_id` 为业务实体 `entity_id`，`file_type` 来源于 `infrastructure/core/enum_var.py` 中的 `FileType`。
+1. The frontend first uploads resources via `/file/upload` in `api/file.py` to obtain `file_name` and `file_path`.
+1. Business endpoints accept a list of `FileRequest` objects from `api/request_body/file_request.py`.
+1. Resources are stored uniformly in the `file` table defined by `infrastructure/models/file.py`.
+1. Resources are linked to business entities via `file.master_id + file.file_type`.
+1. `master_id` is the business entity's `entity_id`, and `file_type` comes from `FileType` in `infrastructure/core/enum_var.py`.
 
-### 工作流
+### Workflow
 
-1. 在 `infrastructure/core/enum_var.py` 中确认或新增资源枚举：
+1. Confirm or add resource enums in `infrastructure/core/enum_var.py`:
 
-   - 普通业务资源使用 `FileType`。
-   - 资源字段名必须与枚举名称一致。
+   - Use `FileType` for general business resources.
+   - Resource field names must match the corresponding enum names.
 
-1. 请求、实体、响应中声明资源字段：
+1. Declare resource fields in requests, entities, and responses:
 
-   - 请求字段使用 `list[FileRequest]`。
-   - 领域实体资源字段使用 `list[dict]`。
-   - 响应字段使用 `FileResponse` 或项目已有文件响应模型。
+   - Use `list[FileRequest]` for request fields.
+   - Use `list[dict]` for domain entity resource fields.
+   - Use `FileResponse` or an existing project file response model for response fields.
 
-1. 业务模型和业务仓储不持久化资源字段：
+1. Do not persist resource fields in business ORM models or business repositories:
 
-   - `infrastructure/models/{module}.py` 不新增资源字段。
-   - `domain/repo/{module}_repo.py` 保存或更新时排除资源字段。
-   - 仓储层不直接操作 `file` 表。
+   - Do not add resource columns to `infrastructure/models/{module}.py`.
+   - Exclude resource fields when saving or updating in `domain/repo/{module}_repo.py`.
+   - Business repositories must not query or mutate the `file` table directly.
 
-1. 新增业务数据时：
+1. When creating business records:
 
-   - 先保存业务实体，确保有 `entity_id`。
-   - 调用实体的 `get_file_vo_list()` 生成文件关联。
-   - 调用 `FileRepository.save()` 保存到 `file` 表。
+   - Save the business entity first to ensure `entity_id` is assigned.
+   - Call `get_file_vo_list()` on the entity to build file associations.
+   - Call `FileRepository.save()` to persist records to the `file` table.
 
-1. 编辑业务数据时：
+1. When editing business records:
 
-   - 先查询已有业务实体并更新资源字段。
-   - 调用 `get_file_vo_list()` 和 `get_file_vo_empty_list()` 获取需要替换或清空的资源类型。
-   - 调用 `FileRepository.delete(pair_list=...)` 删除旧关联。
-   - 调用 `FileRepository.save()` 保存新关联。
+   - Fetch the existing business entity and update its resource fields.
+   - Call `get_file_vo_list()` and `get_file_vo_empty_list()` to determine resource types to replace or clear.
+   - Call `FileRepository.delete(pair_list=...)` to remove stale associations.
+   - Call `FileRepository.save()` to persist the new associations.
 
-1. 查询业务详情时：
+1. When querying business details:
 
-   - 调用实体的 `get_file_type_list()` 获取资源类型。
-   - 调用 `FileRepository.get(master_id=..., file_types=...)` 查询文件。
-   - 调用实体的 `add_attachments()` 回填资源字段。
+   - Call `get_file_type_list()` on the entity to get its resource types.
+   - Call `FileRepository.get(master_id=..., file_types=...)` to fetch associated files.
+   - Call `add_attachments()` on the entity to hydrate resource fields.
 
-1. 查询业务列表时：
+1. When querying business lists:
 
-   - 如列表不需要资源，不查询 `file` 表。
-   - 如列表需要资源，使用 `FileRepository.get_multiple()` 批量查询并按 `master_id` 回填，避免逐条查询。
+   - If the list view does not need resources, do not query the `file` table.
+   - If the list view needs resources, use `FileRepository.get_multiple()` to batch-query and hydrate by `master_id` instead of querying item by item.
 
-1. 删除业务数据时：
+1. When deleting business records:
 
-   - 同步删除 `file` 表关联。
-   - 默认不物理删除对象存储文件。
+   - Delete the corresponding associations in the `file` table in the same operation.
+   - Do not physically delete files from object storage by default.
 
-### 参考文件
+### Reference Files
 
-1. 统一上传：`api/file.py`、`application/file_app.py`
-1. 文件模型：`infrastructure/models/file.py`
-1. 文件仓储：`domain/repo/file_repo.py`
-1. 文件请求/响应：`api/request_body/file_request.py`、`api/response_body/common_response.py`
-1. 资源关联和回填工具：`domain/entity/base.py`
+1. Unified upload: `api/file.py`, `application/file_app.py`
+1. File ORM model: `infrastructure/models/file.py`
+1. File repository: `domain/repo/file_repo.py`
+1. File request/response schemas: `api/request_body/file_request.py`, `api/response_body/common_response.py`
+1. Resource association and hydration helpers: `domain/entity/base.py`

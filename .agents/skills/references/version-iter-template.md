@@ -1,16 +1,16 @@
-**## 版本迭代模板**
+**## Version Iteration Template**
 
-当前模型：
+Current Model:
 
-完成时间：
+Completion Time:
 
-本次修改的内容如下：
+Summary of Changes:
 
 1.
 1.
 1.
 1.
 
-需要确认的事项：
+Items to Confirm:
 
-本次修改潜在的问题：
+Potential Issues from This Change:

@@ -1,17 +1,17 @@
-## permission rules
+## Permission Rules
 
-### 背景
+### Background
 
-权限模块与业务新增/编辑模块强关联，当新增一个多级业务管理模块时，需要同步配置权限信息绑定业务接口
+The permission module is tightly coupled with business create/edit modules. Whenever a new multi-level business management module is added, permission metadata must be configured in sync and bound to the corresponding business endpoints.
 
-### 工作流
+### Workflow
 
-1. 在infrastructure/core/enum_var文件中，找到Permissions枚举类，新建相应模块权限code
-1. 在 `infrastructure/utils/permission_constants.py` 中找到 `PERMISSION_MAPPING` 配置，判断业务是新增一个新的业务模块和子模块还是在现有业务模块基础上添加子模块，并完成配置
-1. 在api/{module}.py中在相应接口中添加权限配置
+1. In `infrastructure/core/enum_var.py`, locate the `Permissions` enum class and add the permission codes for the new module.
+1. In `infrastructure/utils/permission_constants.py`, locate `PERMISSION_MAPPING`, determine whether you are adding a new top-level module with submodules or adding submodules under an existing module, and complete the mapping configuration.
+1. In `api/{module}.py`, attach the permission dependency/configuration to the corresponding endpoints.
 
-### 示例
+### Example
 
-业务场景：新增一个xx管理模块，包含yy子模块和zz子模块，并分别针对子模块完成相应接口开发
+Scenario: Add a new `xx` management module containing submodules `yy` and `zz`, and implement the endpoints for each submodule.
 
-修改内容：按照上述工作流修改相应文件添加配置信息，不需要过多改动其他文件
+Changes: Follow the workflow above to update the corresponding files with the permission configuration without making unnecessary changes to other files.
