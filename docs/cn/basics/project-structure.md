@@ -7,13 +7,14 @@
 ```text
 FastBrace/
 ├── api/                          # API 接口层 (Presentation Layer)
-│   ├── dto/                      # 数据传输对象
+│   ├── dependencies.py           # 类型化 FastAPI Depends 依赖装配器
 │   ├── request_body/             # 请求体模型
-│   ├── response_body/            # 响应体模型
+│   ├── response_body/            # 响应体模型（统一重导出 application/dto/）
 │   ├── response_model/           # 响应模型（用于 Swagger 文档）
 │   ├── third_party_body/         # 第三方接口模型
 │   └── *.py                      # 路由模块文件
 ├── application/                  # 应用服务层 (Application Layer)
+│   ├── dto/                      # 跨层共享响应与 DTO 模型（不反向依赖 api/）
 │   ├── tasks/                    # Celery 定时任务
 │   └── *_app.py                  # 应用服务类
 ├── domain/                       # 领域层 (Domain Layer)

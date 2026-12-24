@@ -7,13 +7,14 @@ This page describes the overall directory organization of FastBrace and the resp
 ```text
 FastBrace/
 ├── api/                          # API layer (Presentation Layer)
-│   ├── dto/                      # Data transfer objects
+│   ├── dependencies.py           # Typed FastAPI Depends providers
 │   ├── request_body/             # Request body models
-│   ├── response_body/            # Response body models
+│   ├── response_body/            # Response body models (re-exported from application/dto/)
 │   ├── response_model/           # Response models (for Swagger docs)
 │   ├── third_party_body/         # Third-party API models
 │   └── *.py                      # Route module files
 ├── application/                  # Application service layer (Application Layer)
+│   ├── dto/                      # Shared application response & DTO models (no api/ dependency)
 │   ├── tasks/                    # Celery scheduled tasks
 │   └── *_app.py                  # Application service classes
 ├── domain/                       # Domain layer (Domain Layer)

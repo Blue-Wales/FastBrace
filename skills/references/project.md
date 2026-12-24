@@ -13,7 +13,6 @@ Dependency version ranges are governed by `pyproject.toml`, and locked versions 
 FastBrace/
 ├── api/                          # API Presentation Layer
 │   ├── dependencies.py           # Typed FastAPI Depends dependency providers
-│   ├── dto/                      # Data Transfer Objects
 │   ├── request_body/             # Request body schemas
 │   ├── response_body/            # Response body schemas (re-exported from application/dto/)
 │   ├── response_model/           # Response envelope models (for Swagger docs)
@@ -62,22 +61,22 @@ FastBrace/
 
 #### File Naming Conventions
 
-| Type                      | Naming Pattern              | Example                      |
-| ------------------------- | --------------------------- | ---------------------------- |
-| API route                 | `{module}.py`               | `apartment.py`               |
-| Application service       | `{module}_app.py`           | `apartment_app.py`           |
-| Domain entity             | `{module}.py`               | `apartment.py`               |
-| Domain service impl       | `{module}_service.py`       | `apartment_service.py`       |
-| Domain service interface  | `interfaces/{module}.py`    | `interfaces/apartment.py`    |
-| Repository implementation | `{module}_repo.py`          | `apartment_repo.py`          |
-| Repository interface      | `interfaces/{module}.py`    | `interfaces/apartment.py`    |
-| ORM model                 | `{module}.py`               | `apartment.py`               |
-| SQL schema file           | `create_{module}_table.sql` | `create_apartment_table.sql` |
-| Request body              | `{module}_request.py`       | `apartment_request.py`       |
-| Response body             | `{module}_response.py`      | `apartment_response.py`      |
-| Response model            | `{module}_res_model.py`     | `apartment_res_model.py`     |
-| DTO                       | `dto/{module}.py`           | `dto/apartment.py`           |
-| Value object              | `{module}_vo.py`            | `apartment_vo.py`            |
+| Type                      | Naming Pattern                | Example                        |
+| ------------------------- | ----------------------------- | ------------------------------ |
+| API route                 | `{module}.py`                 | `apartment.py`                 |
+| Application service       | `{module}_app.py`             | `apartment_app.py`             |
+| Domain entity             | `{module}.py`                 | `apartment.py`                 |
+| Domain service impl       | `{module}_service.py`         | `apartment_service.py`         |
+| Domain service interface  | `interfaces/{module}.py`      | `interfaces/apartment.py`      |
+| Repository implementation | `{module}_repo.py`            | `apartment_repo.py`            |
+| Repository interface      | `interfaces/{module}.py`      | `interfaces/apartment.py`      |
+| ORM model                 | `{module}.py`                 | `apartment.py`                 |
+| SQL schema file           | `create_{module}_table.sql`   | `create_apartment_table.sql`   |
+| Request body              | `{module}_request.py`         | `apartment_request.py`         |
+| Response body             | `{module}_response.py`        | `apartment_response.py`        |
+| Response model            | `{module}_res_model.py`       | `apartment_res_model.py`       |
+| DTO                       | `application/dto/{module}.py` | `application/dto/apartment.py` |
+| Value object              | `{module}_vo.py`              | `apartment_vo.py`              |
 
 #### Class Naming Conventions
 
